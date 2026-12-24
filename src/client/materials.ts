@@ -35,6 +35,9 @@ export function lit(opt: Opt = {}) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       vec3 wn_=inverseTransformDirection(normal,viewMatrix);
       float up_=wn_.y; if(vI.x>0.){ float n=vn(vW.xz*2.3+vW.y)*.34; float sn=smoothstep(.98-uSnow*.62,1.12-uSnow*.62,up_+n)*vI.x; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.87,.96),sn*step(.02,uSnow)); }
+      #if defined(USE_COLOR_ALPHA)
+      diffuseColor.rgb*=vColor.a;
+      #endif
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),clamp(vI.z,0.,1.)*.65);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       #if defined(USE_COLOR_ALPHA)

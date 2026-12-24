@@ -10,7 +10,8 @@
     "build": "node tools/build.mjs",
     "assets": "node tools/assets.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node tools/test.mjs"
+    "test": "node tools/test.mjs",
+    "balance": "node tools/balance.mjs"
   },
   "engines": {
     "node": ">=20"
