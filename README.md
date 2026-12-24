@@ -6,7 +6,7 @@ Top-down 3D in the browser: three.js and TypeScript, with every model, rig, anim
 
 ## Download
 
-Get `Morketid.zip` from the [latest release](https://github.com/BivolAlexIonut/WinterPrep/releases/latest), unzip it and double-click `Morketid.html`. No install needed for solo play.
+Get `Morketid.zip` from the [releases page](https://github.com/BivolAlexIonut/WinterPrep/releases) once one is published, or build it with `npm install` and `npm run package`. Unzip it and double-click `Morketid.html`. Solo play needs no install.
 
 ## Play from source
 
