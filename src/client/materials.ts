@@ -6,9 +6,9 @@ export const U = {
   uTracks: { value: null as THREE.Texture | null }, uTrackC: { value: new THREE.Vector2() }, uIce: { value: null as THREE.Texture | null }, uGrow: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSparkle: { value: 1 },
 };
 export const NOISE = /* glsl */`
-float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-vec3 aurora(vec2 p,float t){ float a=vn(p*vec2(.035,.012)+vec2(t*.05,t*.02)); float b=vn(p*vec2(.09,.02)+vec2(-t*.09,3.)); float c=smoothstep(.42,.86,a*.7+b*.45); return mix(vec3(.08,.95,.45),vec3(.45,.25,.95),smoothstep(.35,.8,vn(p*.02+t*.03)))*c; }`;
+vec3 aurora(vec2 p,float t){ float a=vn(p*vec2(.035,.012)+vec2(t*.05,t*.02)); float b=vn(p*vec2(.09,.02)+vec2(-t*.09,3.)); float c=smoothstep(.42,.86,a*.7+b*.45); return mix(vec3(.06,.95,.5),vec3(.30,.30,.95),smoothstep(.5,.95,vn(p*.02+t*.03)))*c; }`;
 type Opt = { tree?: boolean; double?: boolean; tint?: boolean };
 export function lit(opt: Opt = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: opt.double ? THREE.DoubleSide : THREE.FrontSide });

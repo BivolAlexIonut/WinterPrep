@@ -18,7 +18,7 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3
 export class Pools {
   private pools = new Map<string, Pool>(); private next = 1; private where = new Map<number, Pool>();
   constructor(private root: THREE.Object3D) {}
-  add(model: string, x: number, y: number, z: number, r = 0, s = 1, o: { snow?: number; sway?: number; fade?: boolean; rx?: number; rz?: number; sy?: number } = {}) { const id = this.next++; let p = this.pools.get(model); if (!p) this.pools.set(model, p = new Pool(model, this.root, !/^(rug|pick_|i_arrow|icehole)/.test(model))); this.where.set(id, p); this.put(id, x, y, z, r, s, o); return id; }
+  add(model: string, x: number, y: number, z: number, r = 0, s = 1, o: { snow?: number; sway?: number; fade?: boolean; rx?: number; rz?: number; sy?: number } = {}) { const id = this.next++; let p = this.pools.get(model); if (!p) this.pools.set(model, p = new Pool(model, this.root, !/^(rug|pick_|i_arrow|icehole|flame)/.test(model))); this.where.set(id, p); this.put(id, x, y, z, r, s, o); return id; }
   put(id: number, x: number, y: number, z: number, r = 0, s = 1, o: { snow?: number; sway?: number; fade?: boolean; rx?: number; rz?: number; sy?: number } = {}) { const p = this.where.get(id); if (!p) return; E.set(o.rx || 0, r, o.rz || 0, 'YXZ'); M.compose(V.set(x, y, z), Q.setFromEuler(E), S.set(s, s * (o.sy ?? 1), s)); p.set(id, M, [o.snow ?? 1, o.sway ?? 0, 0, o.fade ? 1 : 0]); }
   matrix(id: number, m: THREE.Matrix4, a: [number, number, number, number]) { this.where.get(id)?.set(id, m, a); }
   flash(id: number, v: number) { this.where.get(id)?.flash(id, v); }
