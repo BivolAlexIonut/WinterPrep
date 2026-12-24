@@ -11,7 +11,8 @@
     "assets": "node tools/assets.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node tools/test.mjs",
-    "balance": "node tools/balance.mjs"
+    "balance": "node tools/balance.mjs",
+    "package": "node tools/package.mjs"
   },
   "engines": {
     "node": ">=20"

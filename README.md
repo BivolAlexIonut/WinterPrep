@@ -4,7 +4,11 @@ A co-op survival game set in a Norwegian winter. Fell trees, build and furnish a
 
 Top-down 3D in the browser: three.js and TypeScript, with every model, rig, animation and icon generated in Blender by the scripts in `tools/blender`.
 
-## Play
+## Download
+
+Get `Morketid.zip` from the [latest release](https://github.com/BivolAlexIonut/WinterPrep/releases/latest), unzip it and double-click `Morketid.html`. No install needed for solo play.
+
+## Play from source
 
 You need [Node.js](https://nodejs.org) 20 or newer.
 
@@ -49,6 +53,7 @@ Touch controls appear automatically on phones and tablets.
 | `npm test` | Rules, survival, networking and asset tests |
 | `npm run typecheck` | TypeScript check |
 | `npm run balance -- 7 normal` | An autopilot plays a whole winter |
+| `npm run package` | Build `release/Morketid.zip` (needs the `zip` command) |
 | `npm run assets` | Rebuild all art. Needs Python 3.13 with `pip install bpy pillow` |
 
 - `src/shared`: world, rules and simulation, used by both browser and server
