@@ -1,0 +1,6 @@
+node_modules/
+dist/
+assets/raw/
+saves/
+__pycache__/
+*.log

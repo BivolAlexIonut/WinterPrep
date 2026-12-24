@@ -1,0 +1,35 @@
+{
+  "name": "morketid",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mørketid - a co-op Nordic winter survival game",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/build.mjs && node dist/server.mjs",
+    "dev": "node tools/build.mjs --dev && node dist/server.mjs",
+    "build": "node tools/build.mjs",
+    "assets": "node tools/assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node tools/test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/metamorphous": "^5.3.1",
+    "three": "^0.187.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "typescript": "^7.1.2"
+  }
+}
