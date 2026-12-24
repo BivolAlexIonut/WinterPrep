@@ -1,0 +1,1 @@
+import { build } from 'esbuild'; import { spawnSync } from 'node:child_process'; await build({ entryPoints: ['tools/balance.ts'], bundle: true, platform: 'node', format: 'esm', outfile: 'dist/balance.mjs', logLevel: 'error' }); spawnSync(process.execPath, ['dist/balance.mjs', ...process.argv.slice(2)], { stdio: 'inherit' });

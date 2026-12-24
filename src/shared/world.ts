@@ -30,7 +30,7 @@ export class World {
       P('den', 'Bear den', 246, -58, 8, { model: 'den', rot: -1.0, boxes: [[2.6, 1.7, 0, -1.0]] }),
       P('spring', 'Hot spring', 226, -226, 8, { model: 'hotspring', rot: 0 }),
       P('bridge', 'Bridge', 0, 0, 0, { model: 'footbridge', label: false }),
-      { id: 'ship', name: 'DS Nordstjernen', model: 'shipwreck', x: coast(172) - 66, z: 172, y: 0, rot: .5, flat: 0, boxes: [[2.7, 8.8, 0, 0]], label: true },
+      { id: 'ship', name: 'DS Hav\u00f8rna', model: 'shipwreck', x: coast(172) - 66, z: 172, y: 0, rot: .5, flat: 0, boxes: [[2.7, 8.8, 0, 0]], label: true },
       P('mound', 'Burial mounds', -66, 158, 8, { model: 'mound', rot: .6, boxes: [[3.4, 2.7, 0, 0]] }),
       P('mound2', 'Burial mound', -52, 170, 6, { model: 'mound', rot: 1.9, boxes: [[3.4, 2.7, 0, 0]], label: false }),
       P('petrified', 'Troll stone', 40, -188, 5, { model: 'trollstone', rot: 2.4, boxes: [[1.1, .9, 0, 0]] }),

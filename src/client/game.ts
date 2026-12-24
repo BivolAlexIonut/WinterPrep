@@ -13,7 +13,7 @@ export interface Target { k: 'node' | 'struct' | 'item' | 'mob' | 'player' | 'ic
 export interface Link { send(c: Cmd): void; state(s: any): void; close(): void; kind: 'solo' | 'host' | 'join' }
 const sample = (b: [number, number, number, number][], t: number, o: { x: number; z: number; r: number }) => { while (b.length > 2 && b[1][0] <= t) b.shift(); if (!b.length) return; const a = b[0], c = b[1] || a, k = c === a ? 1 : clamp((t - a[0]) / (c[0] - a[0]), 0, 1.25); o.x = lerp(a[1], c[1], k); o.z = lerp(a[2], c[2], k); o.r = a[3] + wrapPi(c[3] - a[3]) * Math.min(1, k); };
 export class Game {
-  world!: World; st!: WorldState; me = ''; t = 0; speed = 1; force: any = null; w!: Weather; seed = 0; diff = 'normal'; players = new Map<string, PView>(); mobs = new Map<number, MView>(); inv: Slotted[] = []; eq: Record<string, Slotted> = {}; kg = 0; cap = 45; skills!: Record<Skill, number>;
+  world!: World; st!: WorldState; me = ''; t = 0; speed = 1; force: any = null; w!: Weather; seed = 0; diff = 'normal'; players = new Map<string, PView>(); mobs = new Map<number, MView>(); inv: Slotted[] = []; eq: Record<string, Slotted> = {}; kg = 0; cap = 60; skills!: Record<Skill, number>;
   goals: string[] = []; lore: number[] = []; runes: string[] = []; won = false; link!: Link; ready = false;
   x = 0; z = 0; y = 0; r = 0; vx = 0; vz = 0; a = 'idle'; h = 0; f = 0; ski = false; stam = 100; dodge = 0; sleeping = false; dead = false; sit = 0; job: { r: string; d: number; n: number; t: number } | null = null; fish: { st: string; t: number; x: number; z: number } | null = null; ice = false; moving = 0; slowT = 0; safe = 0;
   on: Record<string, ((m: any) => void)[]> = {}; conts = new Map<string, Slotted[]>(); private lastSend = 0;
