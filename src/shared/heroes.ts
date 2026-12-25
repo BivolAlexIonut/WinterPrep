@@ -76,8 +76,8 @@ export const PERKS: Record<string, Perk> = {
 };
 export type Perks = Record<string, number>;
 /** total points earned at this much experience; each one costs a little more than the last */
-export const pointsAt = (xp: number) => Math.floor((-22 + Math.sqrt(484 + 16 * Math.max(0, xp))) / 8 + 1e-9);
-export const xpFor = (n: number) => 22 * n + 4 * n * n;
+export const pointsAt = (xp: number) => Math.floor((-18 + Math.sqrt(324 + 12 * Math.max(0, xp))) / 6 + 1e-9);
+export const xpFor = (n: number) => 18 * n + 3 * n * n;
 export const spent = (k: Perks, b?: Branch) => Object.entries(k).reduce((a, [i, n]) => a + (PERKS[i] && (!b || PERKS[i].b === b) ? n : 0), 0);
 export const canLearn = (k: Perks, xp: number, id: string): string => { const p = PERKS[id]; if (!p) return 'Unknown'; if ((k[id] || 0) >= p.max) return 'Mastered'; if (spent(k, p.b) < p.need) return `Spend ${p.need} points in ${BRANCHES[p.b].name} first`; return pointsAt(xp) > spent(k) ? '' : 'No points to spend'; };
 export interface Powers { fx: Fxs; flags: Set<Flag> }

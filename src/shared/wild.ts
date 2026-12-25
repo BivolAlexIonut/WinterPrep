@@ -23,6 +23,7 @@ const LOCO = new Set(['idle', 'walk', 'trot', 'run', 'look', 'sit', 'sniff', 'ea
 
 export class Wild {
   ranges: Range[] = []; packs = new Map<number, Pack>(); trails = new Map<string, Crumb[]>(); private quiet = 0; private foodT = 0; private foods: { x: number; z: number; id: number; rack?: Struct }[] = [];
+  private lull = 0;
   constructor(private s: Sim) {}
   // ---------------------------------------------------------------- populations
   /** lay out the home ranges for a new world, or for a save from before they existed */
@@ -42,6 +43,8 @@ export class Wild {
     if (c > this.quiet && about < 7 && s.speed === 1) {
       const near = this.ranges.filter(r => r.n > 0 && !r.live.length && c > r.wait && s.t >= r.from && r.k !== 'wolf' && this.about(r) && on.some(p => dist(p.x, p.z, r.x, r.z) < 92) && !on.some(p => dist(p.x, p.z, r.x, r.z) < 30)); if (near.length && this.wake(near[Math.floor(R() * near.length)], on)) this.quiet = c + (24 + R() * 52) / s.D.wild;
     }
+    // herds move: after a long quiet spell one of the shyer ranges drifts to where people are
+    if (about) this.lull = c; else if (c - this.lull > 115 / s.D.wild && s.speed === 1) { const p = on[Math.floor(R() * on.length)], l = this.ranges.filter(r => r.n > 0 && !r.live.length && s.t >= r.from && !MOBS[r.k].sea && MOBS[r.k].dmg < 12 && this.about(r) && !on.some(q => dist(q.x, q.z, r.x, r.z) < 45)).sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z)).slice(0, 5); this.lull = c - 90 / s.D.wild; if (l.length) { const r = l[Math.floor(R() * l.length)], y = s.world.height(r.x, r.z); for (let i = 0; i < 20; i++) { const a = R() * 6.283, q = 56 + R() * 16, x = p.x + Math.sin(a) * q, z = p.z + Math.cos(a) * q; if (!this.free(x, z, 1) || s.world.height(x, z) < .5 || Math.abs(s.world.height(x, z) - y) > 16 || s.world.slope(x, z) > .8 || on.some(k => dist(k.x, k.z, x, z) < 50)) continue; const ox = r.x, oz = r.z; r.x = x; r.z = z; if (this.wake(r, on)) { this.lull = c; this.quiet = Math.max(this.quiet, c + 20); } else { r.x = ox; r.z = oz; } break; } } }
     const day = s.t, wolves = [...s.mobs.values()].some(m => m.k === 'wolf'), troll = [...s.mobs.values()].some(m => m.k === 'troll');
     if (isNight(day) && day > s.D.wolves[0] && Math.floor(day) !== JUL && s.speed === 1 && !wolves && !troll && day > (s.flags.wolf || 0) && R() < (.014 + Math.min(.022, day * .0018)) * s.D.wolves[1]) { const prey = on.filter(p => !s.kin(p)); if (prey.length) this.hunt(prey[Math.floor(R() * prey.length)], on); }
     for (const [id, p] of this.packs) if (![...s.mobs.values()].some(m => m.pack === id && m.st !== 'dead')) { void p; this.packs.delete(id); }

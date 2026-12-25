@@ -38,6 +38,11 @@ To play over the internet, forward the port or run the server on any host that s
 | `npm start -- --seed 7` | Choose the valley (new worlds only) |
 
 ## What is in it
+- **Ten survivors.** A giant smith, a tiny messenger, a lighthouse keeper, a cook, a seer, a girl raised by wolves and more. Each is built differently, starts with other things, and has real strengths and a real weakness.
+- **A new valley every winter.** Fjord arms, massifs with cliffs and ledges, a glacier, a lake and river, a high plateau. Every landmark has a trail to it. Type a valley number to share one with a friend.
+- **Skill points.** Whatever you do earns experience. Spend the points in five branches with 35 skills, and take them back once a day.
+- **Your own clothes.** Twenty dyes, a trim colour and eight knitted patterns for hats, coats, mittens, boots, scarf and pack.
+- **Compass and map pins.** The dial points to home, friends, a lost pack and every place you marked.
 - **Houses with storeys.** Stairs, upper floors, balconies, stone walls, tall windows, archways. Fourteen paints for walls, trim and most furniture, and a sign to name your camp.
 - **Improvements.** Moss, wool or hide inside the walls, boards, shingles or stone outside, braces and iron bands. An oven, kettle and damper for the hearth. A vise, anvil and bellows for the workshop. Edges, grips, runes and linings for weapons and clothes.
 - **Storage with a purpose.** Woodpile, stone bin, larder, weapon rack, wardrobe, and crates that take anything.
@@ -54,6 +59,7 @@ To play over the internet, forward the port or run the server on any host that s
 | 1 to 8 | Hotbar | Q, right-drag, wheel | Camera |
 | C | Walk softly | Delete | Dismantle what you point at |
 | U | Improve, paint or mend what you point at | P, T | While building: paint, storey above |
+| K | Skills | O | Dye clothes |
 
 Touch controls appear automatically on phones and tablets.
 

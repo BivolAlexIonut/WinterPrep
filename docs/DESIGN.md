@@ -33,10 +33,14 @@ The calendar is the antagonist. You land in late October. The noon sun sinks a l
 | **Kos** | Furniture and decoration score a room. Sitting there with a fire lit gives stamina, healing and cold resistance that you carry outside. | Decorating is a strategy |
 | **Food** | Berries, snares, bow hunting, ice fishing with a tension minigame, drying rack, stews, coffee. | Several playstyles |
 | **Weather** | Clear, cloud, snow, frost fog, blizzard, northern lights. Storms are announced and a barometer predicts them. | Warned, never cheated |
-| **Skills** | Woodcraft, Hunting, Foraging, Building, Endurance grow through use. | Steady progress |
+| **Survivors** | Ten, in `src/shared/heroes.ts`. A survivor is a set of numbers (chop, hunger, scent...) plus a few flags, so rules read one total through `fxOf`. | Another winter plays differently |
+| **Skill points** | All work earns experience. Each point costs a little more. Five branches, deeper skills open after 2, 4, 6 and 10 points. Skills use the same numbers as survivors. | You decide what the work taught you |
+| **Clothes** | Main dye, trim dye and pattern are stored on the garment. Models carry a paint mask, the shader draws the pattern. | Recognise friends from above |
+| **Compass** | An item. Without it there is only the map. Marks: home, pins, friends, lost pack. | Going far feels safe |
+| **Falling** | Dropping more than 4.5 m down something too steep to walk hurts, 7 m on skis. | Cliffs are terrain, not scenery |
 
 ## Creatures
-**Where they are.** Each kind has home ranges placed from the seed with a handful of animals. A range wakes only when someone comes near, never more than seven animals at once, with quiet minutes in between. Kills are counted, and an emptied range takes days to recover.
+**Where they are.** Each kind has home ranges placed from the seed with a handful of animals. A range wakes only when someone comes near, never more than seven animals at once, with quiet minutes in between. Kills are counted, and an emptied range takes days to recover. After a long quiet spell a shy herd drifts toward people. Difficulty scales how often animals appear, and when and how keenly wolves come: from the first evening on Nordic and Fimbul, the second on Koselig.
 
 **What they notice.** Sight, noise and scent fill one awareness meter: calm, alert (head up, looking at you), then flight or attack. Scent rides the wind, so approach from downwind. Raw meat, fish and wounds make you smell stronger. Spruce balm and a hot bath hide you. Your trail in the snow keeps your scent until it ages or snow covers it.
 
@@ -54,7 +58,9 @@ The calendar is the antagonist. You land in late October. The noon sun sinks a l
 - **Day 8 is julaften.** Wolves keep the peace, and a yule tree brings presents.
 
 ## The valley (about 0.6 km²)
-Fjord shore, birch bog, pine and deep spruce forest, a lake and river, high fells and a southern plain. Landmarks: a rorbu, an abandoned farm, a stave church, Áilu's Sami camp (trade and advice), the old mine, a bear den, a hot spring, burial mounds, the ice-locked *DS Havørna*, five runestones with permanent gifts, and eight torn pages that tell the story and hint at the rules.
+Every new winter gets a new seed (`src/shared/worldgen.ts`). The order is: water first (coast, fjord arms, lake, tarn, river), then rock (warped noise, ridges, terraced cliffs, a rim), then landmarks that each score places for themselves, then trails by cheapest path, cut into the slope, then plants by height, wetness and shelter. A check walks the finished valley from the beach; if a landmark cannot be reached, other sites are drawn. Saves from before 1.3 keep the first valley (`gen` 1).
+
+Fjord shore, birch bog, pine and deep spruce forest, a lake, a tarn and a river, cliffs, high fells with a glacier, and a plateau. Landmarks: a rorbu, a lighthouse, a mountain dairy, a stone ring, three overhangs that keep out the storm, an abandoned farm, a stave church, Áilu's Sami camp (trade and advice), the old mine, a bear den, a hot spring, burial mounds, the ice-locked *DS Havørna*, five runestones with permanent gifts, and eight torn pages that tell the story and hint at the rules.
 
 ## Co-op
 The simulation in `src/shared` has no graphics code. It runs in the browser for solo, in a host's browser on a shared claude.ai page, or in Node. Players predict their own movement; everything else is decided by the host. Friends share warmth by standing close, revive each other within a minute, and must all sleep to skip the night.
@@ -68,6 +74,9 @@ The simulation in `src/shared` has no graphics code. It runs in the browser for 
 ## Performance rules
 - Only trees inside the camera's view, plus those casting shadows into it, are drawn.
 - Everything static is instanced. Budget: under 200 draw calls and 700k triangles in the worst scene on Medium.
+- Frames are capped at 60 by default (Settings), 20 behind a menu and 15 when another window is in front.
+- Trees keep half their sprigs beyond about 15 m. Fur layers are instances of one patch of skin. Animals are unpacked when the first of their kind comes near.
+- Icons share one blob address. Menus count nearby storage once, not once per recipe.
 - Resolution drops in small steps when frames take over 21 ms and returns when there is room. Players can switch this off.
 - Shaders are compiled behind the loading screen, not during play.
 

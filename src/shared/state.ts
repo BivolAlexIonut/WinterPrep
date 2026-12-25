@@ -97,7 +97,7 @@ export class WorldState {
   private aloft(x: number, z: number, y: number) { return y > this.ground(x, z) + .3 && this.stand(x, z, y) > y - .5; }
   /** the solid flank of a staircase, or a drop from an upper storey */
   private barred(x: number, z: number, y: number, up: boolean) { const cx = cellOf(x), cz = cellOf(z); for (let l = 0; l < STOREYS - 1; l++) { const s = this.stairs.get(ck(cx, cz, l)); if (s && y > s.y - .4) { const h = this.ramp(s, x, z); if (h > y + STEP && y < s.y + STOREY - .3) return true; } } return up && this.stand(x, z, y) < y - .8; }
-  ground(x: number, z: number) { const f = this.floorAt(x, z); if (f) return f.y + FLOOR_TOP; const b = this.world.poi('bridge'); if (dist(x, z, b.x, b.z) < 4.6) { const c = Math.cos(b.rot), s = Math.sin(b.rot), lx = (x - b.x) * c - (z - b.z) * s, lz = (x - b.x) * s + (z - b.z) * c; if (Math.abs(lx) < 1 && Math.abs(lz) < 4.05) return Math.max(b.y + .34, this.world.surface(x, z)); } return this.world.surface(x, z); }
+  ground(x: number, z: number) { const f = this.floorAt(x, z); if (f) return f.y + FLOOR_TOP; const b = this.world.poi('bridge'); if (dist(x, z, b.x, b.z) < 6.4) { const c = Math.cos(b.rot), s = Math.sin(b.rot), lx = (x - b.x) * c - (z - b.z) * s, lz = (x - b.x) * s + (z - b.z) * c; if (Math.abs(lx) < 1 && Math.abs(lz) < 6) { const h = this.world.surface(x, z), e = Math.abs(lz) - 4.05; return e <= 0 ? Math.max(b.y + .34, h) : Math.max(h, b.y + .34 - e * .56); } } return this.world.surface(x, z); }
   onIce(x: number, z: number) { return this.world.isWater(x, z) && this.ground(x, z) < .05; }
 
   // ---- collision

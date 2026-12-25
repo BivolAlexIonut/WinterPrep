@@ -169,10 +169,10 @@ def _slab(m, x, y, h, r, a, c='stonedk'):
     m.hard = 26; R = m.rng; n = 7; lv = 5; V = []; F = []; lean = R.uniform(-.16, .16)
     for k in range(lv):
         t = k / (lv - 1); rr = r * (1 - .52 * t ** 1.6)
-        for i in range(n): q = i * 2 * math.pi / n; w = 1 + R.uniform(-.17, .17); V.append((x + math.cos(q + a) * rr * w * 1.15 + lean * t * h, y + math.sin(q + a) * rr * w * .8, -.35 + t * (h + .35) + (R.uniform(-.16, .16) * h * .3 if k else 0)))
+        for i in range(n): q = i * 2 * math.pi / n; w = 1 + R.uniform(-.17, .17); V.append((x + math.cos(q + a) * rr * w * 1.15 + lean * t * h, y + math.sin(q + a) * rr * w * .8, -.35 + t * (h + .35) + (R.uniform(-.16, .16) * h * (.3 if k < lv - 1 else .16) if k else 0)))
     for k in range(lv - 1):
         for i in range(n): j = (i + 1) % n; F += [(k * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i)]
-    F.append(tuple((lv - 1) * n + i for i in range(n))); m.poly(V, F, c, vary=.08, mat='cliff')
+    top = [V[(lv - 1) * n + i] for i in range(n)]; V.append((sum(v[0] for v in top) / n, sum(v[1] for v in top) / n, max(v[2] for v in top) + r * .16)); F += [((lv - 1) * n + i, (lv - 1) * n + (i + 1) % n, lv * n) for i in range(n)]; m.poly(V, F, c, vary=.08, mat='cliff')
 @model
 def crag(m):
     """a tooth of bedrock as tall as a house"""
