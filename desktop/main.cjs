@@ -14,9 +14,12 @@ const stop = () => new Promise(r => { if (!camp) return r(); const c = camp; cam
 ipcMain.handle('camp:info', () => ({ saved: fs.existsSync(saveFile()), running: !!camp }));
 ipcMain.handle('camp:host', async (_e, o = {}) => {
   await stop(); const port = await freePort(8080), args = ['--port', String(port), '--save', saveFile(), '--diff', ['cosy', 'normal', 'fimbul'].includes(o.diff) ? o.diff : 'normal']; if (o.fresh) args.push('--new');
-  const proc = utilityProcess.fork(path.join(GAME, 'server.mjs'), args, { stdio: 'pipe', serviceName: 'Morketid camp' }); let log = ''; for (const s of [proc.stdout, proc.stderr]) s.on('data', d => { log = (log + d).slice(-2000); }); let dead = false; proc.once('exit', () => { dead = true; if (camp?.proc === proc) camp = null; });
-  for (let i = 0; i < 80 && !dead; i++) { await new Promise(r => setTimeout(r, 150)); try { const q = await fetch(`http://127.0.0.1:${port}/coop.json`); if (q.ok) { camp = { proc, port }; return { port, addresses: addresses(port) }; } } catch { /* still starting */ } }
-  proc.kill(); throw new Error('The camp could not start. ' + log.trim().split('\n').pop());
+  const proc = utilityProcess.fork(path.join(GAME, 'server.mjs'), args, { stdio: 'pipe', serviceName: 'Morketid camp' }); let log = ''; for (const s of [proc.stdout, proc.stderr]) s.on('data', d => { log = (log + d).slice(-2000); }); 
+  proc.once('exit', () => { if (camp?.proc === proc) camp = null; });
+  // building the valley takes a while on slow or busy machines: wait for the camp itself to report in
+  const why = await new Promise(r => { const t = setTimeout(() => r('It did not answer within 90 seconds.'), 90000), end = x => { clearTimeout(t); r(x); }; proc.on('message', m => { if (m === 'ready') end(''); }); proc.once('exit', code => end('It stopped with code ' + code + '.')); });
+  if (why) { proc.kill(); throw new Error(['The camp could not start.', why, log.trim().split('\n').pop()].filter(Boolean).join(' ')); }
+  camp = { proc, port }; return { port, addresses: addresses(port) };
 });
 ipcMain.handle('camp:stop', stop); ipcMain.on('app:quit', () => app.quit()); ipcMain.handle('app:full', (_e, v) => { win.setFullScreen(v ?? !win.isFullScreen()); return win.isFullScreen(); });
 app.whenReady().then(() => {
