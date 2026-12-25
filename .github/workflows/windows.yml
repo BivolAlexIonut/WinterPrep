@@ -19,16 +19,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run exe
-      - name: Diagnose hosting
-        timeout-minutes: 5
-        continue-on-error: true
-        run: |
-          npm i --no-save playwright-core
-          node tools/desktop-diagnose.mjs release/desktop-work/out/win-unpacked/Morketid.exe
       - name: Play the packaged app
-        if: false
         timeout-minutes: 14
-        env: { MT_COMPARE: '1' }
         run: |
           npm i --no-save playwright-core
           node tools/desktop-smoke.mjs release/desktop-work/out/win-unpacked/Morketid.exe smoke
