@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { HALF, GRID, World } from '../shared/world.ts';
 import { WorldState, ck, cellOf } from '../shared/state.ts';
-import { clamp } from '../shared/util.ts';
-import { NOISE, U } from './materials.ts';
+import { clamp, noise } from '../shared/util.ts';
+import { TILE, U } from './materials.ts';
 
-const TR = 512, TW = 64, TX = TR / TW; // track texture: 512 px over 64 m, wrapped around the player
+const TR = 1024, TW = 64, TX = TR / TW; // track texture: 1024 px over 64 m, wrapped around the player
 export class Tracks {
   data = new Uint8Array(TR * TR); tex: THREE.DataTexture; pack = new Uint8Array(GRID * GRID); cx = 1e9; cz = 1e9; dirty = true; private acc = 0; private up = 0;
   constructor() { const t = this.tex = new THREE.DataTexture(this.data, TR, TR, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; U.uTracks.value = t; }
@@ -19,45 +19,54 @@ export class Tracks {
 }
 const CH = 32;
 export class Terrain {
-  group = new THREE.Group(); private chunks = new Map<number, THREE.Mesh>(); mat: THREE.MeshLambertMaterial; water: THREE.Mesh; private queue: number[] = [];
-  constructor(private w: World, private st: WorldState, private range = 2) {
+  group = new THREE.Group(); private chunks = new Map<number, THREE.Mesh>(); mat: THREE.Material; water: THREE.Mesh; private queue: number[] = [];
+  private res: number;
+  constructor(private w: World, private st: WorldState, rich: boolean, private range = 2) {
+    this.res = rich ? .5 : 1;
     const N = 256, d = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) / N * HALF * 2 - HALF, z = (j + .5) / N * HALF * 2 - HALF, a = w.ice(x, z, 0), b = w.ice(x, z, 10); const q = (j * N + i) * 4; d[q] = clamp((a + 1) / 3) * 255; d[q + 1] = clamp((b - a) / 2) * 255; d[q + 3] = 255; }
     const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; U.uIce.value = t;
-    this.mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    this.mat.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uTime,uAurora,uSnow,uNight,uSparkle; uniform sampler2D uTracks; uniform vec2 uTrackC; uniform vec3 uSun; varying vec3 vW; ${NOISE}
-        float trk(vec2 p){ vec2 d=abs(p-uTrackC); float m=1.-smoothstep(29.,31.5,max(d.x,d.y)); return texture2D(uTracks,p/64.).r*m; }`)
+    const M: any = rich ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial, vp = (q: any) => { Object.assign(q.uniforms, U); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;'); };
+    const TRK = `float trk(vec2 p){ vec2 d=abs(p-uTrackC); float m=1.-smoothstep(29.,31.5,max(d.x,d.y)); return texture2D(uTracks,p/64.).r*m; }`;
+    this.mat = new M({ color: 0xffffff }); if (rich) (this.mat as any).roughness = .82;
+    this.mat.onBeforeCompile = q => { vp(q);
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uTime,uAurora,uSnow,uNight,uSparkle; uniform sampler2D uTracks; uniform vec2 uTrackC; uniform vec3 uSun,uSunC,uSky; varying vec3 vW; ${TILE} ${TRK}
+        float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec3 wn_=inverseTransformDirection(normal,viewMatrix); vec2 p=vW.xz; float slope=1.-wn_.y;
-        float rock=smoothstep(.2,.34,slope+vn(p*.6)*.09); float t0=trk(p),e=.125; vec2 g=vec2(trk(p+vec2(e,0.))-trk(p-vec2(e,0.)),trk(p+vec2(0.,e))-trk(p-vec2(0.,e)));
-        vec2 bump=vec2(vn(p*1.7+7.)-vn(p*1.7+vec2(7.3,7.)),vn(p*1.7+3.)-vn(p*1.7+vec2(3.,3.3)))*.55+vec2(vn(p*.42)-vn(p*.42+vec2(.12,0.)),vn(p*.42+9.)-vn(p*.42+vec2(9.,9.12)))*1.4;
-        vec3 n2=normalize(wn_+vec3(g.x,0.,g.y)*1.15*(1.-rock)+vec3(bump.x,0.,bump.y)*.42); normal=normalize((viewMatrix*vec4(n2,0.)).xyz);
-        vec3 snow=mix(vec3(.80,.865,.95),vec3(.90,.935,.985),vn(p*.23)*.7+vn(p*2.1)*.3); snow=mix(snow,vec3(.58,.68,.84),t0*.62);
-        float shore=smoothstep(.75,.05,vW.y+vn(p*.8)*.35); snow=mix(snow,vec3(.62,.70,.78),shore*.55);
-        vec3 rk=mix(vec3(.20,.225,.265),vec3(.33,.355,.40),vn(p*1.3+vW.y*2.)); rk=mix(rk,snow,smoothstep(.62,.8,vn(p*.9+vW.y)+ (1.-slope)*.25));
-        diffuseColor.rgb=mix(snow,rk,rock);
-        vec3 v_=normalize(cameraPosition-vW); vec3 h_=normalize(uSun+v_); vec2 cq=mod(floor(p*30.),vec2(613.,719.))+.5; float sp=h21(cq); float gl=step(.9945,sp)*pow(max(0.,dot(normalize(n2+(vec3(h21(cq+3.),h21(cq+5.),h21(cq+9.))-.5)*.9),h_)),26.)*(1.-rock);`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.)*gl*uSparkle*1.1; totalEmissiveRadiance+=diffuseColor.rgb*aurora(p,uTime)*uAurora*.85;`); };
-    const wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    wm.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uTime,uAurora,uGrow,uNight,uSparkle; uniform sampler2D uTracks,uIce; uniform vec2 uTrackC; uniform vec3 uSun; varying vec3 vW; ${NOISE}
-        float trk(vec2 p){ vec2 d=abs(p-uTrackC); float m=1.-smoothstep(29.,31.5,max(d.x,d.y)); return texture2D(uTracks,p/64.).r*m; }
-        float crk(vec2 p){ vec2 i=floor(p),f=fract(p); float a=9.,b=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=vec2(h21(i+g),h21(i+g+17.)); float d=length(g+o-f); if(d<a){b=a;a=d;}else if(d<b)b=d; } return b-a; }`)
+        vec3 wn_=inverseTransformDirection(normal,viewMatrix); vec2 p=vW.xz; float slope=1.-wn_.y; vec4 s1=texture(uTex,vec3(p*.21,14.)),s2=texture(uTex,vec3(p*.73+.37,14.)),big=texture(uTex,vec3(p*.043,0.)); float nz=clamp((big.r-.5)*3.+.5,0.,1.);
+        float rock=smoothstep(.19,.31,slope+(nz-.5)*.12); float t0=trk(p),e=.0625; vec2 g=vec2(trk(p+vec2(e,0.))-trk(p-vec2(e,0.)),trk(p+vec2(0.,e))-trk(p-vec2(0.,e))); float edge=clamp((trk(p+vec2(.16,0.))+trk(p-vec2(.16,0.))+trk(p+vec2(0.,.16))+trk(p-vec2(0.,.16)))*.25-t0,0.,1.);
+        vec2 drift=(texture(uTex,vec3(vec2(p.x*.05+p.y*.02,p.y*.16-p.x*.05),14.)).ba*2.-1.)*1.5; vec2 bump=((s1.ba*2.-1.)*.55+(s2.ba*2.-1.)*.4+drift*.55)*(1.-t0*.8);
+        vec3 n2=normalize(wn_+vec3(g.x,0.,g.y)*1.5*(1.-rock)+vec3(bump.x,0.,bump.y)*.85*(1.-rock));
+        vec3 snow=mix(vec3(.79,.855,.945),vec3(.915,.945,.99),clamp(nz*.6+(s1.r-.42)*2.2,0.,1.)); snow=mix(snow,vec3(.52,.63,.82),t0*.62); snow+=edge*.10; 
+        float shore=smoothstep(.75,.05,vW.y+(nz-.3)*.4); snow=mix(snow,vec3(.60,.69,.78),shore*.5);
+        if(rock>.01){ vec2 ru=abs(wn_.x)>abs(wn_.z)?vec2(p.y,vW.y):vec2(p.x,vW.y); vec4 r1=texture(uTex,vec3(ru*.24,7.)),r2=texture(uTex,vec3(ru*.8,6.)); vec3 rk=mix(vec3(.17,.19,.23),vec3(.42,.45,.50),clamp((r1.r-.30)*3.2,0.,1.))*(.6+r2.r*.8); vec2 rn=(r1.ba*2.-1.)*.9+(r2.ba*2.-1.)*.4; vec3 tn_=abs(wn_.x)>abs(wn_.z)?vec3(0.,rn.y,rn.x):vec3(rn.x,rn.y,0.); vec3 n3=normalize(wn_+tn_*.8); float led=smoothstep(.50,.72,n3.y+(r1.r-.4)*.8); rk=mix(rk,snow,led); snow=mix(snow,rk,rock); n2=normalize(mix(n2,n3,rock)); }
+        diffuseColor.rgb=snow; normal=normalize((viewMatrix*vec4(n2,0.)).xyz);
+        vec3 v_=normalize(cameraPosition-vW),h_=normalize(uSun+v_); vec2 cq=mod(floor(p*34.),vec2(613.,719.))+.5; float sp=hh(cq); float gl=step(.9935,sp)*pow(max(0.,dot(normalize(n2+(vec3(hh(cq+3.),hh(cq+5.),hh(cq+9.))-.5)*.9),h_)),26.)*(1.-rock); float sss=pow(1.-max(0.,dot(n2,uSun)),2.)*.10;`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.)*gl*uSparkle*1.2+vec3(.35,.55,.95)*sss*dot(uSunC,vec3(.33))*(1.-rock); totalEmissiveRadiance+=diffuseColor.rgb*aurora(p,uTime)*uAurora*.85;`); };
+    const wm = new M({ color: 0xffffff }); if (rich) wm.roughness = .32;
+    wm.onBeforeCompile = (q: any) => { vp(q);
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uTime,uAurora,uGrow,uNight,uSparkle; uniform sampler2D uTracks,uIce; uniform vec2 uTrackC; uniform vec3 uSun,uSunC,uSky; varying vec3 vW; ${TILE} ${TRK}
+        float cl(vec2 p,float s){ return 1.-smoothstep(.0,.42,texture(uTex,vec3(p*s,7.)).r-.02); } float rgh_=.3;`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec2 p=vW.xz; vec4 q=texture2D(uIce,(p+${HALF}.)/${HALF * 2}.); float ice=q.r*3.-1.+q.g*2.*uGrow+(vn(p*.7)-.5)*.12;
-        vec3 deep=mix(vec3(.025,.07,.12),vec3(.045,.12,.18),vn(p*.3+uTime*.12)); vec3 thin=vec3(.10,.23,.33),mid=vec3(.33,.52,.64),thick=vec3(.66,.79,.88);
-        vec3 c=mix(thin,mid,smoothstep(.2,.8,ice)); c=mix(c,thick,smoothstep(.8,1.35,ice)); float dust=smoothstep(.45,.75,vn(p*.16)+vn(p*.9)*.25)*smoothstep(.7,1.1,ice); c=mix(c,vec3(.84,.90,.96),dust*.85);
-        float k1=crk(p*.16),k2=crk(p*.55+4.); c=mix(c,vec3(.90,.96,1.),(1.-smoothstep(.0,.035,k1))*.7*(1.-dust)); c=mix(c,vec3(.8,.9,.97),(1.-smoothstep(.0,.03,k2))*.3*(1.-dust)); c=mix(c,c*.72,trk(p)*dust);
-        float open=1.-smoothstep(.10,.16,ice+(vn(p*1.6)-.5)*.1); float rim=smoothstep(.02,.14,ice)*open; c=mix(c,mix(deep,vec3(.7,.84,.92),rim*.8),open);
-        vec2 rp=vec2(vn(p*.9+uTime*.5)-.5,vn(p*.9-uTime*.45+5.)-.5)*.35*open+vec2(vn(p*.7)-.5,vn(p*.7+4.)-.5)*.05; vec3 n2=normalize(vec3(rp.x,1.,rp.y)); normal=normalize((viewMatrix*vec4(n2,0.)).xyz);
-        diffuseColor.rgb=c; vec3 v_=normalize(cameraPosition-vW); float spc=pow(max(0.,dot(reflect(-uSun,n2),v_)),mix(60.,220.,open))*(1.-dust); vec2 fl=mod(floor(p*18.),vec2(613.,719.))+.5; float gl=step(.985,h21(fl))*dust*pow(max(0.,dot(normalize(vec3(h21(fl+1.)-.5,1.,h21(fl+2.)-.5)),normalize(uSun+v_))),24.);`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.93,.82)*(spc*.5+gl)*uSparkle; totalEmissiveRadiance+=(c*.6+.22)*aurora(p+n2.xz*30.,uTime)*uAurora;'); };
+        vec2 p=vW.xz; vec3 v_=normalize(cameraPosition-vW); vec2 px=v_.xz/max(.3,v_.y); float n1=tn(p*.021),n2_=tn(p*.09); vec4 q=texture2D(uIce,(p+${HALF}.)/${HALF * 2}.); float ice=q.r*3.-1.+q.g*2.*uGrow+(n2_-.5)*.12;
+        vec3 deep=mix(vec3(.018,.055,.10),vec3(.04,.115,.17),tn(p*.05+uTime*.006)); vec3 thin=vec3(.075,.19,.28),mid=vec3(.24,.44,.56),thick=vec3(.52,.69,.80);
+        vec3 c=mix(thin,mid,smoothstep(.2,.8,ice)); c=mix(c,thick,smoothstep(.8,1.35,ice)); c*=.82+.36*tn(p*.034+px*.02);
+        float a1=texture(uTex,vec3(p*.052,7.)).r,a2=texture(uTex,vec3((p-px*.35)*.047+.3,7.)).r,a3=texture(uTex,vec3(p*.19+.6,7.)).r; float k1=1.-smoothstep(.31,.40,a1),k2=1.-smoothstep(.32,.43,a2),k3=1.-smoothstep(.30,.38,a3);
+        float bub=smoothstep(.74,.86,texture(uTex,vec3((p-px*.2)*.5,13.)).r+.18*tn(p*.06)); float dust=smoothstep(.56,.80,n1*.80+n2_*.35)*smoothstep(.7,1.1,ice);
+        c=mix(c,vec3(.55,.75,.86),k2*.35*(1.-dust)); c=mix(c,vec3(.90,.96,1.),k1*.75*(1.-dust*.9)); c=mix(c,vec3(.82,.91,.97),k3*.32*(1.-dust)); c+=bub*.12*(1.-dust); vec3 sn=mix(vec3(.80,.865,.95),vec3(.92,.95,.99),n2_); c=mix(c,sn,dust*.92); c=mix(c,c*.72,trk(p)*dust);
+        float open=1.-smoothstep(.10,.16,ice+(tn(p*.23)-.5)*.12); float rim=smoothstep(.02,.14,ice)*open; c=mix(c,mix(deep,vec3(.7,.84,.92),rim*.8),open);
+        vec2 w1=texture(uTex,vec3(p*.11+uTime*vec2(.012,.007),14.)).ba+texture(uTex,vec3(p*.17-uTime*vec2(.009,.013),14.)).ba-1.; vec2 rp=w1*(.75*open+.05)+(texture(uTex,vec3(p*.6,14.)).ba*2.-1.)*.35*dust; vec3 n2=normalize(vec3(rp.x,1.,rp.y)); normal=normalize((viewMatrix*vec4(n2,0.)).xyz);
+        diffuseColor.rgb=c; float fr=pow(1.-max(0.,dot(n2,v_)),4.); vec3 refl=mix(uSky*.55,uSky*1.25,smoothstep(.2,.9,reflect(-v_,n2).y)); float spc=pow(max(0.,dot(reflect(-uSun,n2),v_)),mix(90.,260.,open))*(1.-dust); vec2 fl=mod(floor(p*18.),vec2(613.,719.))+.5; float gl=step(.985,fract(sin(dot(fl,vec2(12.98,78.23)))*43758.5))*dust*.25;`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=refl*(.10+.75*fr)*(1.-dust)+uSunC*spc*1.6+vec3(1.)*gl*uSparkle*.25; totalEmissiveRadiance+=(c*.6+.30*(1.-dust))*aurora(p+n2.xz*30.,uTime)*uAurora;'); };
     this.water = new THREE.Mesh(new THREE.PlaneGeometry(260, 260, 1, 1).rotateX(-Math.PI / 2), wm); this.water.receiveShadow = true; this.water.position.y = 0; this.group.add(this.water);
   }
   private build(k: number) {
-    const cx = (k >> 8) - 64, cz = (k & 255) - 64, x0 = cx * CH, z0 = cz * CH, n = CH + 1, pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), w = this.w, st = this.st, idx: number[] = []; let any = false;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i, z = z0 + j, q = (j * n + i) * 3; let y = w.height(x, z); for (const [a, b] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) { const f = st.floors.get(ck(cellOf(x + a), cellOf(z + b))); if (f && y > f.y - .06) y = f.y - .06; } if (y > -.4) any = true; pos[q] = x; pos[q + 1] = y; pos[q + 2] = z; const nx = w.height(x - 1, z) - w.height(x + 1, z), nz = w.height(x, z - 1) - w.height(x, z + 1), l = Math.hypot(nx, 2, nz); nor[q] = nx / l; nor[q + 1] = 2 / l; nor[q + 2] = nz / l; }
-    if (!any) return null; for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { const a = j * n + i; if ((i + j) & 1) idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); else idx.push(a, a + n, a + n + 1, a, a + n + 1, a + 1); }
+    const cx = (k >> 8) - 64, cz = (k & 255) - 64, x0 = cx * CH, z0 = cz * CH, R = this.res, m0 = CH / R, n = m0 + 1, pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), w = this.w, st = this.st, idx: number[] = []; let any = false, floors = false;
+    for (const f of st.floors.values()) if (f.x > x0 - 2 && f.x < x0 + CH + 2 && f.z > z0 - 2 && f.z < z0 + CH + 2) { floors = true; break; }
+    // gentle wind-blown drifts, visual only and small enough that feet stay on the snow
+    const H = (x: number, z: number) => { const h = w.height(x, z); return h > .5 ? h + (noise(x * .55, z * .55, 5) + .5 * noise(x * 1.3, z * 1.3, 6) - 1.35) * .045 : h; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * R, z = z0 + j * R, q = (j * n + i) * 3; let y = H(x, z); if (floors) for (const [a, b] of [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]]) { const f = st.floors.get(ck(cellOf(x + a), cellOf(z + b))); if (f && y > f.y - .06) y = f.y - .06; } if (y > -.4) any = true; pos[q] = x; pos[q + 1] = y; pos[q + 2] = z; const e = .7, nx = H(x - e, z) - H(x + e, z), nz = H(x, z - e) - H(x, z + e), l = Math.hypot(nx, 2 * e, nz); nor[q] = nx / l; nor[q + 1] = 2 * e / l; nor[q + 2] = nz / l; }
+    if (!any) return null; for (let j = 0; j < m0; j++) for (let i = 0; i < m0; i++) { const a = j * n + i; if ((i + j) & 1) idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); else idx.push(a, a + n, a + n + 1, a, a + n + 1, a + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingSphere(); const m = new THREE.Mesh(g, this.mat); m.receiveShadow = true; m.castShadow = false; return m;
   }
   update(x: number, z: number, all = false) {

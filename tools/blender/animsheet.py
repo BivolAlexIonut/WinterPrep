@@ -3,7 +3,7 @@ import sys, math
 from chars import *
 from sheet import setup_render
 out, name, specs = sys.argv[1], sys.argv[2], sys.argv[3:]
-reset(); r = ALL[name](); show = {'base', 'hair', 'coat_anorak', 'mitt_wool', 'boot_leather', 'scarf', 'pack', 'hat_wool'}
+import nature, lib; lib.PREVIEW = True; reset(); r = ALL[name](); show = {'base', 'hair', 'coat_anorak', 'mitt_wool', 'boot_leather', 'scarf', 'pack', 'hat_wool', 'hairlow'}
 n = len(specs); cols = min(n, 8); rows = math.ceil(n / cols); sp = {'human': 1.9, 'troll': 4, 'moose': 3.6, 'bear': 3, 'reindeer': 2.6, 'wolf': 2, 'fox': 1.2, 'hare': .8}[name]; mine = []
 for i, s in enumerate(specs):
     a, _, t = s.partition(':'); wear = show
@@ -16,5 +16,5 @@ for i, s in enumerate(specs):
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); no = bpy.data.objects.new('x', me); no.location = (i % cols * sp, -(i // cols) * sp * 1.25, 0); no.rotation_euler = (0, 0, math.radians(-35)); mine.append(no)
 for o in r.meshes: o.hide_render = True
 for o in mine: bpy.context.scene.collection.objects.link(o)
-bpy.ops.mesh.primitive_plane_add(size=200); s = setup_render(200 * cols, 230 * rows, 10); cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = max(cols, rows * 1.15) * sp; co = bpy.data.objects.new('c', cam); s.collection.objects.link(co)
+bpy.ops.mesh.primitive_plane_add(size=200); s = setup_render(260 * cols, 300 * rows, 20); cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = max(cols, rows * 1.15 * 300 / 299) * sp; co = bpy.data.objects.new('c', cam); s.collection.objects.link(co)
 el = math.radians(35); co.location = ((cols - 1) * sp / 2, -(rows - 1) * sp * .62 - 40 * math.cos(el), sp * .3 + 40 * math.sin(el)); co.rotation_euler = (math.pi / 2 - el, 0, 0); cam.clip_end = 200; s.camera = co; s.render.filepath = out; bpy.ops.render.render(write_still=True)

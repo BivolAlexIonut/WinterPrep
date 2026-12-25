@@ -2,129 +2,119 @@
 import math
 from lib import *
 
-def _spruce(m, h, r, tiers, lean=0):
-    R = m.rng
-    m.cyl(.17, .09, h * .5, color='bark', seg=6)
-    for i in range(tiers):
-        t = i / (tiers - 1)
-        z = h * (.13 + .72 * t); rr = r * (1 - t) ** .85 + .24; hh = h * .27 * (1 - t * .35)
-        seg = 9 if i < tiers - 2 else 7
-        bm = bmesh.new()
-        tip = bm.verts.new((R.uniform(-.04, .04), R.uniform(-.04, .04), z + hh))
-        ring, inner = [], []
-        off = R.random() * 6
-        for s in range(seg * 2):
-            a = off + math.pi * s / seg; k = (1.0 if s % 2 == 0 else .72) * R.uniform(.9, 1.08)
-            dz = (-.16 if s % 2 == 0 else .05) * rr * .8
-            ring.append(bm.verts.new((math.cos(a) * rr * k, math.sin(a) * rr * k, z + dz)))
-        c = bm.verts.new((0, 0, z + hh * .12))
-        n = seg * 2
-        for s in range(n):
-            bm.faces.new((ring[s], ring[(s + 1) % n], tip)); bm.faces.new((ring[(s + 1) % n], ring[s], c))
-        bm.normal_update()
-        col = ['needle3', 'needle', 'needle2'][min(2, int(t * 3))]
-        m._add(bm, Matrix.Identity(4), col, 0, .1)
-    return dict(ao=.7, ao_dist=1.1)
+def _roots(m, r, n, c='bark'):
+    for i in range(n):
+        a = i * 6.283 / n + m.rng.uniform(-.3, .3); m.rod((math.cos(a) * r * .55, math.sin(a) * r * .55, r * 1.1), (math.cos(a) * r * 1.9, math.sin(a) * r * 1.9, -.07), r * .42, c, r2=r * .14, seg=5)
+def _spruce(m, h, r, levels, per=6):
+    m.caps = False
+    R = m.rng; b = R.uniform(-.12, .12); pts = [Vector((b * math.sin(i * 1.1), b * math.cos(i * 1.4), h * .97 * i / 4)) for i in range(5)]; tr = .19 * h / 7
+    for i in range(4): m.rod(pts[i], pts[i + 1], tr * (1 - i * .235), 'bark', r2=tr * (1 - (i + 1) * .235), seg=6, rough=.1)
+    _roots(m, tr, 5); at = lambda z: pts[min(3, int(z / h * 4))].lerp(pts[min(4, int(z / h * 4) + 1)], (z / h * 4) % 1)
+    for i in range(levels):
+        t = i / (levels - 1); z = h * (.1 + .85 * t ** .92); L = r * (1 - t) ** .78 + .2; n = max(3, round(per * (1 - t * .5)))
+        if t < .12 and h > 4: L *= .8
+        for k in range(n):
+            a = 6.283 * (k + .5 * (i % 2)) / n + R.uniform(-.25, .25); el = -.18 + t * .85 + R.uniform(-.1, .1); d = Vector((math.cos(a), math.sin(a), el)); m.card(k % 2, at(z) + Vector((0, 0, R.uniform(-.08, .08))), d, L * R.uniform(.88, 1.12), W=.60, droop=.24 * (1 - t), fold=.2, shade=(.32 + t * .2, .86 + t * .22), rows=1 if t > .7 else 2)
+    m.card(0, pts[4] - Vector((0, 0, h * .06)), (0, 0, 1), h * .13, up=(1, 0, 0), W=.5, droop=0, shade=(.8, 1.05), rows=2); m.card(1, pts[4] - Vector((0, 0, h * .06)), (0, 0, 1), h * .13, up=(0, 1, 0), W=.5, droop=0, shade=(.8, 1.05), rows=2)
+    return dict(ao=.5, ao_dist=.6)
+@model
+def spruce1(m): return _spruce(m, 7.4, 1.95, 13)
+@model
+def spruce2(m): return _spruce(m, 5.6, 1.6, 11)
+@model
+def spruce3(m): return _spruce(m, 8.9, 2.1, 15)
+@model
+def sapling(m): return _spruce(m, 2.0, .75, 7, 5)
 
+def _pine(m, h):
+    m.caps = False
+    R = m.rng; b = R.uniform(-.4, .4); pts = [Vector((b * math.sin(i / 5 * 2.6), .22 * math.sin(i * 1.3), h * i / 5)) for i in range(6)]; r = .2 * h / 6.8
+    for i in range(5): m.rod(pts[i], pts[i + 1], r * (1 - .15 * i), 'bark2' if i < 2 else 'barkpine', r2=r * (1 - .15 * (i + 1)), seg=6, rough=.1)
+    _roots(m, r, 5, 'bark2')
+    def tuft(p, s, up=.5):
+        for k in range(7): a = k * 6.283 / 7 + R.random(); e = R.uniform(-.1, .75) + up * .3; m.card(2, p - Vector((0, 0, s * .12)), (math.cos(a), math.sin(a), e), s * R.uniform(.85, 1.1), W=.86, droop=.1, fold=.1, shade=(.5, 1.05), rows=1, nrm=p - Vector((0, 0, s * .5)), crop=.07)
+        m.card(2, p, (.05, .05, 1), s * .9, up=(1, 0, 0), W=.86, droop=0, shade=(.6, 1.08), rows=1, nrm=p - Vector((0, 0, s * .5)), crop=.07)
+    for i in range(8):
+        a = i * 2.4 + R.uniform(-.3, .3); t = .5 + .44 * i / 8; k = t * 5; bp = pts[int(k)].lerp(pts[min(5, int(k) + 1)], k % 1); L = R.uniform(1.0, 1.6) * (1.35 - t * .75); mid = bp + Vector((math.cos(a) * L * .55, math.sin(a) * L * .55, L * .12)); tip = bp + Vector((math.cos(a) * L, math.sin(a) * L, L * .42))
+        m.rod(bp, mid, .06, 'barkpine', r2=.045, seg=5); m.rod(mid, tip, .045, 'barkpine', r2=.02, seg=5); tuft(tip, R.uniform(.7, .9))
+        if L > .9: q = mid + Vector((math.cos(a + 1) * .42, math.sin(a + 1) * .42, .3)); m.rod(mid, q, .03, 'barkpine', r2=.015, seg=4); tuft(q, R.uniform(.55, .7))
+    tuft(pts[5], .95, 1)
+    for i in range(3): a = i * 2.1 + 1; z = h * (.22 + .08 * i); m.rod((pts[1].x, pts[1].y, z), (pts[1].x + math.cos(a) * .5, pts[1].y + math.sin(a) * .5, z + .04), .028, 'dead', r2=.008, seg=4)
+    return dict(ao=.5, ao_dist=.6)
 @model
-def spruce1(m): return _spruce(m, 7.2, 1.75, 6)
+def pine1(m): return _pine(m, 7.0)
 @model
-def spruce2(m): return _spruce(m, 5.6, 1.5, 5)
-@model
-def spruce3(m): return _spruce(m, 8.6, 1.9, 7)
-@model
-def sapling(m):
-    return _spruce(m, 2.1, .7, 4)
-
-def _pine(m, h, seed):
-    R = m.rng; bend = R.uniform(-.35, .35)
-    pts = [Vector((bend * math.sin(i / 4 * 2.4), .2 * math.sin(i), h * i / 4)) for i in range(5)]
-    for i in range(4):
-        m.rod(pts[i], pts[i + 1], .2 - .035 * i, 'bark2' if i < 2 else 'barkpine', r2=.2 - .035 * (i + 1), seg=7)
-    for i in range(6):
-        a = i * 2.4 + R.random(); z = h * R.uniform(.55, .95); L = R.uniform(.8, 1.5) * (1.25 - z / h * .6)
-        base = pts[3].lerp(pts[4], .0) if z > h * .75 else pts[2].lerp(pts[3], (z / h - .5) * 4)
-        base = Vector((base.x, base.y, z)); tip = base + Vector((math.cos(a) * L, math.sin(a) * L, .35))
-        m.rod(base, tip, .06, 'barkpine', r2=.03, seg=5)
-        m.ico(R.uniform(.62, .85), tip, 'pine' if i % 2 else 'pine2', (1, 1, .52), sub=1, jitter=.16, vary=.1)
-    m.ico(.95, pts[4] + Vector((0, 0, .1)), 'pine2', (1, 1, .6), sub=1, jitter=.16, vary=.1)
-    return dict(ao=.7, ao_dist=1.2)
-@model
-def pine1(m): return _pine(m, 6.8, 1)
-@model
-def pine2(m): return _pine(m, 5.6, 2)
+def pine2(m): return _pine(m, 5.7)
 
 def _birch(m, h):
-    R = m.rng; lean = R.uniform(-.3, .3)
-    def fc(z0):
-        return lambda f: 'birchmark' if R.random() < .16 else None
-    pts = [Vector((lean * (i / 5) ** 2 * 1.5, 0, h * i / 5)) for i in range(6)]
-    for i in range(5):
-        d = pts[i + 1] - pts[i]; q = d.to_track_quat('Z', 'Y').to_euler()
-        m.cyl(.13 - .02 * i, .13 - .02 * (i + 1), d.length, pts[i], 'birch', tuple(math.degrees(a) for a in q), seg=6, facecol=fc(i))
-        m.cyl(.137 - .02 * i, .135 - .02 * i, .05, pts[i] + d * R.uniform(.3, .7), 'birchmark', tuple(math.degrees(a) for a in q), seg=6)
-    for i in range(11):
-        a = i * 2.4; t = R.uniform(.42, .98); z = h * t; x = lean * t * t * 1.5
-        L = R.uniform(.7, 1.3) * (1.25 - t * .7)
-        b = Vector((x, 0, z)); e = b + Vector((math.cos(a) * L, math.sin(a) * L, L * .9))
-        m.rod(b, e, .035, 'birchmark', r2=.012, seg=4)
-        for k in range(2):
-            aa = a + R.uniform(-.9, .9); s = b.lerp(e, R.uniform(.45, .8))
-            m.rod(s, s + Vector((math.cos(aa) * L * .5, math.sin(aa) * L * .5, L * .35)), .018, 'birchmark', r2=.006, seg=3)
-    return dict(ao=.4)
+    m.caps = False
+    R = m.rng; lean = R.uniform(-.35, .35); P = lambda t: Vector((lean * t * t * 1.5, .1 * math.sin(t * 5), h * t))
+    for i in range(6): a, b = P(i / 6), P((i + 1) / 6); m.rod(a, b, .135 - .019 * i, 'birch' if i else 'birch', r2=.135 - .019 * (i + 1), seg=6, rough=.05)
+    _roots(m, .12, 4, 'birchmark')
+    for i in range(6): t = R.uniform(.12, .6); a = R.random() * 6.28; p = P(t); rr = .135 - .114 * t; m.ico(.045, p + Vector((math.cos(a) * rr, math.sin(a) * rr, 0)), 'birchmark', (1, 1, .55), jitter=.12)
+    for i in range(13):
+        a = i * 2.4; t = .36 + .62 * i / 13; L = R.uniform(.85, 1.35) * (1.3 - t * .75); b = P(t); e = b + Vector((math.cos(a) * L * .8, math.sin(a) * L * .8, L * .78)); m.rod(b, e, .036, 'birchmark' if t > .55 else 'birch', r2=.014, seg=4)
+        for k in range(4): u = .35 + .2 * k; aa = a + (1 if k % 2 else -1) * R.uniform(.3, 1.0); m.card(3, b.lerp(e, u), (math.cos(aa), math.sin(aa), R.uniform(.25, .8)), L * R.uniform(.75, 1.0), W=.78, droop=.16, fold=.05, shade=(.7, 1), rows=1, crop=.11)
+    m.card(3, P(.96), (0, 0, 1), .9, up=(1, 0, 0), W=.78, droop=0, rows=2, crop=.11); m.card(3, P(.96), (.2, 0, 1), .9, up=(0, 1, 0), W=.78, droop=0, rows=2, crop=.11)
+    return dict(ao=.35)
 @model
-def birch1(m): return _birch(m, 5.6)
+def birch1(m): return _birch(m, 5.8)
 @model
-def birch2(m): return _birch(m, 4.6)
+def birch2(m): return _birch(m, 4.7)
 
 @model
 def deadtree(m):
-    R = m.rng
-    m.cyl(.22, .12, 2.6, color='dead', seg=7, jitter=.02); m.cyl(.12, .05, 2.0, (0, 0, 2.6), 'dead', (5, 4, 0), seg=6)
-    for i in range(9):
-        a = i * 2.4; z = R.uniform(1.2, 4.2); L = R.uniform(.5, 1.2) * (1.3 - z / 5)
-        m.rod((0, 0, z), (math.cos(a) * L, math.sin(a) * L, z + R.uniform(-.1, .5)), .05, 'dead', r2=.012, seg=4)
+    m.caps = False
+    R = m.rng; pts = [Vector((0, 0, 0)), Vector((.05, .02, 1.6)), Vector((-.06, .08, 3.0)), Vector((.1, .02, 4.2)), Vector((.05, .1, 4.9))]
+    for i in range(4): m.rod(pts[i], pts[i + 1], .23 - .05 * i, 'dead', r2=.23 - .05 * (i + 1), seg=6, rough=.16)
+    _roots(m, .22, 5, 'dead')
+    for i in range(10):
+        a = i * 2.4; z = 1.2 + 3.2 * i / 10; L = R.uniform(.5, 1.15) * (1.35 - z / 5); b = pts[int(z / 1.4)].lerp(pts[min(4, int(z / 1.4) + 1)], (z / 1.4) % 1); e = b + Vector((math.cos(a) * L, math.sin(a) * L, R.uniform(-.05, .45))); m.rod(b, e, .05, 'dead', r2=.012, seg=5)
+        for k in range(2): aa = a + (1 if k else -1) * .7; m.card(7, b.lerp(e, .5 + .3 * k), (math.cos(aa), math.sin(aa), .3), L * .8, W=.8, droop=.05, fold=.04, shade=(.8, 1), rows=2, crop=.1)
+    m.ico(.1, (.16, -.12, 1.1), 'leather2', (1, .6, 1.2), jitter=.1)
 @model
 def stump(m):
-    m.cyl(.25, .19, .34, color='bark', seg=8, cap='woodend', jitter=.015)
-    for i in range(4):
-        a = i * 1.6 + .4; m.rod((math.cos(a) * .15, math.sin(a) * .15, .1), (math.cos(a) * .4, math.sin(a) * .4, -.03), .07, 'bark', r2=.03, seg=5)
+    m.cyl(.27, .2, .34, color='bark', seg=8, cap='woodend'); _roots(m, .2, 6); m.rod((.1, .08, .33), (.12, .09, .42), .02, 'woodend', r2=.004, seg=4)
 @model
 def log(m):
-    m.log((-1.0, 0, .17), (1.0, 0, .17), .17, 'bark', 8)
-    m.rod((-.3, .1, .28), (-.36, .22, .42), .035, 'bark', seg=5, cap='woodend')
+    m.log((-1.0, 0, .17), (1.0, 0, .17), .17, 'bark', 8); m.rod((-.3, .1, .28), (-.36, .22, .42), .035, 'bark', seg=5, cap='woodend'); m.rod((.45, -.1, .26), (.5, -.2, .36), .026, 'bark', seg=5, cap='woodend')
 @model
 def bush_juniper(m):
     R = m.rng
-    for i in range(9):
-        a = i * 2.4; r = R.uniform(.05, .5); m.cyl(R.uniform(.16, .26), .01, R.uniform(.6, 1.1), (math.cos(a) * r, math.sin(a) * r, 0), 'needle2' if i % 2 else 'needle', (math.sin(a) * -r * 40, math.cos(a) * r * 40, 0), seg=6, vary=.1)
-def _bush(m, berries, c1, c2, n=16):
+    for i in range(6): a = i * 1.05; m.rod((0, 0, 0), (math.cos(a) * .3, math.sin(a) * .3, .5), .03, 'bark', r2=.01, seg=4)
+    for i in range(30): a = i * 2.4; q = i / 30; m.card(4, (math.cos(a) * .1, math.sin(a) * .1, .05), (math.cos(a) * (.18 + q * .75), math.sin(a) * (.18 + q * .75), 1.05 - q * .45), R.uniform(.75, 1.15) * (1.12 - q * .3), W=.5, droop=.05, fold=.12, shade=(.35, 1), rows=2, crop=.2)
+def _bush(m, berries, tint, n=16, seed=0):
     R = m.rng
-    for i in range(7):
-        a = i * 2.4; r = .12 + .28 * (i % 3) / 2
-        m.ico(R.uniform(.2, .3), (math.cos(a) * r, math.sin(a) * r, .17), c1 if i % 2 else c2, (1, 1, .8), sub=1, jitter=.2, vary=.12)
+    for i in range(26): a = i * 2.4; q = math.sqrt(i / 26); m.card(5, (math.cos(a) * .08 * q, math.sin(a) * .08 * q, 0), (math.cos(a) * (.2 + q), math.sin(a) * (.2 + q), 1.0 - q * .5), R.uniform(.38, .55), W=.72, droop=.12, fold=.12, shade=(.42 * tint, 1 * tint), rows=2, crop=.12)
     if berries:
-        for i in range(n):
-            a = i * 2.39996; r = .1 + .42 * math.sqrt(i / n); z = .42 - r * .45 + R.uniform(0, .05)
-            m.ico(.05, (math.cos(a) * r, math.sin(a) * r, z), berries, sub=0 if n > 20 else 1)
+        for i in range(n): a = i * 2.39996; r = .06 + .38 * math.sqrt(i / n); m.ico(.036, (math.cos(a) * r, math.sin(a) * r, .47 - r * .42 + R.uniform(0, .05)), berries, sub=1, mat='plain')
 @model
-def bush_lingon(m): _bush(m, 'berry', 'leaf', 'green')
+def bush_lingon(m): _bush(m, 'berry', 1, 26)
 @model
-def bush_lingon_e(m): _bush(m, None, 'leaf', 'green')
+def bush_lingon_e(m): _bush(m, None, .9)
 @model
-def bush_cloud(m): _bush(m, 'cloud', 'turf', 'leaf', 10)
+def bush_cloud(m): _bush(m, 'cloud', .82, 14)
 @model
-def bush_cloud_e(m): _bush(m, None, 'turf', 'leaf')
+def bush_cloud_e(m): _bush(m, None, .74)
 @model
 def reeds(m):
     R = m.rng
-    for i in range(16):
-        a = i * 2.4; r = .4 * math.sqrt(i / 16); h = R.uniform(.7, 1.25); p = (math.cos(a) * r, math.sin(a) * r, 0)
-        q = (p[0] * 1.5 + R.uniform(-.1, .1), p[1] * 1.5, h); m.rod(p, q, .018, 'straw', r2=.006, seg=3, vary=.12)
-        if i % 3 == 0: m.rod((q[0] * .96, q[1] * .96, h - .1), (q[0], q[1], h + .1), .032, 'leather', seg=5)
+    for i in range(11): a = i * 2.4; r = .3 * math.sqrt(i / 11); m.card(6, (math.cos(a) * r, math.sin(a) * r, -.03), (math.cos(a) * .22, math.sin(a) * .22, 1), R.uniform(.8, 1.2), up=(math.cos(a), math.sin(a), 0), W=.94, droop=.04, fold=.06, shade=(.55, 1.05), rows=2, nrm=Vector((0, 0, -1)), crop=.03)
+    for i in range(5): a = i * 1.3; q = (math.cos(a) * .22, math.sin(a) * .22); m.rod((q[0] * .5, q[1] * .5, 0), (q[0], q[1], 1.12), .009, 'straw', seg=4); m.rod((q[0] * .97, q[1] * .97, 1.02), (q[0] * 1.03, q[1] * 1.03, 1.2), .026, 'leather', seg=6)
+@model
+def tuft(m):
+    R = m.rng
+    for i in range(5): a = i * 1.257; m.card(6, (math.cos(a) * .05, math.sin(a) * .05, -.03), (math.cos(a) * .16, math.sin(a) * .16, 1), R.uniform(.42, .62), up=(math.cos(a), math.sin(a), 0), W=.7, droop=.05, fold=.04, shade=(.7, 1.1), rows=2, nrm=Vector((0, 0, -2)), crop=.1)
+@model
+def twigs(m):
+    for i, (x, y, a) in enumerate([(0, 0, 20), (.2, .12, 95)]): m.push((x, y, .015), (0, 0, a)); m.rod((-.18, 0, 0), (.2, .02, .012), .009, 'bark2', r2=.004, seg=4); m.pop()
+    m.ico(.035, (-.1, .16, .03), 'leather2', (1, 1, 1.5), (80, 0, 30), jitter=.05)
+@model
+def pebbles(m):
+    for i, (x, y, r) in enumerate([(0, 0, .09), (.17, .08, .06), (-.12, .13, .05), (.05, -.16, .07)]): m.ico(r, (x, y, r * .3), ['stone', 'stone2', 'stone3'][i % 3], (1.2, 1, .65), jitter=.07)
 
 def _rock(m, r, c, sc=(1, .85, .7), sub=2):
-    m.ico(r, (0, 0, r * .25), c, sc, sub=sub, jitter=.09, flat=-r * .3, vary=.07)
+    m.hard = 34; m.ico(r, (0, 0, r * .25), c, sc, sub=sub, jitter=.17, flat=-r * .3, vary=.07)
 @model
 def rock1(m): _rock(m, .62, 'stone'); m.ico(.3, (.6, .2, .1), 'stone2', (1, 1, .7), jitter=.12)
 @model

@@ -60,42 +60,51 @@ def palisade(m):
     m.rod((-1, .14, 1.3), (1, .14, 1.3), .06, 'wooddark'); m.rod((-1, .14, .5), (1, .14, .5), .06, 'wooddark')
 
 RISE = 1.1
-def _slab(m, y0, y1, z0, z1, over_x=0):
-    """sloped roof slab between (y0,z0) and (y1,z1), width 2"""
+def snowcap(m, w, y0, y1, z0, z1, th=.15, eave=False, sides=False, top=False, nx=10, ny=10, icicles=0):
+    """a thick rounded blanket of snow on a slope; edges that meet a neighbour stay flat so tiles join"""
+    V, F = [], []; R = m.rng; s0 = R.random() * 40; edge = lambda t: math.sqrt(max(0, 1 - (1 - min(1, t)) ** 2))
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            u, v = i / nx, j / ny; ov = 0 if sides else .012; x = -(w + ov) + 2 * (w + ov) * u; y = y0 + (y1 - y0 + .012) * v; z = z0 + (z1 - z0) * v; win = min(1, min(u, 1 - u) * 5) * min(1, (v if not eave else 1) * 5) * min(1, (1 - v if not top else 1) * 5); h = th * (1 + .75 * win * noise.noise((x * 1.3 + s0, y * 1.3, 0)) + .2 * win * noise.noise((x * 4 + s0, y * 4, 3)))
+            if eave: h *= edge(v * 5 + .05); y -= .07 * (1 - min(1, v * 6)) * (1 + .6 * noise.noise((x * 3 + s0, 0, 0)))
+            if sides: h *= edge(min(u, 1 - u) * 9 + .05)
+            if top: h *= edge((1 - v) * 9 + .3)
+            V.append((x, y, z + h))
+    n = nx + 1
+    for j in range(ny):
+        for i in range(nx): a = j * n + i; F.append((a, a + 1, a + n + 1, a + n))
+    def skirt(ids):
+        for a, b in zip(ids, ids[1:]): k = len(V); V.extend([(V[a][0], V[a][1], V[a][2] - th * 1.0), (V[b][0], V[b][1], V[b][2] - th * 1.0)]); F.append((b, a, k, k + 1))
+    skirt([i for i in range(n)]); skirt([ny * n + i for i in range(nx, -1, -1)]); skirt([j * n for j in range(ny, -1, -1)]); skirt([j * n + nx for j in range(ny + 1)])
+    m.poly(V, F, 'snow', vary=.01)
+    for i in range(icicles): x = -w * .94 + 1.88 * w * (i + R.random()) / icicles; L = R.uniform(.08, .34); r = .011 + L * .045; m.rod((x, y0 - .045, z0 + .05), (x, y0 - .05, z0 + .05 - L), r, 'ice', r2=.0015, seg=5, mat='plain', vary=.02)
+def _slab(m, y0, y1, z0, z1, over_x=0, eave=False, snow=True):
+    """boards, birch bark, living turf and a season of snow"""
     w = 1 + over_x
     def pr(d0, d1, c, xw, vary=.05):
-        v = [(-xw, y0, z0 + d0), (xw, y0, z0 + d0), (xw, y1, z1 + d0), (-xw, y1, z1 + d0), (-xw, y0, z0 + d1), (xw, y0, z0 + d1), (xw, y1, z1 + d1), (-xw, y1, z1 + d1)]
-        m.poly(v, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (3, 0, 4, 7)], c, vary=vary)
-    pr(0, .09, 'wood', w); pr(.09, .13, 'barkpine', w * .999)
-    n = 4; ny = 3
-    R = m.rng
-    # tufted turf in patches
-    for i in range(n):
-        for j in range(ny):
-            xa, xb = -w + 2 * w * i / n, -w + 2 * w * (i + 1) / n; ta, tb = j / ny, (j + 1) / ny
-            f = lambda t, a, b: a + (b - a) * t
-            h = .24 + R.uniform(-.02, .03)
-            v = [(xa, f(ta, y0, y1), f(ta, z0, z1) + .13), (xb, f(ta, y0, y1), f(ta, z0, z1) + .13), (xb, f(tb, y0, y1), f(tb, z0, z1) + .13), (xa, f(tb, y0, y1), f(tb, z0, z1) + .13)]
-            v += [(a, b, c + h - .13) for a, b, c in v]
-            m.poly(v, [(4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (3, 0, 4, 7)], 'turf' if (i + j) % 2 else 'turf2', vary=.1)
+        v = [(-xw, y0, z0 + d0), (xw, y0, z0 + d0), (xw, y1, z1 + d0), (-xw, y1, z1 + d0), (-xw, y0, z0 + d1), (xw, y0, z0 + d1), (xw, y1, z1 + d1), (-xw, y1, z1 + d1)]; m.poly(v, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (3, 0, 4, 7)], c, vary=vary)
+    pr(0, .07, 'wood', w); pr(.07, .1, 'barkpine', w * .999); pr(.1, .235, 'turf2', w * .998)
+    if eave:
+        for i in range(12): x = -w * .95 + 1.9 * w * (i + m.rng.random()) / 12; m.card(6, (x, y0 + .03, z0 + .17), (m.rng.uniform(-.4, .4), -1, .25), m.rng.uniform(.2, .34), W=.94, droop=.3, fold=.03, shade=(.6, .9), rows=2, nrm=Vector((x, y0 + .4, z0 - .4)), crop=.03)
+    snowcap(m, w, y0 + (.05 if eave else 0), y1, z0 + .235, z1 + .235, .14, eave, icicles=11 if eave else 0, nx=9, ny=9)
 @model
 def roof_slope(m): _slab(m, -1, 1, 0, RISE); return dict(ground=False)
 @model
 def roof_eave(m):
-    k = .38; _slab(m, -1 - k, 1, -RISE / 2 * k, RISE); m.log((-1, -1 - k, .16 - RISE / 2 * k), (1, -1 - k, .16 - RISE / 2 * k), .09, 'birch'); return dict(ground=False)
+    k = .38; _slab(m, -1 - k, 1, -RISE / 2 * k, RISE, eave=True); m.log((-1, -1 - k, .16 - RISE / 2 * k), (1, -1 - k, .16 - RISE / 2 * k), .09, 'birch'); return dict(ground=False)
 @model
 def roof_ridge(m):
-    _slab(m, -1, 0, 0, RISE / 2); m.push(rot=(0, 0, 180)); _slab(m, -1, 0, 0, RISE / 2); m.pop(); m.log((-1, 0, RISE / 2 + .22), (1, 0, RISE / 2 + .22), .09, 'bark2'); return dict(ground=False)
+    _slab(m, -1, 0, 0, RISE / 2); m.push(rot=(0, 0, 180)); _slab(m, -1, 0, 0, RISE / 2); m.pop(); m.rod((-1, 0, RISE / 2 + .27), (1, 0, RISE / 2 + .27), .16, 'snow', seg=7); return dict(ground=False)
 @model
 def roof_ridge_eave(m):
     k = .38
     for a in (0, 180):
-        m.push(rot=(0, 0, a)); _slab(m, -1 - k, 0, -RISE / 2 * k, RISE / 2); m.log((-1, -1 - k, .16 - RISE / 2 * k), (1, -1 - k, .16 - RISE / 2 * k), .09, 'birch'); m.pop()
-    m.log((-1, 0, RISE / 2 + .22), (1, 0, RISE / 2 + .22), .09, 'bark2'); return dict(ground=False)
+        m.push(rot=(0, 0, a)); _slab(m, -1 - k, 0, -RISE / 2 * k, RISE / 2, eave=True); m.log((-1, -1 - k, .16 - RISE / 2 * k), (1, -1 - k, .16 - RISE / 2 * k), .09, 'birch'); m.pop()
+    m.rod((-1, 0, RISE / 2 + .27), (1, 0, RISE / 2 + .27), .16, 'snow', seg=7); return dict(ground=False)
 @model
 def roof_cap(m):
     """ridge log for where two slopes meet at a cell edge"""
-    m.log((-1, 0, .1), (1, 0, .1), .11, 'bark2'); return dict(ground=False)
+    m.rod((-1, 0, .07), (1, 0, .07), .17, 'snow', seg=7); return dict(ground=False)
 def _gable(m, zfun):
     """gable in the YZ plane at x=0, logs along Y, clipped by roof profile zfun(y)"""
     import itertools
@@ -116,7 +125,7 @@ def gable_fill(m):
 @model
 def bargeboard(m):
     """decorated edge board running up a slope at a gable; joined with roof_slope"""
-    m.poly([(-.05, -1, 0), (.05, -1, 0), (.05, 1, RISE), (-.05, 1, RISE), (-.05, -1, .34), (.05, -1, .34), (.05, 1, RISE + .34), (-.05, 1, RISE + .34)],
+    m.poly([(-.05, -1, 0), (.05, -1, 0), (.05, 1, RISE), (-.05, 1, RISE), (-.05, -1, .3), (.05, -1, .3), (.05, 1, RISE + .3), (-.05, 1, RISE + .3)],
            [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (3, 0, 4, 7)], 'red'); return dict(ground=False)
 
 # ---------- fire & stations ----------
@@ -201,9 +210,9 @@ def bed(m):
     for x in (-.52, .52): m.box((.08, 1.95, .3), (x, 0, .3), 'wood', bevel=.01)
     m.box((1.1, .1, .95), (0, .97, .48), 'wood2', bevel=.02); m.box((1.1, .1, .6), (0, -.97, .3), 'wood2', bevel=.02)
     m.cyl(.16, .16, .1, (0, .93, .74), 'red', (90, 0, 0), seg=8)
-    m.box((.96, 1.84, .2), (0, 0, .36), 'cream', bevel=.04); m.box((1.0, 1.25, .13), (0, -.28, .48), 'red', bevel=.05)
+    m.mat = 'weave'; m.box((.96, 1.84, .2), (0, 0, .36), 'cream', bevel=.05); m.mat = 'selbu'; m.box((1.0, 1.25, .13), (0, -.28, .48), 'red', bevel=.06); m.mat = 'knit'
     for y in (-.75, -.45, -.15): m.box((1.01, .07, .14), (0, y, .48), 'white', bevel=.02)
-    m.box((.7, .36, .16), (0, .68, .5), 'white', bevel=.06); m.box((1.02, .24, .15), (0, .34, .5), 'furlt', bevel=.05)
+    m.mat = 'weave'; m.box((.7, .36, .16), (0, .68, .5), 'white', bevel=.075); m.mat = 'fur'; m.box((1.02, .24, .15), (0, .34, .5), 'furlt', bevel=.06); m.mat = None
 @model
 def bedroll(m):
     m.box((.8, 1.85, .08), (0, 0, .05), 'hide', bevel=.03); m.box((.72, 1.2, .08), (0, -.25, .1), 'furdk', bevel=.03); m.cyl(.13, .13, .7, (-.35, .75, .15), 'furlt', (0, 90, 0), seg=8)
@@ -252,7 +261,7 @@ def varde_wood(m):
 def table(m):
     for i in range(3): m.box((1.5, .27, .07), (0, -.28 + .28 * i, .74), ['wood', 'wood3', 'plank'][i])
     for s in (-.55, .55): m.box((.1, .7, .08), (s, 0, .67), 'wooddark'); m.box((.09, .14, .66), (s, .2, .34), 'wood2', (12, 0, 0)); m.box((.09, .14, .66), (s, -.2, .34), 'wood2', (-12, 0, 0))
-    m.box((1.1, .06, .08), (0, 0, .3), 'wooddark'); m.box((.44, .82, .012), (0, 0, .782), 'red', vary=0)
+    m.box((1.1, .06, .08), (0, 0, .3), 'wooddark'); m.box((.44, .82, .012), (0, 0, .782), 'red', vary=0, mat='weave')
     for y in (-.32, .32): m.box((.45, .05, .014), (0, y, .783), 'white')
     m.cyl(.05, .05, .13, (0, 0, .79), 'cream', seg=7); m.ico(.03, (0, 0, .95), 'flame', (1, 1, 1.7), glow=.95)
 @model
@@ -271,11 +280,11 @@ def rockingchair(m):
         p = [(x, -.45, .12), (x, -.2, .04), (x, .1, .03), (x, .4, .1), (x, .55, .18)]
         for a, b in zip(p, p[1:]): m.rod(a, b, .028, 'wooddark')
         m.rod((x * 1.2, -.18, .72), (x * 1.2, .2, .74), .025, 'wood3'); m.rod((x * 1.2, -.17, .5), (x * 1.2, -.17, .72), .02, 'wood3')
-    m.box((.44, .4, .07), (0, 0, .56), 'furlt', bevel=.03); m.box((.4, .07, .5), (0, .19, .8), 'furlt', bevel=.03)
+    m.box((.46, .42, .09), (0, 0, .56), 'furlt', bevel=.04, mat='fur'); m.box((.42, .09, .52), (0, .19, .8), 'furlt', bevel=.04, mat='fur')
 @model
 def rug(m):
     """selburose rug"""
-    m.box((1.7, 1.15, .02), (0, 0, .012), 'red2', vary=0)
+    m.mat = 'knit'; m.box((1.7, 1.15, .02), (0, 0, .012), 'red2', vary=0)
     z = .026; k = .044
     pat = ["....x....x....", "...xxx..xxx...", "..xxxxxxxxxx..", "x..xxxxxxxx..x", "xx..xxxxxx..xx", "xxx..xxxx..xxx", "xxxx..xx..xxxx"]
     pat = pat + pat[::-1]
@@ -347,14 +356,14 @@ def painting(m):
     m.box((.82, .012, .2), (0, y - .03, 1.37), 'blue', vary=0); m.box((.1, .02, .07), (.14, y - .035, 1.47), 'red'); m.extrude([(-.07, 0), (.07, 0), (0, .06)], .02, (.14, y - .035, 1.505), 'irondk'); return dict(ground=False, ao=.2)
 @model
 def banner(m):
-    m.rod((-.4, -.06, 2.0), (.4, -.06, 2.0), .025, 'wood3'); m.extrude([(-.33, -1.15), (0, -.95), (.33, -1.15), (.33, 0), (-.33, 0)], .02, (0, -.06, 1.98), 'navy')
+    m.rod((-.4, -.06, 2.0), (.4, -.06, 2.0), .025, 'wood3'); m.extrude([(-.33, -1.15), (0, -.95), (.33, -1.15), (.33, 0), (-.33, 0)], .02, (0, -.06, 1.98), 'navy', mat='weave')
     m.extrude([(-.2, -.5), (0, -.72), (.2, -.5), (0, -.28)], .03, (0, -.062, 1.98), 'white'); m.extrude([(-.12, -.5), (0, -.63), (.12, -.5), (0, -.37)], .036, (0, -.063, 1.98), 'red')
     for z in (-.12, -.9): m.box((.62, .03, .05), (0, -.062, 1.98 + z), 'yellow')
     return dict(ground=False)
 @model
 def wreath(m):
     for i in range(12):
-        a = i * math.pi / 6; m.ico(.09, (math.cos(a) * .24, -.07, 1.6 + math.sin(a) * .24), 'needle2' if i % 2 else 'green', (1, .7, 1), jitter=.2)
+        a = i * math.pi / 6; [m.card(4 if k else 0, (math.cos(a) * .24, -.07, 1.6 + math.sin(a) * .24), (-math.sin(a) + .5 * k * math.cos(a), -.25, math.cos(a) + .5 * k * math.sin(a)), .24, up=(0, -1, 0), W=.6, droop=0, fold=.15, shade=(.6, 1), rows=2) for k in (-1, 0, 1)]
         if i % 2: m.ico(.035, (math.cos(a) * .24, -.15, 1.6 + math.sin(a) * .24), 'berry')
     m.box((.2, .05, .12), (0, -.13, 1.37), 'red', bevel=.03); return dict(ground=False)
 @model
@@ -388,7 +397,7 @@ def snowlantern(m):
     m.ico(.15, (0, 0, .22), 'flame', glow=.95); return dict(ao=.35)
 @model
 def snowman(m):
-    m.ico(.46, (0, 0, .38), 'snow', sub=2, jitter=.02); m.ico(.33, (0, 0, .98), 'snow', sub=2, jitter=.02); m.ico(.23, (0, 0, 1.42), 'snow', sub=2, jitter=.02)
+    m.ico(.46, (0, 0, .38), 'snow', jitter=.03); m.ico(.33, (0, 0, .98), 'snow', jitter=.03); m.ico(.23, (0, 0, 1.42), 'snow', jitter=.03); m.mat = None
     m.cyl(.045, 0, .26, (0, -.2, 1.42), 'cloud', (90, 0, 0), seg=6)
     for s in (-1, 1): m.ico(.028, (s * .08, -.21, 1.5), 'coal'); m.rod((s * .28, 0, 1.05), (s * .75, -.08, 1.3), .02, 'bark2')
     for z in (.85, 1.0, 1.13): m.ico(.028, (0, -.33 + abs(z - .98) * .2, z), 'coal')
@@ -397,11 +406,12 @@ def snowman(m):
 def yuletree(m):
     m.cyl(.3, .24, .28, color='wooddark', seg=8); m.push((0, 0, .2)); 
     for i in range(4):
-        m.cyl(.72 - .16 * i, .02, .75 - .07 * i, (0, 0, .2 + .42 * i), ['needle', 'needle2'][i % 2], seg=9, vary=.1)
+        [m.card((i + q) % 2, (0, 0, .3 + .42 * i + .2 * (q % 2)), (math.cos(q * .57 + i), math.sin(q * .57 + i), -.12 + .3 * (q % 2)), (.86 - .17 * i) * (1 - .12 * (q % 2)), W=.6, droop=.2, fold=.18, shade=(.42, 1.05), rows=2) for q in range(11)]; m.rod((0, 0, .2 + .42 * i), (0, 0, .65 + .42 * i), .05 - .01 * i, 'bark', seg=6)
         for k in range(5 - i // 2):
             a = k * 2 * math.pi / (5 - i // 2) + i; r = (.72 - .16 * i) * .82; z = .3 + .42 * i
             if (k + i) % 2: m.ico(.055, (math.cos(a) * r, math.sin(a) * r, z), 'berry')
             else: m.cyl(.018, .018, .09, (math.cos(a) * r, math.sin(a) * r, z), 'cream', seg=5); m.ico(.03, (math.cos(a) * r, math.sin(a) * r, z + .13), 'flame', (1, 1, 1.6), glow=.95)
+    m.card(0, (0, 0, 1.75), (0, 0, 1), .42, up=(1, 0, 0), droop=0, rows=2); m.card(1, (0, 0, 1.75), (0, 0, 1), .42, up=(0, 1, 0), droop=0, rows=2)
     for i in range(5):
         a = i * 72; m.push((0, 0, 2.2), (0, a, 0)); m.cyl(.05, 0, .16, color='gold', seg=4, glow=.4); m.pop()
     m.pop()

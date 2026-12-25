@@ -12,12 +12,14 @@ def _planked(m, w, d, h, c, trim='white', z=0, n=None):
         for t in (-1, 1): m.box((.16, .16, h), (s * w / 2, t * d / 2, z + h / 2), trim)
 def _roof(m, w, d, h, z, c='stonedk', over=.4, turf=False, trim='white'):
     """ridge along X"""
-    a = math.atan2(h, d / 2); L = (d / 2 + over) / math.cos(a)
+    from buildings import snowcap
+    a = math.atan2(h, d / 2); L = (d / 2 + over) / math.cos(a); W = w / 2 + over
     for s in (-1, 1):
-        cy = s * (d / 2 + over) / 2; cz = z + h - (d / 2 + over) / 2 * math.tan(a)
-        m.box((w + over * 2, L, .14), (0, cy, cz + .06), 'turf' if turf else c, (-s * math.degrees(a), 0, 0), vary=0)
-        for i in range(5): m.box((w + over * 2 + .02, L / 5 - .03, .05), (0, s * (d / 2 + over) * (i + .5) / 5, z + h - (d / 2 + over) * (i + .5) / 5 * math.tan(a) + .16), ('turf2' if i % 2 else 'turf') if turf else c, (-s * math.degrees(a), 0, 0), vary=.12)
-        for t in (-1, 1): m.box((.08, L, .22), (t * (w / 2 + over), cy, cz + .08), trim, (-s * math.degrees(a), 0, 0))
+        cy = s * (d / 2 + over) / 2; cz = z + h - (d / 2 + over) / 2 * math.tan(a); m.box((w + over * 2, L, .14), (0, cy, cz + .06), 'turf' if turf else c, (-s * math.degrees(a), 0, 0), vary=0)
+        for i in range(5): m.box((w + over * 2 + .02, L / 5 - .02, .05), (0, s * (d / 2 + over) * (i + .5) / 5, z + h - (d / 2 + over) * (i + .5) / 5 * math.tan(a) + .16), ('turf2' if i % 2 else 'turf') if turf else c, (-s * math.degrees(a), 0, 0), vary=.12)
+        for t in (-1, 1): m.box((.08, L, .24), (t * W, cy, cz + .08), trim, (-s * math.degrees(a), 0, 0))
+        e = d / 2 + over; m.push((0, 0, 0), (0, 0, 0 if s < 0 else 180)); snowcap(m, W - .06, -e, 0, z + h - e * math.tan(a) + .17, z + h + .17, .2, eave=True, sides=True, nx=max(8, int(w * 1.6)), ny=9, icicles=int(w * 2.6)); m.pop()
+    m.rod((-W + .08, 0, z + h + .22), (W - .08, 0, z + h + .22), .17, 'snow', seg=7)
 def _gab(m, w, d, h, z, c):
     for s in (-1, 1): m.push((s * w / 2, 0, z), (0, 0, 90)); m.extrude([(-d / 2, 0), (d / 2, 0), (0, h)], .1, color=c); m.pop()
 def _win(m, x, y, z, rot=0, lit=False, s=.7):
@@ -66,15 +68,15 @@ def stavechurch(m):
 @model
 def lavvu(m):
     """Sami tent"""
-    n = 12; R = 2.3; H = 3.3
+    n = 24; R = 2.3; H = 3.3; m.mat = 'weave'; m.hard = 60
     for i in range(n):
         a, b = 2 * math.pi * i / n - math.pi / 2 + .0, 2 * math.pi * (i + 1) / n - math.pi / 2; k = .12
-        c = 'cream' if i % 2 else 'furlt'
+        c = 'cream' if i // 2 % 2 else 'furlt'
         if i in (0, n - 1): c = 'hide'
         P = lambda a, t: (math.cos(a) * R * (1 - t * (1 - k)), math.sin(a) * R * (1 - t * (1 - k)), H * t)
         m.poly([P(a, 0), P(b, 0), P(b, 1), P(a, 1)], [(0, 1, 2, 3)], c, two=True); m.poly([P(a, .05), P(b, .05), P(b, .11), P(a, .11)], [(0, 1, 2, 3)], 'red'); 
-        m.poly([tuple(q * 1.012 if j < 2 else q for j, q in enumerate(P(a, .05))), tuple(q * 1.012 if j < 2 else q for j, q in enumerate(P(b, .05))), tuple(q * 1.012 if j < 2 else q for j, q in enumerate(P(b, .11))), tuple(q * 1.012 if j < 2 else q for j, q in enumerate(P(a, .11)))], [(0, 1, 2, 3)], 'blue' if i % 2 else 'red')
-        m.rod(P(a, .9), (-math.cos(a) * .35, -math.sin(a) * .35, H + .75), .035, 'birch', seg=5)
+        m.poly([tuple(q * 1.012 if j < 2 else q for j, q in enumerate(P(a, .05))), tuple(q * 1.012 if j < 2 else q for j, q in enumerate(P(b, .05))), tuple(q * 1.012 if j < 2 else q for j, q in enumerate(P(b, .11))), tuple(q * 1.012 if j < 2 else q for j, q in enumerate(P(a, .11)))], [(0, 1, 2, 3)], 'blue' if i // 2 % 2 else 'red')
+        if i % 2 == 0: m.rod(P(a, .9), (-math.cos(a) * .35, -math.sin(a) * .35, H + .75), .035, 'birch', seg=5, mat='birch')
 @model
 def shipwreck(m):
     """iron steamer frozen in the ice, listing"""
