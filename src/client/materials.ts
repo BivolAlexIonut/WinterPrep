@@ -1,11 +1,12 @@
 /** Surface shading. Every model shares one tile set (brightness, white mask, normal) picked per
  *  face, so a whole scene is a few programs. Snow cover, aurora light, wind and the see-through
  *  cone toward the player are layered on top. */
-import * as THREE from 'three';
+import * as THREE from 'three'; import { PAINTS } from '../shared/data.ts';
 export const U = {
   uTime: { value: 0 }, uSnow: { value: .7 }, uWind: { value: .2 }, uAurora: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uGlow: { value: 1 }, uCut: { value: 1 }, uNight: { value: 0 }, uWindDir: { value: new THREE.Vector2(1, 0) },
   uTracks: { value: null as THREE.Texture | null }, uTrackC: { value: new THREE.Vector2() }, uIce: { value: null as THREE.Texture | null }, uGrow: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uSparkle: { value: 1 },
   uTex: { value: null as THREE.DataArrayTexture | null }, uFol: { value: null as THREE.Texture | null }, uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uRim: { value: 0 },
+  uPaint: { value: PAINTS.map(p => new THREE.Color('#' + (p[1] || 'ffffff'))) },
 };
 export const LAYER = { plain: 0, bark: 1, birch: 2, wood: 3, end: 4, paint: 5, stone: 6, cliff: 7, metal: 8, leather: 9, fur: 10, knit: 11, weave: 12, moss: 13, snow: 14, straw: 15, skin: 16, leaf: 17, selbu: 18 };
 export const NOISE = /* glsl */`
@@ -35,17 +36,18 @@ const CUT = `#include <clipping_planes_fragment>
 export function lit() {
   const o = { vertexColors: true }; const m: any = RICH ? new THREE.MeshStandardMaterial({ ...o, roughness: 1, metalness: 0 }) : new THREE.MeshLambertMaterial(o);
   m.onBeforeCompile = (s: any) => {
-    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS).replace('#include <begin_vertex>', `#include <begin_vertex>
-      vI=vec4(0.); vT=uv; vL=floor(uv1.x*32.);
+    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS + '\nvarying vec2 vP; varying float vM;\n#ifdef USE_INSTANCING\nattribute vec2 iP;\n#endif').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vI=vec4(0.); vP=vec2(0.); vM=1.-uv1.y; vT=uv; vL=floor(uv1.x*32.);
       #ifdef USE_INSTANCING
-      vI=iA; if(iA.y>0.){ vec3 ip=instanceMatrix[3].xyz; float k=max(0.,transformed.y); float g=sin(uTime*(1.1+uWind)+ip.x*.35+ip.z*.27)*.5+sin(uTime*2.7+ip.x)*.18+uWind*.9; transformed.xz+=uWindDir*g*k*k*.0042*iA.y*(.25+uWind*1.6); }
+      vP=iP; vI=iA; if(iA.y>0.){ vec3 ip=instanceMatrix[3].xyz; float k=max(0.,transformed.y); float g=sin(uTime*(1.1+uWind)+ip.x*.35+ip.z*.27)*.5+sin(uTime*2.7+ip.x)*.18+uWind*.9; transformed.xz+=uWindDir*g*k*k*.0042*iA.y*(.25+uWind*1.6); }
       #endif`).replace('#include <project_vertex>', WORLD);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uTime,uSnow,uAurora,uGlow,uCut,uRim; uniform vec3 uFocus,uSky,uGnd; varying vec3 vW; varying vec4 vI; varying vec2 vT; varying float vL; ${TILE}
+      uniform float uTime,uSnow,uAurora,uGlow,uCut,uRim; uniform vec3 uFocus,uSky,uGnd; varying vec3 vW; varying vec4 vI; varying vec2 vT; varying float vL; varying vec2 vP; varying float vM; uniform vec3 uPaint[${PAINTS.length}]; ${TILE}
       const float RO[20]=float[20](.8,.95,.85,.72,.8,.55,.86,.8,.34,.5,.95,.98,.92,1.,.8,.95,.55,.9,.98,.8); const float SP[20]=float[20](.0,.0,.03,.05,.0,.10,.03,.10,.75,.16,.0,.0,.0,.0,.0,.0,.10,.0,.0,.0); float sno_=0.;`)
       .replace('#include <clipping_planes_fragment>', CUT)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec4 tx_=texture(uTex,vec3(vT,vL)); float glo_=1.;
+      { bool a_=vM>.53; float pi_=a_?vP.x:vM<.47?vP.y:0.; if(pi_>.5){ float l0=a_?(vM-.55)/.45:(vM-.05)/.4; diffuseColor.rgb=uPaint[int(pi_+.5)]*clamp(dot(vColor.rgb,vec3(.3,.59,.11))/max(l0,.004),.12,1.2); } }
       #if defined(USE_COLOR_ALPHA)
       glo_=vColor.a;
       #endif

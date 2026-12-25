@@ -42,7 +42,7 @@ export class Terrain {
         diffuseColor.rgb=snow; normal=normalize((viewMatrix*vec4(n2,0.)).xyz);
         vec3 v_=normalize(cameraPosition-vW),h_=normalize(uSun+v_); vec2 cq=mod(floor(p*34.),vec2(613.,719.))+.5; float sp=hh(cq); float gl=step(.9935,sp)*pow(max(0.,dot(normalize(n2+(vec3(hh(cq+3.),hh(cq+5.),hh(cq+9.))-.5)*.9),h_)),26.)*(1.-rock); float sss=pow(1.-max(0.,dot(n2,uSun)),2.)*.10;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.)*gl*uSparkle*1.2+vec3(.35,.55,.95)*sss*dot(uSunC,vec3(.33))*(1.-rock); totalEmissiveRadiance+=diffuseColor.rgb*aurora(p,uTime)*uAurora*.85;`); };
-    const wm = new M({ color: 0xffffff }); if (rich) wm.roughness = .32;
+    const wm = new M({ color: 0xffffff }); if (rich) { wm.roughness = .5; (wm as any).envMapIntensity = .5; }
     wm.onBeforeCompile = (q: any) => { vp(q);
       q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uTime,uAurora,uGrow,uNight,uSparkle; uniform sampler2D uTracks,uIce; uniform vec2 uTrackC; uniform vec3 uSun,uSunC,uSky; varying vec3 vW; ${TILE} ${TRK}
         float cl(vec2 p,float s){ return 1.-smoothstep(.0,.42,texture(uTex,vec3(p*s,7.)).r-.02); } float rgh_=.3;`)
@@ -57,7 +57,7 @@ export class Terrain {
         float open=1.-smoothstep(.10,.16,ice+(tn(p*.23)-.5)*.12); float rim=smoothstep(.02,.14,ice)*open; c=mix(c,mix(deep,vec3(.7,.84,.92),rim*.8),open);
         vec2 w1=texture(uTex,vec3(p*.11+uTime*vec2(.012,.007),14.)).ba+texture(uTex,vec3(p*.17-uTime*vec2(.009,.013),14.)).ba-1.; vec2 rp=w1*(.75*open+.05)+(texture(uTex,vec3(p*.6,14.)).ba*2.-1.)*.35*dust; vec3 n2=normalize(vec3(rp.x,1.,rp.y)); normal=normalize((viewMatrix*vec4(n2,0.)).xyz);
         diffuseColor.rgb=c; float fr=pow(1.-max(0.,dot(n2,v_)),4.); vec3 refl=mix(uSky*.55,uSky*1.25,smoothstep(.2,.9,reflect(-v_,n2).y)); float spc=pow(max(0.,dot(reflect(-uSun,n2),v_)),mix(90.,260.,open))*(1.-dust); vec2 fl=mod(floor(p*18.),vec2(613.,719.))+.5; float gl=step(.985,fract(sin(dot(fl,vec2(12.98,78.23)))*43758.5))*dust*.25;`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=refl*(.10+.75*fr)*(1.-dust)+uSunC*spc*1.6+vec3(1.)*gl*uSparkle*.25; totalEmissiveRadiance+=(c*.6+.30*(1.-dust))*aurora(p+n2.xz*30.,uTime)*uAurora;'); };
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=refl*(.10+.75*fr)*(1.-dust)+min(uSunC*spc*.5,vec3(.55))+vec3(1.)*gl*uSparkle*.25; totalEmissiveRadiance+=(c*.6+.30*(1.-dust))*aurora(p+n2.xz*30.,uTime)*uAurora;'); };
     this.water = new THREE.Mesh(new THREE.PlaneGeometry(260, 260, 1, 1).rotateX(-Math.PI / 2), wm); this.water.receiveShadow = true; this.water.position.y = 0; this.group.add(this.water);
   }
   private build(k: number) {

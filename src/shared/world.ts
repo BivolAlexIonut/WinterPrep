@@ -129,6 +129,11 @@ export class World {
       else if (q < .06 && f > .1) add('sapling', x, z, .7 + r3 * .5); else if (q < .073) add('juniper', x, z, .8 + r3 * .5); else if (q < .088 && f > .15) add('lingon', x, z, .9 + r3 * .3); else if (q < .104 && (wet > .2 || plain)) add('cloud', x, z, .9 + r3 * .3);
       else if (q < .112 && f > .25) add('chaga', x, z); else if (plain && q < .13) add('reeds', x, z, .8); else if (wet > .5 && q < .17) add('reeds', x, z);
     }
+    // later additions come after everything else so node numbers in older saves stay valid
+    const Q = rng(this.seed ^ 0x7c11); for (let i = 0; i < 5200; i++) {
+      const x = -HALF + 10 + Q() * (SIZE - 20), z = -HALF + 10 + Q() * (SIZE - 20), a = Q(), b = Q(), h = this.height(x, z), cd = x - this.coast(z); if (h < .15 || this.slope(x, z) > 1) continue; let skip = false; for (const p of this.pois) if (dist(x, z, p.x, p.z) < (p.clear ?? p.flat * .95)) skip = true; this.near(x, z, 1.6, () => { skip = true; }); if (skip) continue; const f = this.forest(x, z);
+      const k = cd > -2 && cd < 9 ? (a < .5 ? 'driftwood' : a < .62 ? 'amber' : '') : h > 12 ? (a < .07 ? 'bones' : a < .2 ? 'moss' : '') : f > .5 ? (a < .2 ? 'moss' : a < .21 ? 'bones' : '') : a < .1 ? 'rosehip' : a < .115 ? 'bones' : ''; if (k) add(k, x, z, .85 + b * .35);
+    }
   }
   private bk(x: number, z: number) { return (Math.floor((x + HALF) / 16) << 8) | Math.floor((z + HALF) / 16); }
   near(x: number, z: number, r: number, fn: (n: Node) => void) {

@@ -266,12 +266,12 @@ def table(m):
     m.cyl(.05, .05, .13, (0, 0, .79), 'cream', seg=7); m.ico(.03, (0, 0, .95), 'flame', (1, 1, 1.7), glow=.95)
 @model
 def chair(m):
-    m.box((.46, .44, .06), (0, 0, .45), 'wood', bevel=.01)
-    for x in (-.18, .18): m.box((.05, .05, .43), (x, -.17, .22), 'wood2'); m.box((.05, .05, .95), (x, .19, .48), 'wood2')
-    m.box((.42, .04, .2), (0, .2, .82), 'blue', bevel=.015); m.box((.4, .04, .07), (0, .2, .62), 'wood2')
+    m.box((.48, .44, .06), (0, 0, .39), 'wood', bevel=.014)
+    for x in (-.19, .19): m.box((.05, .05, .37), (x, -.17, .185), 'wood2', bevel=.008); m.box((.05, .05, .94), (x, .19, .47), 'wood2', bevel=.008)
+    m.box((.42, .04, .22), (0, .2, .8), 'blue', bevel=.018); m.box((.4, .04, .07), (0, .2, .58), 'wood2'); m.box((.36, .03, .04), (0, -.17, .16), 'wood3')
 @model
 def bench(m):
-    m.log((-.75, 0, .42), (.75, 0, .42), .17, 'birch', 8); m.box((1.5, .3, .05), (0, 0, .54), 'woodend')
+    m.log((-.75, 0, .27), (.75, 0, .27), .17, 'birch', 8); m.box((1.5, .34, .05), (0, 0, .415), 'woodend', bevel=.012)
     for x in (-.5, .5): m.log((x, -.2, .13), (x, .2, .13), .13, 'bark', 7)
 @model
 def rockingchair(m):
@@ -280,7 +280,7 @@ def rockingchair(m):
         p = [(x, -.45, .12), (x, -.2, .04), (x, .1, .03), (x, .4, .1), (x, .55, .18)]
         for a, b in zip(p, p[1:]): m.rod(a, b, .028, 'wooddark')
         m.rod((x * 1.2, -.18, .72), (x * 1.2, .2, .74), .025, 'wood3'); m.rod((x * 1.2, -.17, .5), (x * 1.2, -.17, .72), .02, 'wood3')
-    m.box((.46, .42, .09), (0, 0, .56), 'furlt', bevel=.04, mat='fur'); m.box((.42, .09, .52), (0, .19, .8), 'furlt', bevel=.04, mat='fur')
+    m.box((.46, .42, .06), (0, 0, .5), 'furlt', bevel=.028, mat='fur'); m.box((.42, .08, .46), (0, .18, .78), 'furlt', bevel=.036, mat='fur')
 @model
 def rug(m):
     """selburose rug"""

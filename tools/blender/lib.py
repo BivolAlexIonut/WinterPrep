@@ -43,12 +43,16 @@ _MAT = dict(bark='bark', bark2='bark', barkpine='bark', birch='birch', birchmark
 def seg_up(seg, r):
     return seg if seg <= 4 or r < .012 else max(seg, min(20, round(seg * (1.4 if r < .06 else 1.6))))
 
+def _lum(c): return sum(k * (x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4) for k, x in zip((.3, .59, .11), c))
 class Model:
     """Collects parts. Each face keeps colour, glow, bone, material tile and metric UVs."""
     def __init__(self, name, seed=None):
         self.name = name; self.rng = random.Random(seed if seed is not None else name)
         self.v = []; self.f = []; self.stack = [Matrix.Identity(4)]; self.bone = None; self.mat = None; self.w = {}; self.hard = 42; self.caps = True
-        self.vn = {}
+        self.vn = {}; self.pt = (); self.pt2 = ()  # colour names that take the first / second coat of paint
+    def coat(self, cn):
+        """paint mask for the shader: .5 = never painted, above = first coat, below = second; the offset stores base brightness"""
+        return .55 + .45 * _lum(srgb(cn)) if cn in self.pt else .05 + .4 * _lum(srgb(cn)) if cn in self.pt2 else .5
     def push(self, loc=(0, 0, 0), rot=(0, 0, 0), scale=1):
         s = Matrix.Diagonal((*(scale if hasattr(scale, '__len__') else (scale,) * 3), 1))
         self.stack.append(self.stack[-1] @ Matrix.Translation(loc) @ rotm(rot) @ s); return self
@@ -71,7 +75,7 @@ class Model:
                 else: q = (q[0] + ou, q[1] + ov)
                 uvs.append(q)
             idx = tuple(base + v.index for v in f.verts)
-            self.f.append((idx[::-1] if flip else idx, col, glow, self.bone, t, uvs[::-1] if flip else uvs, smooth))
+            self.f.append((idx[::-1] if flip else idx, col, glow, self.bone, t, uvs[::-1] if flip else uvs, smooth, self.coat(cn)))
         bm.free()
 
     def box(self, size, loc=(0, 0, 0), color='wood', rot=(0, 0, 0), bevel=0.0, glow=0, taper=None, vary=.05, facecol=None, mat=None):
@@ -126,7 +130,7 @@ class Model:
             if iscap: uvs = [(v.co.x / (2.1 * max(r1, r2)) + .5, v.co.y / (2.1 * max(r1, r2)) + .5) if cn == 'woodend' else (v.co.x + ou, v.co.y + ov) for v in f.verts]
             else: uvs = [(a + ou, b + ov) for a, b in u]
             t = TEX['end'] if iscap and cn == 'woodend' else TEX[mat] if mat else self.tex(cn); idx = tuple(base + v.index for v in f.verts); col = tuple(min(1, max(0, c * k)) for c in srgb(cn))
-            self.f.append((idx[::-1] if flip else idx, col, glow, self.bone, t, uvs[::-1] if flip else uvs, True))
+            self.f.append((idx[::-1] if flip else idx, col, glow, self.bone, t, uvs[::-1] if flip else uvs, True, self.coat(cn)))
         bm.free()
 
     def cyl(self, r1, r2, h, loc=(0, 0, 0), color='wood', rot=(0, 0, 0), seg=8, glow=0, cap=None, vary=.05, jitter=0, facecol=None, mat=None):
@@ -225,7 +229,7 @@ class Model:
         for i in range(ND): z = (i + .5) / ND; r = math.sqrt(1 - z * z); dirs.append(Vector((math.cos(g * i) * r, math.sin(g * i) * r, z)))
         ca = me.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER'); u0 = me.uv_layers.new(name='UVMap'); u1 = me.uv_layers.new(name='Layer'); li = 0; cc = []; a0 = []; a1 = []
         for i, f in enumerate(self.f):
-            idx, col, glow, _b, tx, uvs, _s = f; cen = me.polygons[i].center
+            idx, col, glow, _b, tx, uvs, _s, *pm = f; cen = me.polygons[i].center
             for c, v in enumerate(idx):
                 k = 1.0
                 if tree and not glow:
@@ -238,7 +242,7 @@ class Model:
                         k = cache[key] = 1 - ao * occ / ND
                 p = self.v[v]; m = 1 + .05 * noise.noise(p * 2.1) if not glow else 1
                 if col is None: x = _s[c]; cc.extend([x, x, x, 1.0]); a0.extend(uvs[c]); a1.extend(((31 + .5) / 32, .5)); li += 1; continue
-                cc.extend([(min(1, x * m) / 12.92 if x * m <= .04045 else ((min(1, x * m) + .055) / 1.055) ** 2.4) * (k ** 1.6) for x in col] + [1 - glow]); a0.extend(uvs[c]); a1.extend(((tx + .5) / 32, .5)); li += 1
+                cc.extend([(min(1, x * m) / 12.92 if x * m <= .04045 else ((min(1, x * m) + .055) / 1.055) ** 2.4) * (k ** 1.6) for x in col] + [1 - glow]); a0.extend(uvs[c]); a1.extend(((tx + .5) / 32, pm[0] if pm else .5)); li += 1
         ca.data.foreach_set('color', cc); u0.data.foreach_set('uv', a0); u1.data.foreach_set('uv', a1); me.color_attributes.active_color = ca
         me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.normals_split_custom_set([n[:] for n in nors])
         if PREVIEW:
@@ -278,12 +282,15 @@ def material():
     m = bpy.data.materials.new('vc'); m.use_nodes = True; nt = m.node_tree; bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Color'; nt.links.new(a.outputs['Color'], bsdf.inputs['Base Color']); _mat = m; return m
 
 REG = {}
+LOGS_ = ('wood', 'wood2', 'wood3', 'wooddark', 'plank'); W_ = ('wood', 'wood2', 'wood3', 'plank'); RED = ('red', 'red2')
+PAINT = {**{k: (LOGS_, RED) for k in ('wall', 'wall_cut', 'wall_door', 'wall_door_cut', 'wall_arch', 'fence', 'stairs', 'railing', 'post')}, 'wall_window': (LOGS_, ('white',)), 'wall_glass': (LOGS_, ('white',)), 'wall_stone': (('stone', 'stone2', 'stone3'), ()), 'door': ((), RED), 'floor': (W_, ()), 'loft': (W_, ()), 'floor_plank': (W_, ()),
+         **{k: (LOGS_, ()) for k in ('gable_slope', 'gable_ridge', 'gable_fill', 'up_panel', 'up_panel_d', 'up_panel_w', 'table', 'bookshelf', 'barrel', 'shelf', 'spinningwheel', 'storecrate', 'bigcrate', 'foodbox', 'loom', 'stool', 'longtable', 'desk', 'nightstand', 'dresser', 'kitchen', 'washstand', 'clock', 'coathooks', 'runeboard', 'doghouse', 'mirror', 'bunkbed')}, 'bargeboard': ((), RED), 'chair': (('blue',), ()), 'rockingchair': (('blue',), ()), 'cupboard': (('blue', 'navy'), RED), 'wardrobe': (('green',), ()), 'chest': (('blue',), ()), 'bed': (('red',), ()), 'doublebed': (('blue',), ()), 'rug': (('red2',), ()), 'rug_round': (('red', 'red2'), ()), 'rug_long': (('navy',), ()), 'banner': (('navy',), ()), 'skirack': (RED, ()), 'armchair': (('green',), ()), 'sofa': (('red',), ()), 'plant': (('red',), ()), 'tapestry': (('red2',), ()), 'curtain': (('red', 'red2'), ()), 'shieldwall': (('red',), ()), 'flagpole': (('red',), ())}
 def model(fn):
     REG[fn.__name__] = fn
     return fn
 
 def make(name):
-    m = Model(name); kw = REG[name](m) or {}
+    m = Model(name); m.pt, m.pt2 = PAINT.get(name, ((), ())); kw = REG[name](m) or {}
     if not m.v: m.rod((0, 0, 0), (0, 0, .05), .004, 'leather2', seg=3)
     ob = m.build(**kw); F = getattr(m, '_F', None)
     if F: f = F.build(ao=0, ground=False); f.parent = ob; ob['tris'] += f['tris']

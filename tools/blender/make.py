@@ -1,9 +1,9 @@
 """Build every asset. usage: make.py models|icons|<character...> [outdir]
 Run via `npm run assets` (needs `pip install bpy pillow numpy scipy scikit-image`)."""
-import sys, os, math, json
+import sys, os, math, json, re
 import lib
 from lib import *
-import nature, buildings, items, poi
+import nature, buildings, items, poi, homes, stuff
 OUT = os.environ.get('ASSET_OUT', os.path.join(os.path.dirname(__file__), '../../assets/raw')); os.makedirs(OUT, exist_ok=True)
 
 def models():
@@ -11,13 +11,13 @@ def models():
     for o in obs: o.parent = None  # flat list: one node per mesh
     export(f'{OUT}/models.glb', obs); print('OK models', len(obs), 'tris', sum(o['tris'] for o in obs))
 
-HIDE = {'dry_fish', 'dry_meat', 'sled_load', 'wall_cut', 'wall_door_cut', 'gable_slope', 'gable_ridge', 'gable_fill', 'bargeboard', 'roof_ridge', 'roof_slope', 'roof_ridge_eave', 'roof_cap', 'varde_wood', 'snare_full', 'crate_open', 'crate', 'backpack'}
-TOOLS = {'i_stoneaxe', 'i_ironaxe', 'i_pick', 'i_ironpick', 'i_knife', 'i_hammer', 'i_spear', 'i_ironspear', 'i_arrow', 'i_torch', 'i_rod', 'i_bow'}
+HIDE = {'dry_fish', 'dry_meat', 'sled_load', 'wall_cut', 'wall_door_cut', 'gable_slope', 'gable_ridge', 'gable_fill', 'bargeboard', 'roof_ridge', 'roof_slope', 'roof_ridge_eave', 'roof_cap', 'varde_wood', 'snare_full', 'crate_open', 'crate', 'backpack', 'chimney', 'pipe', 'blanket', 'shipcrate_open', 'fishtrap_full', 'wall_glass_cut', 'wall_stone_cut', 'gate_leaf'}
+TOOLS = {'i_stoneaxe', 'i_ironaxe', 'i_pick', 'i_ironpick', 'i_knife', 'i_hammer', 'i_spear', 'i_ironspear', 'i_arrow', 'i_torch', 'i_rod', 'i_bow', 'i_club', 'i_ironknife', 'i_steelknife', 'i_sword', 'i_steelsword', 'i_battleaxe', 'i_maul', 'i_steelaxe', 'i_steelpick', 'i_steelspear', 'i_harpoon', 'i_longbow', 'i_throwaxe', 'i_bonearrow', 'i_ironarrow', 'i_firearrow', 'i_bolt'}
 def icons(px=128):
     from sheet import setup_render
     from PIL import Image
     lib.PREVIEW = True; reset()
-    names = [n for n, f in REG.items() if f.__module__ == 'items' or (f.__module__ == 'buildings' and n not in HIDE)] + ['snowdrift']
+    names = [n for n, f in REG.items() if f.__module__ in ('items', 'stuff') or (f.__module__ in ('buildings', 'homes') and n not in HIDE and not re.match(r'up_.*_[dw]$', n))] + ['snowdrift']
     s = setup_render(px * 2, px * 2, 20, True, 3.6); cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; co = bpy.data.objects.new('c', cam); s.collection.objects.link(co); s.camera = co
     d = Vector((-.55, -1, .72)).normalized(); co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); cam.clip_end = 200
     cols = 12; rows = math.ceil(len(names) / cols); atlas = Image.new('RGBA', (cols * px, rows * px)); idx = {}
@@ -25,8 +25,8 @@ def icons(px=128):
     right = co.rotation_euler.to_matrix() @ Vector((1, 0, 0)); upv = co.rotation_euler.to_matrix() @ Vector((0, 1, 0))
     for i, n in enumerate(names):
         ob = make(n)
-        if n in TOOLS: ob.rotation_euler = (0, math.radians(42), math.radians(90 if n == 'i_bow' else -28))
-        if n == 'i_bow': ob.rotation_euler = (0, math.radians(35), math.radians(62))
+        if n in TOOLS: ob.rotation_euler = (0, math.radians(42), math.radians(-28))
+        if n in ('i_bow', 'i_longbow'): ob.rotation_euler = (0, math.radians(35), math.radians(62))
         if n == 'i_skis': ob.rotation_euler = (math.radians(60), 0, math.radians(30))
         bpy.context.view_layer.update(); pts = [o.matrix_world @ v.co for o in family(ob) for v in o.data.vertices]
         xs = [p.dot(right) for p in pts]; ys = [p.dot(upv) for p in pts]; cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2

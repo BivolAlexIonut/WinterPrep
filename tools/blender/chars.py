@@ -149,6 +149,28 @@ def human():
         for _, q in SIDES: s.cap((q * .168, .035, 1.6), (q * .162, .02, 1.43), .05, .035, 'furlt', k=.02, **f)
         s.into(m, 1500, .0135, .01)
     part('hat_fur', furhat)
+    def helm(m):
+        s = Sculpt(.02); s.bone = 'head'; s.mat = 'metal'; s.ell((0, .012, 1.65), (.178, .185, .17), 'steel', ts=2); s.box((0, 0, 1.49), (.6, .6, .2), 'steel', k=.006, sub=True); s.into(m, 1100, .013, .01); m.bone = 'head'
+        for i in range(20): a = i * 6.283 / 20; b = a + 6.283 / 20; m.rod((S(a) * .178, Co(a) * .185 + .012, 1.6), (S(b) * .178, Co(b) * .185 + .012, 1.6), .014, 'gold', seg=6)
+        m.box((.03, .02, .13), (0, -.182, 1.55), 'gold', bevel=.006); [m.rod((0, .012 - Co(a) * .186, 1.65 + S(a) * .172), (0, .012 - Co(a + .3) * .186, 1.65 + S(a + .3) * .172), .012, 'gold', seg=6) for a in [i * .3 for i in range(10)]]; [m.box((.016, .1, .14), (q * .172, .02, 1.53), 'steel', bevel=.006) for _, q in SIDES]
+    part('hat_helm', helm)
+    def polarhat(m):
+        s = Sculpt(.03); s.bone = 'head'; f = dict(mat='fur', rough=.013, freq=28, ts=2.4); s.ell((0, .01, 1.675), (.17, .175, .135), 'snow', **f); s.box((0, 0, 1.5), (.6, .6, .2), 'white', k=.01, sub=True)
+        for i in range(14): a = i * 6.283 / 14; b = a + 6.283 / 14; s.cap((S(a) * .164, Co(a) * .17 + .01, 1.622), (S(b) * .164, Co(b) * .17 + .01, 1.622), .056, .056, 'white', k=.015, **f)
+        for _, q in SIDES: s.cap((q * .17, .035, 1.6), (q * .16, .02, 1.4), .055, .04, 'white', k=.02, **f)
+        s.into(m, 1500, .0135, .01)
+    part('hat_polar', polarhat)
+    def armor(m):
+        coat_(m, 'leather2', 'leather', 'leather', z0=.66, w=1.06, belt='red', mat='leather', collar='leather', cm='leather', fl=1.05); m.bone = 'spine'; [m.ico(.012, (S(a) * .222, -Co(a) * .172, z), 'steel') for a in [-.9 + .3 * i for i in range(7)] for z in (1.0, 1.08, 1.16)]
+        s = Sculpt(.03); s.mat = 'leather'
+        for n, q in SIDES: s.ell((q * .225, 0, 1.215), (.115, .115, .07), 'leather', 'arm' + n, ts=2)
+        s.into(m, 500, .014, .02)
+    part('coat_armor', armor)
+    def sealc(m): coat_(m, 'stonedk', 'white', 'stone3', z0=.6, w=1.1, belt='rope', mat='leather', collar='white', hood='stonedk', sl=1.08, fl=1.12, tris=3400, rough=.004)
+    part('coat_seal', sealc)
+    def polarc(m):
+        coat_(m, 'white', 'snow', 'snow', z0=.56, w=1.14, belt='navy', mat='fur', collar='white', sl=1.16, fl=1.14, tris=3800, rough=.012, ts=2); s = Sculpt(.05); s.mat = 'fur'; s.ell((0, .05, 1.235), (.27, .18, .1), 'white', 'spine', ts=2, rough=.014, freq=22); s.ell((0, -.02, 1.35), (.12, .12, .1), 'white', 'spine', k=.03, sub=True); s.into(m, 1100, .016, .04); m.bone = 'spine'; m.ico(.03, (0, -.17, 1.2), 'cloud', (1.1, .5, 1))
+    part('coat_polar', polarc)
     def scarf(m):
         s = Sculpt(.018); s.bone = 'spine'; s.mat = 'knit'
         for k in range(2):
@@ -230,9 +252,17 @@ def human():
     A('pick', .6, key([(0, rest), (.4, crouch), (.6, crouch), (1, rest)]), 12)
     A('kneel', 1.6, lambda t: dict(crouch, armR=(-54 + 7 * w(t * 2), 0, 14), armL=(-52 - 7 * w(t * 2), 0, -14), spine=(26 + 1.5 * w(t), 0, 0)), 18)
     A('bow', .8, lambda t: dict(st, spine=(0, 0, -62), head=(0, 0, 58), armL=(-88, 0, 62), foreL=(-2, 0, 0), armR=(-86, 0, 40 - 46 * min(1, t * 1.4)), foreR=(-20 - 112 * min(1, t * 1.4), 0, 0)), 10)
-    sit = dict(hips=(0, 0, 0, 0, .05, -.36), legL=(-84, 0, 6), shinL=(80, 0, 0), legR=(-84, 0, -6), shinR=(80, 0, 0), armL=(-42, 0, 0), foreL=(-46, 0, -14), armR=(-42, 0, 0), foreR=(-46, 0, 14))
-    A('sit', 3, lambda t: dict(sit, spine=(6 + 1.5 * w(t), 0, 0), head=(3 * w(t), 0, 6 * w(t))), 16)
-    A('sleep', 4, lambda t: dict(root=(-90, 0, 0, 0, .85, .28), spine=(1.2 * w(t), 0, 0), armL=(-8, -8, 0), armR=(-60, 0, 22), foreR=(-60, 0, 20), legL=(-8, 0, 0), shinL=(12, 0, 0)), 12)
+    # seats: the actor's origin is put on the seat itself, so every chair height works
+    sit = dict(hips=(0, 0, 0, 0, .06, -.63), legL=(-72, 0, 7), shinL=(74, 0, 0), legR=(-72, 0, -7), shinR=(74, 0, 0), armL=(-15, 0, 3), foreL=(-46, 0, -12), armR=(-15, 0, -3), foreR=(-46, 0, 12))
+    A('sit', 4, lambda t: dict(sit, spine=(5 + 1.4 * w(t), 0, 2 * w(t)), head=(2 * w(t), 0, 9 * w(t)), shinL=(74 + 3 * w(t * 2), 0, 0)), 20)
+    A('sitback', 4.5, lambda t: dict(sit, hips=(-9, 0, 0, 0, .02, -.62), spine=(-9 + 1.2 * w(t), 0, 0), head=(9 + 1.5 * w(t), 0, 7 * w(t)), legL=(-68, 0, 9), legR=(-74, 0, -4), shinL=(64, 0, 0), shinR=(74, 0, 0), armL=(-6, -16, 0), foreL=(-62, 0, 0), armR=(-6, 16, 0), foreR=(-62, 0, 0)), 20)
+    A('sitlow', 4, lambda t: dict(hips=(-4, 0, 0, 0, .1, -.6), spine=(10 + 1.4 * w(t), 0, 0), head=(-2 + 2 * w(t), 0, 8 * w(t)), legL=(-78, 0, 30), shinL=(112, 0, -56), legR=(-78, 0, -30), shinR=(112, 0, 56), armL=(-22, 0, 0), foreL=(-42, 0, -16), armR=(-22, 0, 0), foreR=(-42, 0, 16)), 20)
+    A('sleep', 5, lambda t: dict(root=(-90, 0, 0, 0, -.88, .15), spine=(1.4 * w(t), 0, 0), head=(12, 0, 16), armL=(-6, -10, 0), foreL=(-14, 0, 0), armR=(-34, 0, 26), foreR=(-74, 0, 34), legL=(-5, 0, 3), shinL=(10, 0, 0), legR=(-2, 0, -4), shinR=(4, 0, 0)), 16)
+    s0 = dict(st, spine=(4, 0, -46), head=(0, 0, 34), armR=(-78, 0, -52), foreR=(-46, 0, 0), armL=(-30, -10, 0), foreL=(-50, 0, 0), hips=(0, 0, -16, 0, .03, -.03)); s1 = dict(st, spine=(12, 0, 48), head=(-4, 0, -28), armR=(-86, 0, 44), foreR=(-8, 0, 0), armL=(14, -16, 0), foreL=(-40, 0, 0), hips=(4, 0, 18, 0, -.07, -.05))
+    A('slash', .5, key([(0, s0), (.14, s0), (.42, s1), (.56, s1), (1, s0)]), 14)
+    t0 = dict(st, spine=(-12, 0, -30), head=(6, 0, 22), armR=(-168, 0, -16), foreR=(-70, 0, 0), armL=(-60, 0, 8), foreL=(-20, 0, 0), hips=(0, 0, -10, 0, .05, 0)); t1 = dict(st, spine=(24, 0, 26), head=(-14, 0, -12), armR=(-58, 0, 18), foreR=(-8, 0, 0), armL=(16, -10, 0), foreL=(-40, 0, 0), hips=(6, 0, 10, 0, -.08, -.05))
+    A('throw', .55, key([(0, t0), (.2, t0), (.42, t1), (.6, t1), (1, t0)]), 14)
+    A('aim', 2, lambda t: dict(st, spine=(4, 0, -20), head=(4, 0, 18), armR=(-74 + .6 * w(t), 0, 14), foreR=(-34, 0, 26), armL=(-82 + .6 * w(t), 0, -6), foreL=(-12, 0, 0)), 8)
     dn = dict(root=(80, 0, 12, 0, -.7, .16), armL=(-150, 0, 0), armR=(-30, 20, 0), foreR=(-50, 0, 0), legL=(8, 0, 0), legR=(-20, 0, 0), shinR=(40, 0, 0), head=(0, 0, 30))
     A('fall', .9, key([(0, rest), (.35, dict(hips=(10, 0, 0, 0, 0, -.3), legL=(-40, 0, 0), shinL=(90, 0, 0), legR=(-30, 0, 0), shinR=(90, 0, 0), spine=(20, 0, 0))), (1, dn)]), 14)
     A('downed', 2, lambda t: dict(dn, armL=(-150 + 12 * w(t), 0, 0), head=(4 * w(t), 0, 30)), 12)
@@ -297,8 +327,8 @@ def quad(name, L, H, body, leg, neck, head, tail, cols, extra=None, stance=.16, 
     r = Rig(name, B); m = Model(name); m.hard = 60; K = body; s = Sculpt(K * .42); s.mat = 'fur'; q0 = dict(rough=K * .035, freq=5 / K, ts=.55 / K if K < .2 else 2.2)
     s.ell((0, f + K * .12, H - K * .06), (K * .74, K * .95, K * 1.02), c, 'body', **q0); s.ell((0, b - K * .12, H - K * .02), (K * .72, K * .92, K * .92), c, 'body', **q0); s.cap((0, f, H + K * .0), (0, b, H + K * .02), K * .86, K * .84, c, 'body', **q0); s.cap((0, f + K * .2, H - K * .5), (0, b - K * .3, H - K * .34), K * .56, K * .5, c2, 'body', k=K * .3, **q0)
     for n, q in SIDES:
-        s.ell((q * stance * .92, f + K * .08, H - K * .35), (K * .34, K * .5, K * .66), c, 'f' + n, **q0); s.cap((q * stance, f, H - K * .6), (q * stance, f + .012, H * .48), leg * 1.75, leg * 1.15, c, 'f' + n, k=K * .22, **q0); s.cap((q * stance, f + .012, H * .48), (q * stance, f, .07), leg * 1.12, leg * .85, c3, 'F' + n, k=leg, **q0)
-        s.ell((q * stance * .92, b + K * .04, H - K * .28), (K * .4, K * .66, K * .74), c, 'b' + n, **q0); s.cap((q * stance, b + K * .1, H - K * .6), (q * stance, b + leg * 1.5, H * .5), leg * 2.0, leg * 1.2, c, 'b' + n, k=K * .22, **q0); s.cap((q * stance, b + leg * 1.6, H * .5), (q * stance, b, .07), leg * 1.12, leg * .85, c3, 'H' + n, k=leg, **q0)
+        s.ell((q * stance * .92, f + K * .08, H - K * .35), (K * .34, K * .5, K * .66), c, 'f' + n, **q0); s.cap((q * stance, f, H - K * .6), (q * stance, f + .012, H * .48), leg * 1.75, leg * 1.15, c, 'f' + n, k=K * .22, **q0); s.cap((q * stance, f + .012, H * .48), (q * stance, f, min(.07, H * .2)), leg * 1.12, leg * .85, c3, 'F' + n, k=leg, **q0)
+        s.ell((q * stance * .92, b + K * .04, H - K * .28), (K * .4, K * .66, K * .74), c, 'b' + n, **q0); s.cap((q * stance, b + K * .1, H - K * .6), (q * stance, b + leg * 1.5, H * .5), leg * 2.0, leg * 1.2, c, 'b' + n, k=K * .22, **q0); s.cap((q * stance, b + leg * 1.6, H * .5), (q * stance, b, min(.07, H * .2)), leg * 1.12, leg * .85, c3, 'H' + n, k=leg, **q0)
         for y, bo in ((f, 'F'), (b, 'H')): s.ell((q * stance, y - leg * .55, leg * .85), (leg * 1.12, leg * 1.7, leg * .95), c3, bo + n, k=leg * .6, ts=2.2)
     hy, hz = f - ny, H + nz; s.cap((0, f + K * .1, H + K * .18), (0, hy + head * .4, hz - head * .1), K * .62, head * .82, c, 'neck', **q0)
     extra(s, m, hy, hz, head, c, c2, c3, b, H, body, q0)
@@ -318,6 +348,15 @@ def quad(name, L, H, body, leg, neck, head, tail, cols, extra=None, stance=.16, 
         for q, ph in (('fL', .0), ('fR', .08), ('bL', .5), ('bR', .58)): a = w(t + ph); c_ = Co(2 * PI * (t + ph)); d[q] = (-a * 46, 0, 0); k = {'f': 'F', 'b': 'H'}[q[0]] + q[1]; d[k] = ((1 if q[0] == 'f' else -.7) * 58 * max(0, c_), 0, 0)
         return d
     A('run', run, rn, 12)
+    def tr(t):
+        d = dict(body=(1.5 * w(t * 2), 0, 0, 0, 0, .035 * H * w(t * 2 + .1)), neck=(4 - 3 * w(t * 2), 0, 0), head=(-4 + 2 * w(t * 2), 0, 0), tail=(-10, 0, 7 * w(t)))
+        for q, ph in (('fL', 0), ('bR', .02), ('fR', .5), ('bL', .52)): a = w(t + ph); c_ = Co(2 * PI * (t + ph)); d[q] = (-a * 32, 0, 0); k = {'f': 'F', 'b': 'H'}[q[0]] + q[1]; d[k] = ((1 if q[0] == 'f' else -.6) * 46 * max(0, c_), 0, 0)
+        return d
+    A('trot', run * 1.3, tr, 14)
+    A('look', 3.2, lambda t: dict(neck=(-13, 0, 0), head=(4, 0, 12 * w(t) * abs(w(t))), body=(0, 0, 0, 0, 0, .004 * w(t * 2)), tail=(-14, 0, 3 * w(t))), 18)
+    A('sniff', 1.6, lambda t: dict(neck=(50 if nz > .1 else 36, 0, 8 * w(t)), head=(-22 + 5 * w(t * 4), 0, 10 * w(t)), body=(4, 0, 0), tail=(-6, 0, 10 * w(t))), 20)
+    A('sit', 3, lambda t: dict(body=(-27, 0, 0, 0, .1 * L, -.17 * H), neck=(17, 0, 0), head=(8 + 2 * w(t), 0, 12 * w(t)), fL=(25, 0, 0), fR=(25, 0, 0), bL=(-48, 0, 6), bR=(-48, 0, -6), HL=(74, 0, 0), HR=(74, 0, 0), tail=(34, 0, 12 * w(t * 2))), 18)
+    A('sleep', 5, lambda t: dict(body=(0, 7, 0, 0, 0, -(H - body * .92) + .006 * w(t)), neck=(30, 0, 34), head=(6, 0, 24), fL=(-80, 0, 0), fR=(-76, 0, 0), FL=(150, 0, 0), FR=(146, 0, 0), bL=(-62, 0, 0), bR=(-58, 0, 0), HL=(118, 0, 0), HR=(112, 0, 0), tail=(30, 0, 46)), 14)
     A('eat', 2, lambda t: dict(neck=(58 if nz > .1 else 40, 0, 0), head=(-18 + 6 * w(t * 3), 0, 5 * w(t))), 18)
     def ease(ks):
         def f_(t):
@@ -373,7 +412,8 @@ def bear():
     def ex(s, m, y, z, h, c, c2, c3, b, H, K, q0): _face(s, m, y, z, h, c, 'leather', q0, .9, .4); [s.ell((q * h * .66, y + h * .15, z + h * .75), (h * .28, h * .17, h * .28), c, 'head', k=h * .15, **q0) for _, q in SIDES]; s.ell((0, -.42, 1.16), (.33, .42, .28), c, 'body', k=.2, **q0)
     return quad('bear', 1.05, .88, .48, .105, (.14, .46), .26, ('puff', 0, .09, 'furdk'), ('furdk', 'furdk', 'furdk'), ex, .25, .56, 1.15)
 
-ALL = dict(human=human, troll=troll, wolf=wolf, fox=fox, hare=hare, reindeer=reindeer, moose=moose, bear=bear)
+from beasts import MORE
+ALL = dict(**MORE, human=human, troll=troll, wolf=wolf, fox=fox, hare=hare, reindeer=reindeer, moose=moose, bear=bear)
 
 def build(name, outdir):
     reset(); bpy.context.scene.render.fps = 24

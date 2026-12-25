@@ -2,7 +2,7 @@
 import sys, math
 from lib import *
 import nature
-for mod in ('buildings', 'items', 'poi'):
+for mod in ('buildings', 'items', 'poi', 'homes', 'stuff'):
     try: __import__(mod)
     except ImportError as e: print('skip', mod, e)
 

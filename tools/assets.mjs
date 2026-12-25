@@ -12,7 +12,7 @@ if (!process.argv.includes('--pack-only')) {
   const py = process.env.PYTHON || 'python3';
   const run = j => new Promise((ok, no) => spawn(py, ['tools/blender/make.py', ...j], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, ASSET_OUT: RAW } }).on('exit', c => c ? no(new Error(j + ' failed')) : ok()));
   await Promise.all([run(['textures']), run(['foliage'])]); // the rest previews with these
-  const jobs = [['models'], ['icons'], ['human'], ['troll', 'wolf', 'fox', 'hare', 'reindeer', 'moose', 'bear']];
+  const jobs = [['models'], ['icons'], ['human'], ['troll', 'wolf', 'fox', 'hare', 'reindeer', 'moose', 'bear'], ['polarbear', 'arcticfox', 'roedeer', 'stoat', 'otter', 'lynx'], ['wolverine', 'muskox', 'dog', 'seal', 'walrus', 'ptarmigan', 'raven']];
   await Promise.all(jobs.map(run));
 }
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
