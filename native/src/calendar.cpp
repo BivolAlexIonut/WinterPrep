@@ -13,7 +13,7 @@ Sky kindAt(int seed, int seg) {
 }
 Weather weatherAt(int seed, double t, Sky force) {
   const double s = t * SEG; const int i = ifloor(s); const double k = smooth(.78, 1, s - i); const Sky a = force != Sky::None ? force : kindAt(seed, i), b = force != Sky::None ? force : kindAt(seed, i + 1); const double *A = W[(int)a], *B = W[(int)b];
-  auto v = [&](int j) { return lerp(A[j], B[j], k); }; const double gust = noise(t * 220, 0, seed) * .12, night = 1 - smooth(-9, -4, sunAlt(t)); Weather w;
+  auto v = [&](int j) { return lrp(A[j], B[j], k); }; const double gust = noise(t * 220, 0, seed) * .12, night = 1 - smooth(-9, -4, sunAlt(t)); Weather w;
   w.kind = k > .5 ? b : a; w.snow = v(0); w.wind = clamp(v(1) + gust * (.4 + v(1))); w.cloud = v(2); w.fog = v(3); w.windDir = noise(t * 1.3, 5, seed) * PI * 1.4;
   w.aurora = clamp((1 - w.cloud * 1.4) * night) * (.35 + .65 * smooth(-.2, .5, noise(t * 5, 9, seed) + (isPolarNight(t) ? .35 : 0))); return w;
 }

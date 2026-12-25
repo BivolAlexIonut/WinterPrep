@@ -4,6 +4,7 @@
 #include "util.h"
 #include <array>
 #include <map>
+#include <memory>
 #include <set>
 #include <unordered_map>
 using Str = std::string;

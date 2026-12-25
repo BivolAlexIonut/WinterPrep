@@ -7,7 +7,7 @@
 /** the valley is 768 m square, sampled every metre */
 constexpr int HALF = 384, SIZE = HALF * 2, GRID = SIZE + 1;
 inline double clamp(double v, double a = 0, double b = 1) { return v < a ? a : v > b ? b : v; }
-inline double lerp(double a, double b, double t) { return a + (b - a) * t; }
+inline double lrp(double a, double b, double t) { return a + (b - a) * t; }
 inline double smooth(double a, double b, double v) { const double t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }
 inline double dist(double ax, double az, double bx, double bz) { return m::hypot(ax - bx, az - bz); }
 inline double wrapPi(double a) { a = std::fmod(a + PI, 2 * PI); return a < 0 ? a + PI : a - PI; }
@@ -25,7 +25,7 @@ struct Rng {
 inline double hash3(int x, int y, int s) { uint32_t h = (uint32_t)x * 374761393u ^ (uint32_t)y * 668265263u ^ (uint32_t)s * 1274126177u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; return h / 4294967296.0; }
 inline double noise(double x, double y, int s) {
   const double fx = std::floor(x), fy = std::floor(y), xf = x - fx, yf = y - fy, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); const int xi = (int)fx, yi = (int)fy;
-  return lerp(lerp(hash3(xi, yi, s), hash3(xi + 1, yi, s), u), lerp(hash3(xi, yi + 1, s), hash3(xi + 1, yi + 1, s), u), v) * 2 - 1;
+  return lrp(lrp(hash3(xi, yi, s), hash3(xi + 1, yi, s), u), lrp(hash3(xi, yi + 1, s), hash3(xi + 1, yi + 1, s), u), v) * 2 - 1;
 }
 inline double fbm(double x, double y, int s, int o = 4) { double a = .5, f = 1, r = 0; for (int i = 0; i < o; i++) { r += a * noise(x * f, y * f, s + i * 17); a *= .5; f *= 2.03; } return r; }
 struct Vec2d { double x = 0, z = 0; };

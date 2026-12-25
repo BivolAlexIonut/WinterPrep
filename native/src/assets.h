@@ -1,0 +1,21 @@
+/** Models, animations, pictures and letters, read from the pack made by tools/pack.mjs. */
+#pragma once
+#include "data.h"
+#include "gl.h"
+struct Image { int w = 0, h = 0; std::vector<uint8_t> px; };
+struct Model { Str name; int base = 0, start = 0, count = 0; V3 lo, hi; bool leafy = false; int leaf = -1, thin = -1; };
+struct RigPart { Str name; int base, start, count, furStart, furCount; };
+struct Clip { Str name; float dur; int frames, first; };
+struct RigNode { Str name; int parent; V3 t; Qt q; V3 s; M4 unrest; };
+struct Rig { std::vector<RigNode> nodes; std::vector<int> joints; std::vector<RigPart> parts; std::vector<Clip> clips; std::vector<int16_t> pos, rot; GLuint vao = 0, vbo = 0, ibo = 0; int clip(const Str& n) const { for (size_t i = 0; i < clips.size(); i++) if (clips[i].name == n) return (int)i; return -1; } int node(const char* n) const { for (size_t i = 0; i < nodes.size(); i++) if (nodes[i].name == n) return (int)i; return -1; } };
+struct Assets {
+  std::vector<Model> models; std::unordered_map<Str, int> byName; GLuint stillVbo = 0, stillIbo = 0; GLuint tiles = 0, foliage = 0, icons = 0; int iconCols = 1, iconRows = 1; std::unordered_map<Str, int> iconAt;
+  /** false with a reason when the pack is damaged */
+  bool open(const uint8_t* data, size_t size, Str& why); bool upload(Str& why); int model(const Str& n) const { auto i = byName.find(n); return i == byName.end() ? -1 : i->second; }
+  /** animals are unpacked the first time one comes near, not all at start */
+  Rig& rig(const Str& kind); bool hasRig(const Str& kind) const { return head["rigs"].has(kind); } std::vector<uint8_t> blob(const Str& name) const;
+private: J head; const uint8_t* base = nullptr; size_t size = 0; std::unordered_map<Str, std::unique_ptr<Rig>> rigs;
+};
+extern Assets A;
+/** attributes 0..4 of anything that stands still, 5..6 for bones */
+void stillAttribs();
