@@ -27,15 +27,28 @@ The calendar is the antagonist. You land in late October. The noon sun sinks a l
 | **Skis** | Fast, faster downhill, and spread your weight on ice. | Travel becomes a pleasure |
 | **Ice** | Thickness is simulated and grows all season. It groans, cracks, then breaks. | Opens the fjord and the shipwreck late |
 | **Houses** | 2 m tiles, notched log walls, doors, windows. Turf roofs shape their own ridges and gables, and lift away when you step inside. | Fast to build, looks right |
+| **Storeys** | Up to three. A stairwell joins floors into one room, so heat rises. Upper floors need a wall or post within two tiles, and fall when it is gone. | The house keeps growing with you |
+| **Improvements** | Every piece has slots (inside, outside, frame, foot...) and one improvement per slot. One order can treat the whole house. Tools and clothes have slots of their own. | Old things stay worth caring for |
+| **Paint** | Free, two coats: body and trim. Models carry a mask, so logs, frames and fabric recolour without new meshes. | Your house, not the default house |
 | **Kos** | Furniture and decoration score a room. Sitting there with a fire lit gives stamina, healing and cold resistance that you carry outside. | Decorating is a strategy |
 | **Food** | Berries, snares, bow hunting, ice fishing with a tension minigame, drying rack, stews, coffee. | Several playstyles |
 | **Weather** | Clear, cloud, snow, frost fog, blizzard, northern lights. Storms are announced and a barometer predicts them. | Warned, never cheated |
 | **Skills** | Woodcraft, Hunting, Foraging, Building, Endurance grow through use. | Steady progress |
 
 ## Creatures
-- **Hare, fox, reindeer** flee from noise. Walk softly, or use a bow.
-- **Moose and bear** warn first, then charge.
-- **Wolves** hunt at night in packs. They stay out of firelight, take turns, and crouch before they leap. Hitting one staggers it. Kill half and the rest run.
+**Where they are.** Each kind has home ranges placed from the seed with a handful of animals. A range wakes only when someone comes near, never more than seven animals at once, with quiet minutes in between. Kills are counted, and an emptied range takes days to recover.
+
+**What they notice.** Sight, noise and scent fill one awareness meter: calm, alert (head up, looking at you), then flight or attack. Scent rides the wind, so approach from downwind. Raw meat, fish and wounds make you smell stronger. Spruce balm and a hot bath hide you. Your trail in the snow keeps your scent until it ages or snow covers it.
+
+**How they move.** Heading, turning and pace change gradually, feelers bend the path round obstacles, and the gait shown follows the real speed. A clip plays for at least a third of a second. `tests/wild.test.ts` measures this.
+
+- **Hare, foxes, roe deer, reindeer, stoat, ptarmigan, raven** flee. Foxes and ravens steal unguarded food.
+- **Moose, musk ox, bear, walrus** warn first, then charge, and give up if you leave.
+- **Seals and otters** slip into their hole. Harpoons are made for them.
+- **Lynx** avoids you. **Wolverine** robs drying racks and stands its ground.
+- **Wolves** come up your scent in single file, fan out, and hold a loose ring. One or two attack at a time, from behind if they can, then run through and out. The pack shares one courage value: fire, walls, torches and losses lower it, wounds and meat raise it. At zero they leave. Meat on the snow distracts them.
+- **The polar bear** arrives with the ice from day 5. It does not circle, and it claws at walls, so strong walls matter.
+- **The husky** (from Áilu) follows, warns of what it smells, and bites back. It can be hurt but not killed.
 - **The troll** walks on the nights of days 6, 9 and 12. It breaks walls. A strong fire holds it at the edge of the light between charges, and torches hurt it most. Morning turns it to stone.
 - **The nisse** leaves a gift if you set out porridge and leave it alone.
 - **Day 8 is julaften.** Wolves keep the peace, and a yule tree brings presents.

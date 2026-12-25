@@ -37,6 +37,13 @@ To play over the internet, forward the port or run the server on any host that s
 | `npm start -- --new` | Begin a new world. **This replaces the saved one** |
 | `npm start -- --seed 7` | Choose the valley (new worlds only) |
 
+## What is in it
+- **Houses with storeys.** Stairs, upper floors, balconies, stone walls, tall windows, archways. Fourteen paints for walls, trim and most furniture, and a sign to name your camp.
+- **Improvements.** Moss, wool or hide inside the walls, boards, shingles or stone outside, braces and iron bands. An oven, kettle and damper for the hearth. A vise, anvil and bellows for the workshop. Edges, grips, runes and linings for weapons and clothes.
+- **Storage with a purpose.** Woodpile, stone bin, larder, weapon rack, wardrobe, and crates that take anything.
+- **Wildlife that lives somewhere.** Twenty kinds, each with a few home ranges that empty when hunted and recover slowly. They smell you on the wind, and wolves follow your trail.
+- **A husky**, if you have eight dried meats to trade.
+
 ## Controls
 | Key | Action | Key | Action |
 |---|---|---|---|
@@ -46,6 +53,7 @@ To play over the internet, forward the port or run the server on any host that s
 | Space | Dodge | X | Skis on or off |
 | 1 to 8 | Hotbar | Q, right-drag, wheel | Camera |
 | C | Walk softly | Delete | Dismantle what you point at |
+| U | Improve, paint or mend what you point at | P, T | While building: paint, storey above |
 
 Touch controls appear automatically on phones and tablets.
 

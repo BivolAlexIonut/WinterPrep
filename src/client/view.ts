@@ -52,7 +52,7 @@ export class View {
   private vl = 9; private roofed = new Map<number, boolean>(); private blankets = new Map<string, number>();
   private struct(s: Struct) {
     this.unstruct(s.id); const L = lvl(s); if (s.t === 'roof' || L > this.vl) return; const g = this.g, st = g.st, d = BUILD[s.t], l: number[] = [], P = this.pools, a = yaw(s), cut = this.cut.has(s.id), under = d.kind === 'wall' || !!st.roofAt(s.x, s.z, s.y + .1), up = ups(s), c = Math.cos(a), q = Math.sin(a);
-    const sn = d.kind === 'edge' ? .32 : under || (d.fire && (s.s.lit || s.s.emb > 0)) || s.t === 'forge' ? 0 : 1, paint: [number, number] = [s.s.c || 0, s.s.c2 || 0]; if (d.kind === 'cell') this.roofed.set(s.id, under); const add = (m: string, x = s.x, y = s.y, z = s.z, r = a, k = 1, o = {}) => l.push(P.add(m, x, y, z, r, k, { snow: sn, paint, fade: L > 0, ...o }));
+    const sn = d.kind === 'edge' ? .32 : under || (d.fire && (s.s.lit || s.s.emb > 0)) || s.t === 'forge' ? 0 : 1, paint: [number, number] = [s.s.c || 0, s.s.c2 || 0]; if (d.kind === 'cell') this.roofed.set(s.id, under); const add = (m: string, x = s.x, y = s.y, z = s.z, r = a, k = 1, o = {}) => l.push(P.add(m, x, y, z, r, k, { snow: sn, paint, fade: L > 0 && this.vl === 9, ...o }));
     /** offset in the piece's own frame: side, forward */
     const at = (u: number, f: number): [number, number] => [s.x + u * c + f * q, s.z - u * q + f * c];
     if (d.kind === 'edge') {

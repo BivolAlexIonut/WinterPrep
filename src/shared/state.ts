@@ -92,8 +92,8 @@ export class WorldState {
   /** on boards of any storey, or on stairs */
   decked(x: number, z: number, y: number) { const l = this.level(x, z, y), k = ck(cellOf(x), cellOf(z), l); return this.floors.has(k) || this.climbing(x, z, y); }
   climbing(x: number, z: number, y: number) { for (let l = 0; l < STOREYS - 1; l++) { const s = this.stairs.get(ck(cellOf(x), cellOf(z), l)); if (s && Math.abs(this.ramp(s, x, z) - y) < .5) return true; } return false; }
-  /** standing on something built above the ground floor */
-  private aloft(x: number, z: number, y: number) { const g = this.ground(x, z); return y > g + .3; }
+  /** standing on something built above the ground floor (and it is still there) */
+  private aloft(x: number, z: number, y: number) { return y > this.ground(x, z) + .3 && this.stand(x, z, y) > y - .5; }
   /** the solid flank of a staircase, or a drop from an upper storey */
   private barred(x: number, z: number, y: number, up: boolean) { const cx = cellOf(x), cz = cellOf(z); for (let l = 0; l < STOREYS - 1; l++) { const s = this.stairs.get(ck(cx, cz, l)); if (s && y > s.y - .4) { const h = this.ramp(s, x, z); if (h > y + STEP && y < s.y + STOREY - .3) return true; } } return up && this.stand(x, z, y) < y - .8; }
   ground(x: number, z: number) { const f = this.floorAt(x, z); if (f) return f.y + FLOOR_TOP; const b = this.world.poi('bridge'); if (dist(x, z, b.x, b.z) < 4.6) { const c = Math.cos(b.rot), s = Math.sin(b.rot), lx = (x - b.x) * c - (z - b.z) * s, lz = (x - b.x) * s + (z - b.z) * c; if (Math.abs(lx) < 1 && Math.abs(lz) < 4.05) return Math.max(b.y + .34, this.world.surface(x, z)); } return this.world.surface(x, z); }
