@@ -46,5 +46,17 @@ Fjord shore, birch bog, pine and deep spruce forest, a lake and river, high fell
 ## Co-op
 The simulation in `src/shared` has no graphics code. It runs in the browser for solo, in a host's browser on a shared claude.ai page, or in Node. Players predict their own movement; everything else is decided by the host. Friends share warmth by standing close, revive each other within a minute, and must all sleep to skip the night.
 
+## Look
+- **Models** are Blender scripts: eased edges, area-weighted normals, baked ambient occlusion and metric UVs. People and animals are sculpted from blended volumes, so joints bend softly.
+- **Materials** come from one sheet of 19 procedural tiles (bark, wood, knit, fur, stone and so on). Each face picks a tile, which keeps the whole scene to a few shaders.
+- **Foliage** uses sprigs modelled and rendered in Blender as alpha cards. Fur is drawn in 5 to 9 thin shells, fewer when the camera is far.
+- **Snow, wind, northern lights and the see-through cone** are applied in the shaders, so they react live.
+
+## Performance rules
+- Only trees inside the camera's view, plus those casting shadows into it, are drawn.
+- Everything static is instanced. Budget: under 200 draw calls and 700k triangles in the worst scene on Medium.
+- Resolution drops in small steps when frames take over 21 ms and returns when there is room. Players can switch this off.
+- Shaders are compiled behind the loading screen, not during play.
+
 ## Balance
 `npm run balance -- <seed> <cosy|normal|fimbul>` runs an autopilot that plays the whole winter through ordinary commands. Current target: a careful player usually wins on Nordic with damage to repair, and an unprepared one dies around the first troll night.

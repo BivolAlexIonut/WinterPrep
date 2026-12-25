@@ -1,5 +1,5 @@
 // Runs the Blender scripts (in parallel) and packs the result for the web.
-// Needs Python 3.13 with `pip install bpy pillow`; set PYTHON to that interpreter.
+// Needs Python 3.13 with `pip install bpy pillow numpy scipy scikit-image`; set PYTHON to that interpreter.
 // `node tools/assets.mjs --pack-only` skips Blender and only repacks assets/raw.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

@@ -5,8 +5,11 @@ A co-op survival game set in a Norwegian winter. Fell trees, build and furnish a
 Top-down 3D in the browser: three.js and TypeScript, with every model, rig, animation and icon generated in Blender by the scripts in `tools/blender`.
 
 ## Download
+**Windows:** `Morketid.exe` is a single file. Double-click it, no install needed. It plays solo, hosts camps and joins friends by address. Look for it on the [releases page](https://github.com/BivolAlexIonut/WinterPrep/releases) once one is published, or build it with `npm run exe`.
 
-Get `Morketid.zip` from the [releases page](https://github.com/BivolAlexIonut/WinterPrep/releases) once one is published, or build it with `npm install` and `npm run package`. Unzip it and double-click `Morketid.html`. Solo play needs no install.
+The file is not code-signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
+
+**Any system:** `npm run package` makes `release/Morketid.zip` with a browser version and a co-op server.
 
 ## Play from source
 
@@ -53,11 +56,13 @@ Touch controls appear automatically on phones and tablets.
 | `npm test` | Rules, survival, networking and asset tests |
 | `npm run typecheck` | TypeScript check |
 | `npm run balance -- 7 normal` | An autopilot plays a whole winter |
+| `npm run exe` | Build `release/Morketid.exe` (downloads Electron the first time) |
 | `npm run package` | Build `release/Morketid.zip` (needs the `zip` command) |
-| `npm run assets` | Rebuild all art. Needs Python 3.13 with `pip install bpy pillow` |
+| `npm run assets` | Rebuild all art. Needs Python 3.13 with `pip install bpy pillow numpy scipy scikit-image` |
 
 - `src/shared`: world, rules and simulation, used by both browser and server
 - `src/client`: rendering, input, interface, audio, networking
 - `src/server`: the co-op server
+- `desktop`: the Windows app shell
 - `tools/blender`: the art, as code
 - [docs/DESIGN.md](docs/DESIGN.md): how the game is meant to work

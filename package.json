@@ -1,6 +1,6 @@
 {
   "name": "morketid",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Mørketid - a co-op Nordic winter survival game",
   "type": "module",
@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node tools/test.mjs",
     "balance": "node tools/balance.mjs",
-    "package": "node tools/package.mjs"
+    "package": "node tools/package.mjs",
+    "exe": "node tools/desktop.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -1,0 +1,13 @@
+// Builds the desktop app. `node tools/desktop.mjs` -> release/Morketid.exe (portable, Windows x64).
+// `--dir` only prepares and unpacks for the current system, for testing.
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
+const ELECTRON = '45.8.2', BUILDER = '26.18.0', dir = process.argv.includes('--dir'); execFileSync(process.execPath, ['tools/build.mjs'], { stdio: 'inherit' });
+const W = path.resolve(process.env.DESKTOP_WORK || 'release/desktop-work'), A = W + '/app'; fs.rmSync(A, { recursive: true, force: true }); fs.mkdirSync(A + '/game', { recursive: true });
+for (const f of ['index.html', 'game.js', 'server.mjs']) fs.copyFileSync('dist/' + f, `${A}/game/${f}`); for (const f of ['main.cjs', 'preload.cjs', 'icon.png']) fs.copyFileSync('desktop/' + f, `${A}/${f}`); fs.copyFileSync('desktop/icon.ico', W + '/icon.ico');
+const v = JSON.parse(fs.readFileSync('package.json')).version; fs.writeFileSync(A + '/package.json', JSON.stringify({ name: 'morketid', productName: 'Morketid', version: v, description: 'Mørketid, a Nordic winter survival game', author: 'Morketid', main: 'main.cjs' }));
+// WebGPU shader compilers are dead weight for a WebGL game
+fs.writeFileSync(W + '/slim.cjs', "const fs=require('fs'),p=require('path');exports.default=async c=>{for(const f of ['dxcompiler.dll','dxil.dll'])fs.rmSync(p.join(c.appOutDir,f),{force:true});};");
+fs.writeFileSync(W + '/builder.json', JSON.stringify({ appId: 'game.morketid', productName: 'Morketid', electronVersion: ELECTRON, directories: { app: A, output: W + '/out' }, npmRebuild: false, asar: true, asarUnpack: ['game/server.mjs'], electronLanguages: ['en-US'], afterPack: W + '/slim.cjs', compression: 'maximum', win: { target: [{ target: 'portable', arch: ['x64'] }], icon: W + '/icon.ico' }, portable: { artifactName: 'Morketid.exe', unpackDirName: 'Morketid' }, linux: { target: 'dir' }, publish: null }));
+const local = W + '/node_modules/.bin/electron-builder'; if (!fs.existsSync(local)) { fs.writeFileSync(W + '/package.json', '{"private":true}'); execFileSync('npm', ['i', '--no-audit', '--no-fund', `electron-builder@${BUILDER}`], { cwd: W, stdio: 'inherit', shell: process.platform === 'win32' }); }
+execFileSync(local, ['--config', W + '/builder.json', '--projectDir', A, ...(dir ? ['--dir'] : ['--win'])], { cwd: W, stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false' } });
+if (!dir) { fs.copyFileSync(W + '/out/Morketid.exe', 'release/Morketid.exe'); console.log('release/Morketid.exe', (fs.statSync('release/Morketid.exe').size / 1048576).toFixed(1), 'MB'); }

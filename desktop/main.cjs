@@ -1,0 +1,30 @@
+// Mørketid desktop shell: serves the game from inside the app and can host co-op camps.
+const { app, BrowserWindow, ipcMain, protocol, utilityProcess, shell, Menu } = require('electron');
+const path = require('node:path'), fs = require('node:fs'), os = require('node:os'), net = require('node:net');
+const GAME = path.join(__dirname, 'game'), MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json' };
+app.commandLine.appendSwitch('force_high_performance_gpu'); app.commandLine.appendSwitch('ignore-gpu-blocklist'); app.commandLine.appendSwitch('disable-background-timer-throttling'); app.commandLine.appendSwitch('disable-component-update');
+// not marked "secure" on purpose: joining a friend uses a plain ws:// address on the local network
+protocol.registerSchemesAsPrivileged([{ scheme: 'morketid', privileges: { standard: true, supportFetchAPI: true, stream: true } }]);
+if (!app.requestSingleInstanceLock() && !process.env.MT_MULTI) app.quit();
+let win, camp = null;
+const saveFile = () => path.join(app.getPath('userData'), 'camp', 'world.json');
+const freePort = async from => { for (let p = from; p < from + 20; p++) { const ok = await new Promise(r => { const s = net.createServer().once('error', () => r(false)).once('listening', () => s.close(() => r(true))).listen(p); }); if (ok) return p; } throw new Error('No free port between ' + from + ' and ' + (from + 19)); };
+const addresses = port => Object.entries(os.networkInterfaces()).flatMap(([n, l]) => (l || []).filter(a => a.family === 'IPv4' && !a.internal).map(a => ({ n, a: a.address }))).sort((x, y) => /^(192\.168|10\.)/.test(y.a) - /^(192\.168|10\.)/.test(x.a) || /virtual|vethernet|docker|wsl/i.test(x.n) - /virtual|vethernet|docker|wsl/i.test(y.n)).map(x => x.a + (port === 8080 ? '' : ':' + port));
+const stop = () => new Promise(r => { if (!camp) return r(); const c = camp; camp = null; const t = setTimeout(() => { c.proc.kill(); r(); }, 2500); c.proc.once('exit', () => { clearTimeout(t); r(); }); c.proc.postMessage('stop'); });
+ipcMain.handle('camp:info', () => ({ saved: fs.existsSync(saveFile()), running: !!camp }));
+ipcMain.handle('camp:host', async (_e, o = {}) => {
+  await stop(); const port = await freePort(8080), args = ['--port', String(port), '--save', saveFile(), '--diff', ['cosy', 'normal', 'fimbul'].includes(o.diff) ? o.diff : 'normal']; if (o.fresh) args.push('--new');
+  const proc = utilityProcess.fork(path.join(GAME, 'server.mjs'), args, { stdio: 'pipe', serviceName: 'Morketid camp' }); let log = ''; for (const s of [proc.stdout, proc.stderr]) s.on('data', d => { log = (log + d).slice(-2000); }); let dead = false; proc.once('exit', () => { dead = true; if (camp?.proc === proc) camp = null; });
+  for (let i = 0; i < 80 && !dead; i++) { await new Promise(r => setTimeout(r, 150)); try { const q = await fetch(`http://127.0.0.1:${port}/coop.json`); if (q.ok) { camp = { proc, port }; return { port, addresses: addresses(port) }; } } catch { /* still starting */ } }
+  proc.kill(); throw new Error('The camp could not start. ' + log.trim().split('\n').pop());
+});
+ipcMain.handle('camp:stop', stop); ipcMain.on('app:quit', () => app.quit()); ipcMain.handle('app:full', (_e, v) => { win.setFullScreen(v ?? !win.isFullScreen()); return win.isFullScreen(); });
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  protocol.handle('morketid', async q => { const u = decodeURIComponent(new URL(q.url).pathname), f = path.join(GAME, u === '/' ? 'index.html' : path.normalize(u)); if (!f.startsWith(GAME + path.sep) || !MIME[path.extname(f)]) return new Response('', { status: 404 }); try { return new Response(await fs.promises.readFile(f), { headers: { 'content-type': MIME[path.extname(f)] } }); } catch { return new Response('', { status: 404 }); } });
+  win = new BrowserWindow({ width: 1440, height: 860, minWidth: 900, minHeight: 560, backgroundColor: '#0c1626', title: 'Mørketid', icon: path.join(__dirname, 'icon.png'), show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false } });
+  win.once('ready-to-show', () => { win.maximize(); win.show(); }); win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; }); win.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('morketid://')) e.preventDefault(); });
+  win.webContents.on('before-input-event', (e, i) => { if (i.type !== 'keyDown') return; if (i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } if (i.key === 'F12' && i.control && i.shift) win.webContents.openDevTools(); });
+  win.loadURL('morketid://game/' + (process.env.MT_QUERY || ''));
+});
+let leaving = false; app.on('window-all-closed', () => app.quit()); app.on('before-quit', e => { if (camp && !leaving) { e.preventDefault(); leaving = true; stop().then(() => app.quit()); } });

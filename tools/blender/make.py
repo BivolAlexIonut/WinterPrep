@@ -1,5 +1,5 @@
 """Build every asset. usage: make.py models|icons|<character...> [outdir]
-Run via `npm run assets` (needs `pip install bpy pillow`)."""
+Run via `npm run assets` (needs `pip install bpy pillow numpy scipy scikit-image`)."""
 import sys, os, math, json
 import lib
 from lib import *
