@@ -20,10 +20,12 @@ jobs:
       - run: npm test
       - run: npm run exe
       - name: Play the packaged app
+        timeout-minutes: 12
         run: |
           npm i --no-save playwright-core
           node tools/desktop-smoke.mjs release/desktop-work/out/win-unpacked/Morketid.exe smoke
       - name: Start the single-file exe
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $p = Start-Process release/Morketid.exe -PassThru
