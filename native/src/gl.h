@@ -1,8 +1,18 @@
 /** OpenGL 3.3 core, reached through SDL, plus the few helpers the game needs. */
 #pragma once
 #include "vec.h"
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#endif
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
+#undef near
+#undef far
 #include <unordered_map>
 #include <vector>
 #define GL11(X) X(Clear) X(ClearColor) X(Enable) X(Disable) X(Viewport) X(DepthMask) X(DepthFunc) X(ColorMask) X(CullFace) X(BlendFunc) X(TexImage2D) X(TexSubImage2D) X(TexParameteri) X(TexParameterf) X(BindTexture) X(GenTextures) X(DeleteTextures) X(DrawElements) X(DrawArrays) X(GetIntegerv) X(GetFloatv) X(GetError) X(GetString) X(ReadPixels) X(PixelStorei) X(Scissor) X(DrawBuffer) X(ReadBuffer) X(PolygonOffset) X(Finish)

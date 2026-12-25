@@ -3,9 +3,9 @@
 #include "game.h"
 #include "render.h"
 struct View {
-  Game& g; Quality q; Renderer r; Pools pools; Fx3 fx; Tracks tracks; std::unique_ptr<Terrain> terrain; std::map<Str, std::unique_ptr<Actor>> actors; std::map<int, std::unique_ptr<Actor>> mobs;
+  Game& g; Quality q; Renderer& r; Pools pools; Fx3 fx; Tracks tracks; std::unique_ptr<Terrain> terrain; std::map<Str, std::unique_ptr<Actor>> actors; std::map<int, std::unique_ptr<Actor>> mobs;
   double yaw = .72, yawT = .72, zoom = 23, zoomT = 23, shake = 0, night = 0, inside = 0, time = 0, scale = 1; bool adaptive = true; V3 focus; /** the wardrobe and the choice of survivor look someone in the face */ bool close = false; double nearK = 0; int side = 1; std::function<void(const char*, double, double, bool)> onStep; bool aimOn = false; double aimA = 0, aimLen = 9;
-  View(Game& g, const Quality& q); bool init(Str& why); void resize(int w, int h, double density); void update(double dt, double rdt); void render(GLuint out = 0); void adapt(double raw, double limit);
+  /** how far to the side the title screen looks, below zero in play */ double beside = -1; View(Game& g, Renderer& r); void init(); void resize(int w, int h, double density); void update(double dt, double rdt); void render(GLuint out = 0); void adapt(double raw, double limit);
   void setGhost(const Str& t, const Placed& p); void noGhost() { r.ghost.on = false; } Ray ray(double px, double py) const; Vec2d pick(double px, double py, double plane, bool flat = false) const; Vec2d pickAt(double px, double py, double y) const; Struct* over(double px, double py); void mark(int id); struct Dot { double x, y; bool ok; }; Dot project(double x, double y, double z) const;
 private:
   struct Lamp { double x, y, z; uint32_t c; double i, r, flick; }; struct Fall { int h; int node; double a, t; }; struct Shot { int model; double k, x, z, a, v, l, y; }; struct Ping { double x, z, t; }; struct Decal { std::vector<V3> v; double t; }; struct Blink { int h; double t; }; struct Reach { double n = 0, f = 0, w0 = 0, w1 = 0, sx = 0, cx = 1, lx = 0, lz = 0; };

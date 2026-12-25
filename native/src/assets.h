@@ -13,7 +13,7 @@ struct Assets {
   /** false with a reason when the pack is damaged */
   bool open(const uint8_t* data, size_t size, Str& why); bool upload(Str& why); int model(const Str& n) const { auto i = byName.find(n); return i == byName.end() ? -1 : i->second; }
   /** animals are unpacked the first time one comes near, not all at start */
-  Rig& rig(const Str& kind); bool hasRig(const Str& kind) const { return head["rigs"].has(kind); } std::vector<uint8_t> blob(const Str& name) const;
+  Rig& rig(const Str& kind); bool hasRig(const Str& kind) const { return head["rigs"].has(kind); } std::vector<uint8_t> blob(const Str& name) const; std::vector<Str> signNames() const { std::vector<Str> l; for (const J& s : head["signs"].items()) l.push_back(s.str()); return l; }
 private: J head; const uint8_t* base = nullptr; size_t size = 0; std::unordered_map<Str, std::unique_ptr<Rig>> rigs;
 };
 extern Assets A;

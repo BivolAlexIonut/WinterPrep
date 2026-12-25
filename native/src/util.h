@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 /** the valley is 768 m square, sampled every metre */
-constexpr int HALF = 384, SIZE = HALF * 2, GRID = SIZE + 1;
+constexpr int HALF = 384, SPAN = HALF * 2, GRID = SPAN + 1;
 inline double clamp(double v, double a = 0, double b = 1) { return v < a ? a : v > b ? b : v; }
 inline double lrp(double a, double b, double t) { return a + (b - a) * t; }
 inline double smooth(double a, double b, double v) { const double t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }

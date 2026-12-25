@@ -4,7 +4,7 @@
  *  The finished valley is walked from the beach; if a landmark cannot be reached, other sites are drawn. */
 #include "world.h"
 #include <cstring>
-static constexpr int C = 2, M = SIZE / C + 1;
+static constexpr int C = 2, M = SPAN / C + 1;
 static inline int at(int i, int j) { return j * M + i; }
 static inline double gx(int i) { return i * C - HALF; }
 static void swap(Str& s, const char* a, const char* b) { const size_t i = s.find(a); if (i != Str::npos) s.replace(i, strlen(a), b); }
@@ -93,7 +93,7 @@ void World::generate(int attempt) {
   for (auto& p : pois) { p.y = p.id == "ship" ? 0 : std::max(.9, hh(p.x, p.z)); if (!p.flat) continue; const double r = p.flat * 2; const int i0 = ifloor((p.x - r + HALF) / C), i1 = iceil((p.x + r + HALF) / C), j0 = ifloor((p.z - r + HALF) / C), j1 = iceil((p.z + r + HALF) / C); for (int j = std::max(0, j0); j <= std::min(M - 1, j1); j++) for (int i = std::max(0, i0); i <= std::min(M - 1, i1); i++) { const double d = dist(gx(i), gx(j), p.x, p.z); const int q = at(i, j); if (d < r && SEA[q] > -2) H[q] = (float)lrp(p.y, H[q], smooth(p.flat * .85, r, d)); } }
 
   // ---- 4. trails: cheapest way from the beach to everything, then cut into the slope
-  constexpr int T = 4, N = SIZE / T + 1; std::vector<double> cost(N * N, 1e9); std::vector<int> from(N * N, -1); std::vector<float> th(N * N); for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) th[j * N + i] = H[at(i * 2, j * 2)];
+  constexpr int T = 4, N = SPAN / T + 1; std::vector<double> cost(N * N, 1e9); std::vector<int> from(N * N, -1); std::vector<float> th(N * N); for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) th[j * N + i] = H[at(i * 2, j * 2)];
   auto cell = [&](double x, double z) { return (int)clamp(m::round((z + HALF) / T), 0, N - 1) * N + (int)clamp(m::round((x + HALF) / T), 0, N - 1); }; std::vector<std::pair<double, int>> heap;
   auto push = [&](double c, int k) { heap.emplace_back(c, k); size_t i = heap.size() - 1; while (i) { const size_t p = (i - 1) >> 1; if (heap[p].first <= heap[i].first) break; std::swap(heap[p], heap[i]); i = p; } };
   auto pop = [&] { const auto r = heap[0], l = heap.back(); heap.pop_back(); if (!heap.empty()) { heap[0] = l; size_t i = 0; for (;;) { size_t c = i * 2 + 1; if (c >= heap.size()) break; if (c + 1 < heap.size() && heap[c + 1].first < heap[c].first) c++; if (heap[i].first <= heap[c].first) break; std::swap(heap[c], heap[i]); i = c; } } return r; };
@@ -141,7 +141,7 @@ void World::paint() {
 }
 /** plants, stone and driftwood, by altitude, wetness and shelter */
 void World::scatter() {
-  Rng R(seed ^ 0x51ab); const double S = 3.3; const int n = ifloor(SIZE / S); const Vec2d st = start; auto add = [&](const char* k, double x, double z, double s = 1) { plant(k, x, z, s, R); }; const double F = lay.flip; const Round P = lay.plain; nodes.reserve(14000);
+  Rng R(seed ^ 0x51ab); const double S = 3.3; const int n = ifloor(SPAN / S); const Vec2d st = start; auto add = [&](const char* k, double x, double z, double s = 1) { plant(k, x, z, s, R); }; const double F = lay.flip; const Round P = lay.plain; nodes.reserve(14000);
   double inland = 0; { double bs = -1; for (int i = 0; i < 16; i++) { const double a = i * .3927, d = sea(st.x + m::sin(a) * 18, st.z + m::cos(a) * 18); if (d > bs) { bs = d; inland = a; } } } const double si = m::sin(inland), co = m::cos(inland); auto I = [&](double f, double u) { return Vec2d{st.x + si * f + co * u, st.z + co * f - si * u}; }; auto put = [&](const char* k, Vec2d p) { add(k, p.x, p.z); };
   for (int i = 0; i < 9; i++) put("sticks", I(8 + m::cos(i * .7) * (5 + i % 2 * 5), m::sin(i * .7) * (7 + i % 2 * 6))); for (int i = 0; i < 4; i++) put("stones", I(8 + m::cos(i * 1.4 + 1) * 6, m::sin(i * 1.4 + 1) * 9)); for (int i = 0; i < 6; i++) put("reeds", I(1 + R() * 4, (i % 2 ? 11 : -12) + (i % 2 ? 1 : -1) * i * 1.6)); for (int i = 0; i < 5; i++) put("birch", I(16 + R() * 8, -14 + i * 7)); for (int i = 0; i < 6; i++) put("lingon", I(12 + i % 3 * 5, (i % 2 ? 1 : -1) * (10 + i * 2.5)));
   for (int i = 0, k = 0; i < 60 && k < 11; i++) { const double a = 21 + R() * 26, b = -20 + R() * 40; const Vec2d p = I(a, b); if (height(p.x, p.z) < 1 || slope(p.x, p.z) > 1 || sea(p.x, p.z) < 12) continue; bool no = false; for (const auto& q : pois) if (q.id != "start" && dist(p.x, p.z, q.x, q.z) < q.flat + 3) { no = true; break; } if (no) continue; add(k % 4 == 3 ? "pine" : k % 4 == 2 ? "birch" : "spruce", p.x, p.z, .8 + R() * .3); k++; }

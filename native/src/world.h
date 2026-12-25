@@ -21,7 +21,7 @@ struct World {
   double pool(double x, double z) const { const double u = x * lay.flip; return std::min(lay.pool(lay.lake, u, z), lay.pool(lay.tarn, u, z)); }
   double riverDist(double x, double z) const { return field(rivF, x, z); }
   double height(double x, double z) const {
-    const double fx = clamp(x + HALF, 0, SIZE - 1e-3), fz = clamp(z + HALF, 0, SIZE - 1e-3); const int ix = (int)fx, iz = (int)fz; const double u = fx - ix, v = fz - iz; const float* q = &h[iz * GRID + ix];
+    const double fx = clamp(x + HALF, 0, SPAN - 1e-3), fz = clamp(z + HALF, 0, SPAN - 1e-3); const int ix = (int)fx, iz = (int)fz; const double u = fx - ix, v = fz - iz; const float* q = &h[iz * GRID + ix];
     return ((double)q[0] * (1 - u) + (double)q[1] * u) * (1 - v) + ((double)q[GRID] * (1 - u) + (double)q[GRID + 1] * u) * v;
   }
   double surface(double x, double z) const { return std::max(0., height(x, z)); }

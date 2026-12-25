@@ -37,5 +37,8 @@ for (const f of readdirSync(A).filter(f => f.endsWith('.glb') && f !== 'models.g
   head.rigs[kind] = { nodes, joints: joints.map(j => order.indexOf(j)), parts, clips, ...flush(kind, M) }; console.log(kind, 'parts', parts.length, 'nodes', order.length, 'clips', clips.length, 'frames', clips.reduce((a, c) => a + c[2], 0), 'bind error', off.toFixed(5));
 }
 for (const t of ['materials', 'foliage', 'icons']) { const b = await sharp(join(A, t + '.webp')).png({ compressionLevel: 9, palette: false }).toBuffer(); put(t, b, true); console.log(t, (b.length / 1e6).toFixed(2), 'MB'); } head.icons = JSON.parse(readFileSync(join(A, 'icons.json'), 'utf8'));
+{ // small one-colour signs, and the knitted band
+  const G = JSON.parse(readFileSync(join(HERE, '../data/glyphs.json'), 'utf8')), k = Object.keys(G), S = 96, n = k.length; head.signs = k; head.signCount = n; const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${n * S}" height="${S}">${k.map((q, i) => `<g transform="translate(${i * S + 6},6) scale(${(S - 12) / 24})"><path fill="#fff" fill-rule="evenodd" d="${G[q]}"/></g>`).join('')}</svg>`; put('signs', await sharp(Buffer.from(svg)).png().toBuffer(), true);
+}
 for (const f of readdirSync(join(HERE, '../data/fonts')).filter(f => f.endsWith('.ttf'))) put('font.' + f.slice(0, -4), readFileSync(join(HERE, '../data/fonts', f)));
 const h = Buffer.from(JSON.stringify(head)), l = Buffer.alloc(8); l.write('MRKT'); l.writeUInt32LE(h.length, 4); const out = Buffer.concat([l, h, ...blobs]); writeFileSync(join(HERE, '../data/assets.bin'), out); console.log('assets.bin', (out.length / 1e6).toFixed(1), 'MB,', Object.keys(head.models).length, 'models');
