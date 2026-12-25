@@ -49,7 +49,7 @@ class Model:
     def __init__(self, name, seed=None):
         self.name = name; self.rng = random.Random(seed if seed is not None else name)
         self.v = []; self.f = []; self.stack = [Matrix.Identity(4)]; self.bone = None; self.mat = None; self.w = {}; self.hard = 42; self.caps = True
-        self.vn = {}; self.pt = (); self.pt2 = ()  # colour names that take the first / second coat of paint
+        self.vn = {}; self.pt = (); self.pt2 = (); self.lod = 0; self.nc = 0  # colour names that take the first / second coat of paint
     def coat(self, cn):
         """paint mask for the shader: .5 = never painted, above = first coat, below = second; the offset stores base brightness"""
         return .55 + .45 * _lum(srgb(cn)) if cn in self.pt else .05 + .4 * _lum(srgb(cn)) if cn in self.pt2 else .5
@@ -175,11 +175,11 @@ class Model:
         if bv > .0015: bmesh.ops.bevel(bm, geom=list(set(fa.edges[:] + fb.edges[:])), offset=bv, segments=2 if depth > .05 else 1, affect='EDGES', profile=.5, clamp_overlap=True)
         self._add(bm, Matrix.Translation(loc) @ rotm(rot), color, glow, vary, mat=mat); return self
 
-    def raw(self, verts, faces, cols, texs, uvs, weights=None, normals=None, glow=0):
+    def raw(self, verts, faces, cols, texs, uvs, weights=None, normals=None, glow=0, paint=None):
         """pre-built surface (sculpted bodies, foliage). cols/texs per face, weights {vert: {bone: w}}"""
         base = len(self.v); M = self.stack[-1]
         for v in verts: self.v.append(M @ Vector(v))
-        for f, c, t, u in zip(faces, cols, texs, uvs): self.f.append((tuple(base + i for i in f), c, glow, self.bone, t, u, True))
+        for k, (f, c, t, u) in enumerate(zip(faces, cols, texs, uvs)): self.f.append((tuple(base + i for i in f), c, glow, self.bone, t, u, True) + ((paint[k],) if paint else ()))
         if weights:
             for i, w in weights.items(): self.w[base + i] = w
         if normals is not None:
@@ -192,7 +192,11 @@ class Model:
         if not getattr(self, '_F', None): self._F = Model(self.name + '_f'); self._F.stack = self.stack
         return self._F
     def card(self, cell, base, d, L, up=(0, 0, 1), W=.62, droop=.12, fold=.12, shade=(.45, 1), rows=3, nrm=None, puff=.55, crop=.19):
-        """a drooping, folded sprig growing from base along d"""
+        """a drooping, folded sprig growing from base along d. The distant version keeps every other one, a little larger and flat"""
+        if self.lod:
+            self.nc += 1
+            if self.nc % 2: return self
+            L *= 1.34; W *= 1.1; rows = 1
         F = self.F; base, d, up = Vector(base), Vector(d).normalized(), Vector(up); s = d.cross(up).normalized(); u = s.cross(d).normalized(); V = []; UV = []; N = []; C_ = []; cx, cy = cell % 4, 1 - cell // 4; c0 = nrm if nrm is not None else Vector((0, 0, base.z - L * .4))
         for j in range(rows + 1):
             t = j / rows
@@ -289,11 +293,14 @@ def model(fn):
     REG[fn.__name__] = fn
     return fn
 
+LODS = False  # set while exporting: also make the light crowns used at a distance
 def make(name):
     m = Model(name); m.pt, m.pt2 = PAINT.get(name, ((), ())); kw = REG[name](m) or {}
     if not m.v: m.rod((0, 0, 0), (0, 0, .05), .004, 'leather2', seg=3)
     ob = m.build(**kw); F = getattr(m, '_F', None)
-    if F: f = F.build(ao=0, ground=False); f.parent = ob; ob['tris'] += f['tris']
+    if F:
+        f = F.build(ao=0, ground=False); f.parent = ob; ob['tris'] += f['tris']
+        if LODS and f['tris'] > 200: g = Model(name); g.lod = 1; REG[name](g); G = g._F; G.name = name + '_g'; h = G.build(ao=0, ground=False); h.parent = ob
     return ob
 def family(ob): return [ob] + list(ob.children)
 

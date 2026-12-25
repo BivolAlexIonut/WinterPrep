@@ -1,37 +1,39 @@
 /** Client-side mirror of the host: applies messages, interpolates others, predicts yourself. */
 import { World } from '../shared/world.ts';
 import { WorldState, isDoor, ups, type Slotted, type Struct } from '../shared/state.ts';
-import { BUILD, ITEMS, NODES, type Skill } from '../shared/data.ts';
+import { BUILD, ITEMS, NODES } from '../shared/data.ts';
 import { weatherAt, type Weather } from '../shared/calendar.ts';
 import { clamp, dist, lerp, wrapPi } from '../shared/util.ts';
 import { F, type Cmd, type Msg } from '../shared/sim.ts';
 /** positions of the numbers in a player's snapshot tail */
-export const V = { hp: 0, warm: 1, food: 2, water: 3, rest: 4, stam: 5, wet: 6, kos: 7, felt: 8, air: 9, shel: 10, down: 11, logs: 12, heat: 13, maxStam: 14, crack: 15, y: 16, scent: 17, balm: 18 } as const;
-export interface PView { id: string; name: string; color: number; hair: number; on: boolean; eq: string[]; buf: [number, number, number, number][]; x: number; z: number; r: number; a: string; held: string; f: number; v: number[]; down: number; logs: number }
+import { powers, type Dye, type Fx, type Perks, type Powers } from '../shared/heroes.ts';
+export const V = { hp: 0, warm: 1, food: 2, water: 3, rest: 4, stam: 5, wet: 6, kos: 7, felt: 8, air: 9, shel: 10, down: 11, logs: 12, heat: 13, maxStam: 14, crack: 15, y: 16, scent: 17, balm: 18, top: 19 } as const;
+export interface PView { id: string; name: string; color: number; hair: number; on: boolean; ch?: string; eq: string[]; /** dyes: hat, coat, mittens, boots, scarf, pack */ dy: (Dye | 0)[]; buf: [number, number, number, number][]; x: number; z: number; r: number; a: string; held: string; f: number; v: number[]; down: number; logs: number }
 export interface MView { id: number; k: string; buf: [number, number, number, number][]; x: number; z: number; r: number; a: string; hp: number; seen: number; alt: number; own: string }
 export interface Target { k: 'node' | 'struct' | 'item' | 'mob' | 'player' | 'ice'; id: any; x: number; z: number; y: number; text: string; alt?: string; name: string }
 export interface Link { send(c: Cmd): void; state(s: any): void; close(): void; kind: 'solo' | 'host' | 'join' }
 const sample = (b: [number, number, number, number][], t: number, o: { x: number; z: number; r: number }) => { while (b.length > 2 && b[1][0] <= t) b.shift(); if (!b.length) return; const a = b[0], c = b[1] || a, k = c === a ? 1 : clamp((t - a[0]) / (c[0] - a[0]), 0, 1.25); o.x = lerp(a[1], c[1], k); o.z = lerp(a[2], c[2], k); o.r = a[3] + wrapPi(c[3] - a[3]) * Math.min(1, k); };
 export class Game {
-  world!: World; st!: WorldState; me = ''; t = 0; speed = 1; force: any = null; w!: Weather; seed = 0; diff = 'normal'; players = new Map<string, PView>(); mobs = new Map<number, MView>(); inv: Slotted[] = []; eq: Record<string, Slotted> = {}; kg = 0; cap = 60; skills!: Record<Skill, number>;
+  world!: World; st!: WorldState; me = ''; t = 0; speed = 1; force: any = null; w!: Weather; seed = 0; diff = 'normal'; players = new Map<string, PView>(); mobs = new Map<number, MView>(); inv: Slotted[] = []; eq: Record<string, Slotted> = {}; kg = 0; cap = 60; skills: { xp: number; perks: Perks } = { xp: 0, perks: {} }; pw: Powers = { fx: {}, flags: new Set() }; /** counts changes to the pack, so drawing can tell without comparing it */ invN = 0;
   goals: string[] = []; lore: number[] = []; runes: string[] = []; won = false; link!: Link; ready = false;
   x = 0; z = 0; /** drawn height, and the height the feet are really at */ y = 0; fy = 0; bedY = 0; r = 0; vx = 0; vz = 0; a = 'idle'; h = 0; f = 0; ski = false; stam = 100; dodge = 0; sleeping = false; dead = false; sit = 0; job: { r: string; d: number; n: number; t: number } | null = null; fish: { st: string; t: number; x: number; z: number } | null = null; ice = false; moving = 0; slowT = 0; safe = 0;
   on: Record<string, ((m: any) => void)[]> = {}; onlyOf = ''; conts = new Map<string, Slotted[]>(); private lastSend = 0;
   listen(k: string, f: (m: any) => void) { (this.on[k] ||= []).push(f); } private fire(k: string, m: any) { for (const f of this.on[k] || []) f(m); }
   apply(m: Msg) {
-    if (!this.ready && m.m !== 'init') return;
+    if (!this.ready && m.m !== 'init') return; if (m.m === 'inv' || m.m === 'st' || m.m === 'cont' || m.m === 'sx') this.stockV = null;
     switch (m.m) {
-      case 'init': { if (!this.world || this.world.seed !== m.seed) this.world = new World(m.seed); this.st = new WorldState(this.world); this.seed = m.seed; this.diff = m.diff; this.me = m.you; this.t = m.t; this.force = m.force; this.st.nodes = new Map(m.nodes); for (const s of m.structs) this.st.add(s); for (const g of m.items) this.st.items.set(g.id, g); this.players.clear(); this.mobs.clear(); for (const p of m.players) this.player(p); this.goals = m.goals; this.lore = m.lore; this.runes = m.runes; this.skills = m.skills; this.won = m.won; [this.x, this.z] = m.at; this.y = this.fy = m.at[2] ?? this.st.ground(this.x, this.z); this.h = m.h; this.dead = m.dead; this.w = weatherAt(this.seed, this.t, this.force); this.ready = true; break; }
+      case 'init': { if (!this.world || this.world.seed !== m.seed || this.world.gen !== (m.gen || 1)) this.world = new World(m.seed, m.gen || 1); this.st = new WorldState(this.world); this.seed = m.seed; this.diff = m.diff; this.me = m.you; this.t = m.t; this.force = m.force; this.st.nodes = new Map(m.nodes); for (const s of m.structs) this.st.add(s); for (const g of m.items) this.st.items.set(g.id, g); this.players.clear(); this.mobs.clear(); for (const p of m.players) this.player(p); this.goals = m.goals; this.lore = m.lore; this.runes = m.runes; this.skills = m.skills; this.learn(); this.won = m.won; [this.x, this.z] = m.at; this.y = this.fy = m.at[2] ?? this.st.ground(this.x, this.z); this.h = m.h; this.dead = m.dead; this.w = weatherAt(this.seed, this.t, this.force); this.ready = true; break; }
       case 'pl': this.player(m.p); break; case 'node': { const o = this.st.nodes.get(m.id); if (m.d) this.st.nodes.set(m.id, m.d); else this.st.nodes.delete(m.id); m.was = o; break; }
       case 'st': { const o = this.st.structs.get(m.s.id); if (o) this.st.remove(o.id); m.old = o; this.st.add(m.s); if (m.s.s.inv) this.conts.set('s' + m.s.id, m.s.s.inv); break; }
       case 'sx': m.old = this.st.remove(m.id); break; case 'fuel': { const s = this.st.structs.get(m.id); if (s) s.s.fuel = m.f; break; } case 'it': m.old = this.st.items.get(m.g.id); this.st.items.set(m.g.id, m.g); break; case 'ix': m.old = this.st.items.get(m.id); this.st.items.delete(m.id); break;
-      case 'inv': this.inv = m.inv; this.eq = m.eq; this.kg = m.kg; this.cap = m.cap; break; case 'cont': this.conts.set(m.id, m.inv); break; case 'open': this.conts.set(m.id, m.inv); this.onlyOf = m.only || ''; break; case 'skills': this.skills = m.s; break;
+      case 'inv': this.inv = m.inv; this.invN++; this.eq = m.eq; this.kg = m.kg; this.cap = m.cap; break; case 'cont': this.conts.set(m.id, m.inv); break; case 'open': this.conts.set(m.id, m.inv); this.onlyOf = m.only || ''; break; case 'skills': this.skills = m.s; this.learn(); break;
       case 'job': this.job = m.j ? { ...m.j, t: 0 } : null; break; case 'warp': this.x = m.x; this.z = m.z; this.fy = m.y ?? this.st.stand(m.x, m.z, this.fy); if (m.alive) this.dead = false; if (!m.soft) { this.vx = this.vz = 0; } break; case 'sleep': this.sleeping = !!m.on; this.x = m.x; this.z = m.z; if (m.on) { this.r = m.r; this.bedY = m.y; } else this.fy = this.y = m.y; this.sit = 0; break;
       case 'dead': this.dead = true; this.sleeping = false; break; case 'goal': this.goals = m.done; break; case 'lore': if (!this.lore.includes(m.n)) this.lore.push(m.n); break; case 'rune': if (!this.runes.includes(m.id)) this.runes.push(m.id); break; case 'win': this.won = true; break;
       case 'fish': if (m.st === 'wait') this.fish = { st: 'wait', t: 0, x: m.x, z: m.z }; else if (m.st === 'bite' && this.fish) this.fish = { ...this.fish, st: 'bite', t: 0 }; else if (m.st === 'end') this.fish = null; break;
     } this.fire(m.m, m); this.fire('*', m);
   }
-  private player(p: any) { const o = this.players.get(p.id); if (o) Object.assign(o, p); else this.players.set(p.id, { ...p, buf: [], x: 0, z: 0, r: 0, a: 'idle', held: '', f: 0, v: [], down: 0, logs: 0 }); }
+  private learn() { this.pw = powers(this.my?.ch, this.skills.perks || {}); } fx(k: Fx) { return this.pw.fx[k] || 0; }
+  private player(p: any) { const o = this.players.get(p.id); if (o) Object.assign(o, p); else this.players.set(p.id, { dy: [], ...p, buf: [], x: 0, z: 0, r: 0, a: 'idle', held: '', f: 0, v: [], down: 0, logs: 0 }); }
   snap(s: any, now: number) {
     this.t = s.t; this.speed = s.v; this.force = s.k; for (const q of s.p) { const p = this.players.get(q[0]); if (!p) continue; p.buf.push([now, q[1], q[2], q[3]]); if (p.buf.length > 8) p.buf.shift(); p.a = q[4]; p.held = q[5]; p.f = q[6]; p.v = q.slice(7); p.down = p.v[V.down]; p.logs = p.v[V.logs]; if (p.id === this.me) { if (Math.abs(this.stam - p.v[V.stam]) > 14 || !this.moving) this.stam = lerp(this.stam, p.v[V.stam], .5); } }
     for (const e of s.e) { let m = this.mobs.get(e[0]); if (!m) this.mobs.set(e[0], m = { id: e[0], k: e[1], buf: [], x: e[2], z: e[3], r: e[4], a: e[5], hp: 1, seen: now, alt: 0, own: '' }); m.buf.push([now, e[2], e[3], e[4]]); if (m.buf.length > 8) m.buf.shift(); m.a = e[5]; m.hp = e[6]; m.seen = now; m.alt = e[7] || 0; m.own = e[8] || ''; } for (const [id, m] of this.mobs) if (now - m.seen > .7) this.mobs.delete(id);
@@ -39,8 +41,9 @@ export class Game {
   get my() { return this.players.get(this.me); } get vit() { return this.my?.v || []; } get down() { return (this.my?.down || 0) > 0; } get busy() { return this.dead || this.down || this.sleeping; }
   heldItem() { return this.inv[this.h]?.i || ''; } tool() { return ITEMS[this.heldItem()]?.tool; }
   count(i: string) { return this.inv.reduce((a, s) => a + (s?.i === i ? s.n : 0), 0); }
-  /** pack plus nearby storage, as the host counts it */
-  stock() { const c = new Map<string, number>(), add = (v?: Slotted[]) => { if (v) for (const s of v) if (s) c.set(s.i, (c.get(s.i) || 0) + s.n); }; add(this.inv); this.st.structsNear(this.x, this.z, 14, s => { if (s.s.inv && s.t !== 'crate' && s.t !== 'backpack') add(s.s.inv); }); for (const m of this.mobs.values()) if (m.k === 'sled' && dist(m.x, m.z, this.x, this.z) < 14) add(this.conts.get('e' + m.id)); return c; }
+  private stockV: Map<string, number> | null = null; private stockT = 0;
+  /** pack plus nearby storage, as the host counts it. Counted once and reused: menus ask hundreds of times */
+  stock(): Map<string, number> { const t = performance.now(); if (this.stockV && t - this.stockT < 220) return this.stockV; this.stockT = t; const c = this.stockV = new Map<string, number>(), add = (v?: Slotted[]) => { if (v) for (const s of v) if (s) c.set(s.i, (c.get(s.i) || 0) + s.n); }; add(this.inv); this.st.structsNear(this.x, this.z, 14, s => { if (s.s.inv && s.t !== 'crate' && s.t !== 'backpack') add(s.s.inv); }); for (const m of this.mobs.values()) if (m.k === 'sled' && dist(m.x, m.z, this.x, this.z) < 14) add(this.conts.get('e' + m.id)); return c; }
   station(at: string, up?: string) { if (!at) return true; let ok = false; this.st.structsNear(this.x, this.z, 4.8, s => { if (BUILD[s.t].station === at && Math.abs(s.y - this.fy) < 1.6 && (at !== 'fire' || s.s.lit) && (!up || ups(s).includes(up))) ok = true; }); if (up) return ok; if (at === 'fire') this.st.structsNear(this.x, this.z, 7, s => { if (s.t === 'varde' && s.s.lit) ok = true; }); return ok; }
   /** movement: mx,mz desired world direction, run flag */
   move(dt: number, mx: number, mz: number, run: boolean, trail: number, act: number) {
@@ -48,7 +51,7 @@ export class Game {
     const can = run && this.stam > 3 && !act; if (l > .01) {
       if (this.ski) { sp = can ? 8.4 : 5.8; const dir = [mx / l, mz / l], g = (st.ground(this.x - dir[0] * .8, this.z - dir[1] * .8) - st.ground(this.x + dir[0] * .8, this.z + dir[1] * .8)) / 1.6; sp *= clamp(1 + g * 1.3, .5, 1.75); }
       else { const deep = fl || this.ice ? 1.06 : lerp(.76, 1.06, clamp(trail * 1.5)); sp = (can ? 5.7 : 3.55) * deep * (step ? .68 : 1); const e = .5, g = (st.ground(this.x + mx / l * e, this.z + mz / l * e) - st.ground(this.x - mx / l * e, this.z - mz / l * e)); if (!fl) sp *= clamp(1 - g * .55, .5, 1.1); }
-      if (over) sp *= .62; if (warm < 25) sp *= .85; if (this.runes.includes('raidho')) sp *= 1.08; if (this.f & F.sneak) sp *= .5; if (act) sp *= .22;
+      if (over) sp *= .62; if (warm < 25) sp *= .85; if (this.runes.includes('raidho')) sp *= 1.08; if (this.f & F.sneak) sp *= .5; if (act) sp *= .22; sp *= 1 + this.fx('speed');
     }
     const tx = l > .01 ? mx / l * sp : 0, tz = l > .01 ? mz / l * sp : 0, k = 1 - Math.exp(-dt * (this.ski ? 2.4 : this.ice ? 4.5 : 13)); this.vx = lerp(this.vx, tx, k); this.vz = lerp(this.vz, tz, k); let vx = this.vx, vz = this.vz; if (this.dodge > 0) { const q = 9.5 * (this.dodge / .32); vx = Math.sin(this.dr) * q; vz = Math.cos(this.dr) * q; }
     const ox = this.x, oz = this.z;[this.x, this.z, this.fy] = st.move(this.x, this.z, vx * dt, vz * dt, .3, false, this.fy); this.moving = Math.hypot(this.x - ox, this.z - oz) / Math.max(dt, 1e-3); this.running = can && l > .01 && this.moving > 1.5; if (this.running) this.stam = Math.max(0, this.stam - dt * (this.ski ? 4.5 : 8.5)); const y = this.fy; this.y = lerp(this.y, y, 1 - Math.exp(-dt * 16)); if (Math.abs(this.y - y) > 2) this.y = y;

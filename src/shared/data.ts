@@ -195,16 +195,11 @@ for (const [k, n] of [['reindeer', 3], ['moose', 5], ['wolf', 2], ['bear', 5], [
 
 /** the troll gives up after this much destruction */
 export const TROLL = { rage: 9 };
+/** what a piece of the wild teaches when you take it */
 export type Skill = 'wood' | 'hunt' | 'fish' | 'build' | 'endure';
-export const SKILLS: Record<Skill, { name: string; per: string }> = {
-  wood: { name: 'Woodcraft', per: '+7% chopping power per level' }, hunt: { name: 'Hunting', per: '+6% damage per level' }, fish: { name: 'Foraging and food', per: '+6% chance of extra food per level' },
-  build: { name: 'Building', per: '+8% mining and sturdier structures per level' }, endure: { name: 'Endurance', per: '+4 stamina and +0.4\u00b0 cold resistance per level' },
-};
-export const skillLevel = (xp: number) => Math.min(12, Math.floor(Math.sqrt(xp / 14)));
-export const skillNext = (lvl: number) => 14 * (lvl + 1) ** 2;
 
 export const LOOT: Record<string, [string, number, number, number][]> = {
-  start: [['tin', 2, 2, 1], ['bark', 4, 4, 1], ['cloth', 1, 1, 1], ['stick', 3, 3, 1]],
+  start: [['compass', 1, 1, 1], ['tin', 2, 2, 1], ['bark', 4, 4, 1], ['cloth', 1, 1, 1], ['stick', 3, 3, 1]],
   hut: [['cloth', 2, 4, 1], ['beans', 1, 3, .8], ['rope', 1, 2, .8], ['tin', 1, 3, .8], ['flour', 1, 2, .6], ['bandage', 1, 2, .4], ['feather', 3, 6, .3], ['nails', 5, 10, .4], ['knife', 1, 1, .35]],
   farm: [['flour', 2, 4, 1], ['cloth', 2, 4, .8], ['brunost', 1, 3, .8], ['beans', 1, 3, .6], ['tallow', 2, 4, .7], ['rope', 1, 2, .5], ['woolhat', 1, 1, .25], ['mittens', 1, 1, .25]],
   church: [['tallow', 4, 7, 1], ['cloth', 3, 5, .9], ['iron', 1, 2, .7], ['brunost', 1, 2, .4], ['amber', 1, 1, .4], ['glass', 1, 3, .5]],

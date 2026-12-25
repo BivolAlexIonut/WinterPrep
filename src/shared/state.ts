@@ -5,9 +5,10 @@ import { clamp, dist } from './util.ts';
 import { HALF, World } from './world.ts';
 
 /** u: improvements fitted to this very item */
-export type Slotted = { i: string; n: number; d?: number; u?: string[] } | null;
+/** c: dyes on a garment, [main, trim, pattern] */
+export type Slotted = { i: string; n: number; d?: number; u?: string[]; c?: [number, number, number] } | null;
 export interface Struct { id: number; t: string; x: number; z: number; y: number; r: number; hp: number; /** storey, 0 when absent */ l?: number; /** s.up improvements, s.c paint, s.v who placed it well */ s: Record<string, any> }
-export interface Ground { id: number; i: string; n: number; d?: number; u?: string[]; /** height, when not on the ground */ y?: number; x: number; z: number; by?: string; at?: number }
+export interface Ground { id: number; i: string; n: number; d?: number; u?: string[]; c?: [number, number, number]; /** height, when not on the ground */ y?: number; x: number; z: number; by?: string; at?: number }
 export interface Room { id: number; cells: number[]; closed: boolean; kos: number; fires: Struct[]; doors: Struct[]; openDoor: boolean; x: number; z: number; /** 0 bare logs .. about .6 lined, boarded and turfed */ ins: number }
 export const CELL = 2, FLOOR_TOP = .15, STOREY = 2.45, STOREYS = 3, STEP = .65;
 const LV = 1 << 20;
@@ -26,7 +27,7 @@ export const isDoor = (t: string) => t === 'wall_door' || t === 'gate';
 export const ups = (s: Struct) => (s.s.up || []) as string[];
 export const upSum = (s: Struct, k: 'ins' | 'kos' | 'inv') => ups(s).reduce((a, u) => a + (UPG[u]?.[k] || 0), 0);
 export const upMul = (s: Struct, k: 'hp' | 'burn' | 'heat' | 'r' | 'max' | 'speed' | 'calm') => ups(s).reduce((a, u) => a * (UPG[u]?.[k] ?? 1), 1);
-export const maxHp = (s: Struct, skill = 0) => BUILD[s.t].hp * upMul(s, 'hp') * (1 + skill * .05);
+export const maxHp = (s: Struct) => BUILD[s.t].hp * upMul(s, 'hp');
 /** may this item go into that container? */
 export function fits(t: string, i: string) { const a = BUILD[t]?.accept, d = ITEMS[i]; if (!a || !d) return true; if (Array.isArray(a)) return a.includes(i); return a === 'food' ? !!(d.food || d.water || ['flour', 'beans', 'chaga'].includes(i)) : a === 'wear' ? !!d.wear : !!(d.tool || d.mul || d.wear === 'off'); }
 /** model yaw for a stored rotation */
@@ -165,7 +166,7 @@ export class WorldState {
   roomAt(x: number, z: number, y?: number) { if (this.roomV !== this.version) this.buildRooms(); return this.rooms.get(ck(cellOf(x), cellOf(z), y === undefined ? 0 : this.level(x, z, y))); }
   allRooms() { if (this.roomV !== this.version) this.buildRooms(); return this.roomList; }
   /** 0 open air .. 1 closed room */
-  shelter(x: number, z: number, y?: number) { const r = this.roomAt(x, z, y); if (r?.closed) return r.openDoor ? .8 : 1; const l = y === undefined ? 0 : this.level(x, z, y); let v = this.roofAt(x, z, y) ? .45 : 0; let walls = 0; this.structsNear(x, z, 2.6, s => { if (lvl(s) === l && (isWall(s.t) || s.t === 'palisade' || s.t === 'gate')) walls++; }); v += Math.min(.3, walls * .1); return Math.min(.75, v); }
+  shelter(x: number, z: number, y?: number) { for (const p of this.world.pois) if (p.shelter && dist(p.x, p.z, x, z) < p.shelter) return .92; const r = this.roomAt(x, z, y); if (r?.closed) return r.openDoor ? .8 : 1; const l = y === undefined ? 0 : this.level(x, z, y); let v = this.roofAt(x, z, y) ? .45 : 0; let walls = 0; this.structsNear(x, z, 2.6, s => { if (lvl(s) === l && (isWall(s.t) || s.t === 'palisade' || s.t === 'gate')) walls++; }); v += Math.min(.3, walls * .1); return Math.min(.75, v); }
   /** can an upper floor rest here? walls or posts of the storey below, at most two tiles away through finished floor */
   supported(cx: number, cz: number, l: number) {
     const bears = (x: number, z: number) => { for (let e = 0; e < 4; e++) { const w = this.side(x, z, e, l - 1); if (w && holds(w.t)) return true; } let p = false; this.structsNear(x * 2 + 1, z * 2 + 1, 1.5, s => { if (s.t === 'post' && lvl(s) === l - 1 && Math.abs(s.x - x * 2 - 1) <= 1.05 && Math.abs(s.z - z * 2 - 1) <= 1.05) p = true; }); return p; };

@@ -28,22 +28,22 @@ export class Wild {
   /** lay out the home ranges for a new world, or for a save from before they existed */
   settle() {
     const w = this.s.world, R = rng(w.seed ^ 0x3a7f), S = w.start; let id = 1; this.ranges = [];
-    const good = (h: string, x: number, z: number) => { const y = w.height(x, z), f = w.forest(x, z), cd = x - w.coast(z); if (Math.abs(x) > 345 || Math.abs(z) > 345) return false; if (h === 'ice') return cd < -14 && cd > -40 && Math.abs(z) < 300 && w.ice(x, z, 6) > .75; if (y < .8 || w.slope(x, z) > .7) return false; for (const p of w.pois) if (p.flat && dist(p.x, p.z, x, z) < p.flat + 12) return false; return h === 'forest' ? f > .45 && y < 16 : h === 'deep' ? x > 110 && f > .4 : h === 'open' ? f < .3 && cd > 26 : h === 'fell' ? y > 12.5 : h === 'plain' ? z > 236 : h === 'shore' ? cd > 3 && cd < 16 : y < 18 && cd > 18; };
-    for (const [k, count, n, r, h, from, hours] of HABITATS) for (let i = 0; i < count; i++) for (let q = 0; q < 220; q++) {
-      const x = h === 'ice' || h === 'shore' ? -260 + R() * 90 : -330 + R() * 660, z = -330 + R() * 660, wild = MOBS[k].dmg > 0; if (!good(h, x, z) || dist(x, z, S.x, S.z) < (wild ? 85 : 34)) continue; if (this.ranges.some(o => dist(o.x, o.z, x, z) < (o.k === k ? 70 : 20)) && q < 160) continue;
+    const good = (h: string, x: number, z: number) => { const y = w.height(x, z), f = w.forest(x, z), cd = w.sea(x, z), P = w.plain; if (Math.abs(x) > 345 || Math.abs(z) > 345) return false; if (h === 'ice') return cd < -14 && cd > -40 && Math.abs(z) < 300 && w.ice(x, z, 6) > .75; if (y < .8 || w.slope(x, z) > .7) return false; for (const p of w.pois) if (p.flat && dist(p.x, p.z, x, z) < p.flat + 12) return false; return h === 'forest' ? f > .45 && y < 16 : h === 'deep' ? (w.gen === 1 ? x > 110 && f > .4 : f > .62) : h === 'open' ? f < .3 && cd > 26 : h === 'fell' ? y > (w.gen === 1 ? 12.5 : 16) : h === 'plain' ? dist(x, z, P.x, P.z) < P.r : h === 'shore' ? cd > 3 && cd < 16 : y < 20 && cd > 18; };
+    for (const [k, count, n, r, h, from, hours] of HABITATS) for (let i = 0; i < count; i++) for (let q = 0; q < (h === 'ice' || h === 'shore' || h === 'fell' ? 900 : 260); q++) {
+      const x = w.gen === 1 && (h === 'ice' || h === 'shore') ? -260 + R() * 90 : -330 + R() * 660, z = -330 + R() * 660, wild = MOBS[k].dmg > 0; if (!good(h, x, z) || dist(x, z, S.x, S.z) < (wild ? 85 : 34)) continue; if (this.ranges.some(o => dist(o.x, o.z, x, z) < (o.k === k ? 70 : 20)) && q < 160) continue;
       this.ranges.push({ id: id++, k, x, z, r, n, max: n, from, hours, live: [], wait: 0 }); break;
     }
-    for (const [x, z] of [[90, 280], [-60, 290], [200, 250]]) this.ranges.push({ id: id++, k: 'reindeer', x, z, r: 16, n: 5, max: 5, from: 0, hours: 'any', live: [], wait: 0 });
+    for (const [x, z] of w.gen === 1 ? [[90, 280], [-60, 290], [200, 250]] : [[w.plain.x + 45, w.plain.z + 10], [w.plain.x - 40, w.plain.z + 30], [w.plain.x + 5, w.plain.z - 48]]) this.ranges.push({ id: id++, k: 'reindeer', x, z, r: 16, n: 5, max: 5, from: 0, hours: 'any', live: [], wait: 0 });
   }
   /** bring one nearby range to life, or let a pack come looking */
   second(on: Player[]) {
     const s = this.s, c = s.clock, R = s.R; for (const r of this.ranges) if (r.live.length) { r.live = r.live.filter(id => s.mobs.has(id)); if (!r.live.length) r.wait = c + 80 + R() * 120; }
     let about = 0; for (const m of s.mobs.values()) if (!m.keep && MOBS[m.k].brain && m.k !== 'dog' && on.some(p => dist(p.x, p.z, m.x, m.z) < 95)) about++;
     if (c > this.quiet && about < 7 && s.speed === 1) {
-      const near = this.ranges.filter(r => r.n > 0 && !r.live.length && c > r.wait && s.t >= r.from && r.k !== 'wolf' && this.about(r) && on.some(p => dist(p.x, p.z, r.x, r.z) < 92) && !on.some(p => dist(p.x, p.z, r.x, r.z) < 30)); if (near.length && this.wake(near[Math.floor(R() * near.length)], on)) this.quiet = c + 28 + R() * 60;
+      const near = this.ranges.filter(r => r.n > 0 && !r.live.length && c > r.wait && s.t >= r.from && r.k !== 'wolf' && this.about(r) && on.some(p => dist(p.x, p.z, r.x, r.z) < 92) && !on.some(p => dist(p.x, p.z, r.x, r.z) < 30)); if (near.length && this.wake(near[Math.floor(R() * near.length)], on)) this.quiet = c + (24 + R() * 52) / s.D.wild;
     }
     const day = s.t, wolves = [...s.mobs.values()].some(m => m.k === 'wolf'), troll = [...s.mobs.values()].some(m => m.k === 'troll');
-    if (isNight(day) && day > 1.5 && Math.floor(day) !== JUL && s.speed === 1 && !wolves && !troll && day > (s.flags.wolf || 0) && R() < .012 + Math.min(.02, day * .0016)) this.hunt(on[Math.floor(R() * on.length)], on);
+    if (isNight(day) && day > s.D.wolves[0] && Math.floor(day) !== JUL && s.speed === 1 && !wolves && !troll && day > (s.flags.wolf || 0) && R() < (.014 + Math.min(.022, day * .0018)) * s.D.wolves[1]) { const prey = on.filter(p => !s.kin(p)); if (prey.length) this.hunt(prey[Math.floor(R() * prey.length)], on); }
     for (const [id, p] of this.packs) if (![...s.mobs.values()].some(m => m.pack === id && m.st !== 'dead')) { void p; this.packs.delete(id); }
   }
   private about(r: Range) { const s = this.s, l = daylight(s.t); if (MOBS[r.k].sea && s.world.ice(r.x, r.z, s.t) < .55) return false; if (s.w.kind === 'blizzard' && s.w.wind > .7) return false; return r.hours === 'any' || (r.hours === 'day' ? l > .25 : r.hours === 'dusk' ? l < .75 : l < .3); }
@@ -64,7 +64,7 @@ export class Wild {
   died(m: Mob) { const r = this.ranges.find(q => q.id === m.range); if (r) r.n = Math.max(0, r.n - 1); }
 
   // ---------------------------------------------------------------- senses
-  scent(p: Player) { let k = 1; if (p.inv.some(q => q && RAW.has(q.i))) k += .4; if (p.hp < 55) k += .35; if (p.balm > this.s.clock) k *= .35; if (this.s.st.roomAt(p.x, p.z, p.y)?.closed) k *= .35; return k; }
+  scent(p: Player) { let k = 1; if (p.inv.some(q => q && RAW.has(q.i))) k += .4; if (p.hp < 55) k += .35; if (p.balm > this.s.clock) k *= .35; if (this.s.st.roomAt(p.x, p.z, p.y)?.closed) k *= .35; return k * Math.max(.25, 1 + s_(this.s, p)); }
   /** 0 nothing .. 1 right here; wind decides most of it */
   smells(m: Mob, x: number, z: number, k: number) { const w = this.s.w, vx = m.x - x, vz = m.z - z, d = Math.hypot(vx, vz) || 1e-3, c = (vx * Math.sin(w.windDir) + vz * Math.cos(w.windDir)) / d, R = (MOBS[m.k].nose || 0) * k * (.2 + .8 * Math.max(0, c)) * (.6 + .8 * w.wind) * (1 - w.snow * .45); return d < R ? 1 - d / R : 0; }
   private trail(dt: number) { void dt; const s = this.s, c = s.clock; for (const p of s.players.values()) { if (!p.on || p.dead) continue; const l = this.trails.get(p.id) || this.trails.set(p.id, []).get(p.id)!, e = l[l.length - 1]; if (!e || dist(e.x, e.z, p.x, p.z) > 3.2) l.push({ x: p.x, z: p.z, t: c }); const age = 210 * (1 - s.w.snow * .75) * (p.balm > c ? .3 : 1); while (l.length && (c - l[0].t > age || l.length > 160)) l.shift(); } }
@@ -154,7 +154,7 @@ export class Wild {
     if (P.st === 'leave') return; if (!solo && (yule || (day && P.t > 6))) return this.quit(P);
     if (P.st !== 'harass' || !p) { const f = P.ate < (solo ? 4 : 3) ? this.sniffFood(lead) : null; if (f && (P.st !== 'stalk')) { if (P.food !== f.id) P.food = f.id; P.tx = f.x; P.tz = f.z; P.st = 'feed'; } else if (P.st === 'feed') { P.st = P.ate ? 'leave' : 'roam'; P.t = 0; } }
     if (P.st === 'feed') return;
-    if (P.st === 'roam') { let b = 0; for (const q of s.online()) if (!q.dead && !q.down) { const k = Math.max(this.smells(lead, q.x, q.z, this.scent(q)), dist(q.x, q.z, lead.x, lead.z) < MOBS[P.k].sight * s.noise(q) ? .5 : 0); if (k > b) { b = k; P.tgt = q.id; } } if (b > .06) { P.st = 'track'; P.t = 0; P.lost = 0; } else if (dist(lead.x, lead.z, P.tx, P.tz) < 3 || !P.tx || P.t > 25) { P.t = 0; for (let i = 0; i < 8; i++) { const a = s.R() * 6.3, q = 12 + s.R() * 34; P.tx = P.hx + Math.sin(a) * q; P.tz = P.hz + Math.cos(a) * q; if (this.free(P.tx, P.tz, .6)) break; } } return; }
+    if (P.st === 'roam') { let b = 0; for (const q of s.online()) if (!q.dead && !q.down && !(P.k === 'wolf' && s.kin(q))) { const k = Math.max(this.smells(lead, q.x, q.z, this.scent(q)), dist(q.x, q.z, lead.x, lead.z) < MOBS[P.k].sight * s.noise(q) ? .5 : 0); if (k > b) { b = k; P.tgt = q.id; } } if (b > .06) { P.st = 'track'; P.t = 0; P.lost = 0; } else if (dist(lead.x, lead.z, P.tx, P.tz) < 3 || !P.tx || P.t > 25) { P.t = 0; for (let i = 0; i < 8; i++) { const a = s.R() * 6.3, q = 12 + s.R() * 34; P.tx = P.hx + Math.sin(a) * q; P.tz = P.hz + Math.cos(a) * q; if (this.free(P.tx, P.tz, .6)) break; } } return; }
     if (!p) { const q = s.target(lead, 50); if (q) P.tgt = q.id; else this.quit(P); return; } const l = dist(p.x, p.z, lead.x, lead.z), air = this.smells(lead, p.x, p.z, this.scent(p));
     if (P.st === 'track') {
       if (l < 25 && (l < 13 || air > 0 || s.st.sight(lead.x, lead.z, p.x, p.z))) { P.st = 'stalk'; P.t = 0; return; } let c: Crumb | null = null; for (const q of this.trails.get(P.tgt) || []) if (q.t > P.crumb && dist(q.x, q.z, lead.x, lead.z) < 11 && (!c || q.t < c.t)) c = q; if (c && dist(c.x, c.z, lead.x, lead.z) < 2.4) P.crumb = c.t;
@@ -208,3 +208,4 @@ export class Wild {
   }
 }
 void ITEMS; void NODES;
+const s_ = (s: any, p: Player) => s.fxOf(p, 'scent') as number;

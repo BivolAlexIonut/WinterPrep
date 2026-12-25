@@ -164,3 +164,36 @@ def trollstone(m):
 def footbridge(m):
     for s in (-1, 1): m.log((s * .8, -4, .1), (s * .8, 4, .1), .18, 'bark'); m.rod((s * .95, -4, 1.0), (s * .95, 4, 1.0), .05, 'dead'); [m.rod((s * .95, y, 0), (s * .95, y, 1.05), .05, 'dead') for y in (-3.8, -1.3, 1.3, 3.8)]
     for i in range(27): m.box((1.9, .27, .07), (0, -3.9 + .3 * i, .31), ['dead', 'wood2', 'wooddark'][i % 3], (0, 0, m.rng.uniform(-2, 2)))
+
+# ---------- places of the mountain valleys
+@model
+def cave(m):
+    """an overhang to wait out weather under: walls of rock on three sides, a slab across"""
+    R = m.rng; m.hard = 30
+    def rock(x, y, z, r, sc, c='stonedk'): m.ico(r, (x, y, z), c, sc, sub=3, jitter=.15, vary=.08, mat='cliff')
+    for i, (x, y, z, r, sc) in enumerate([(-2.0, 2.5, 1.0, 1.5, (1.1, .75, 1.3)), (0, 2.8, 1.2, 1.7, (1.2, .7, 1.35)), (2.0, 2.4, 1.0, 1.5, (1.1, .75, 1.25)), (-2.9, .6, .8, 1.15, (.75, 1.5, 1.5)), (2.9, .5, .8, 1.15, (.75, 1.5, 1.45)), (-3.1, -.9, .3, .8, (.9, 1, 1)), (3.1, -1.0, .3, .75, (.9, 1, 1))]): rock(x, y, z, r, sc, ['stonedk', 'stone2'][i % 2])
+    rock(0, 1.5, 2.95, 2.5, (1.35, .95, .30)); rock(-1.3, .5, 2.95, 1.5, (1.3, .95, .26), 'stone2'); rock(1.5, .6, 3.05, 1.4, (1.3, .95, .28), 'stonedk')
+    for i in range(6): m.rod((-1.9 + i * .75, -.62 + R.uniform(-.1, .2), 2.72), (-1.9 + i * .75, -.62, 2.72 - R.uniform(.3, .75)), .05, 'ice', r2=.006, seg=5)
+    for i in range(7): a = i * .9; m.ico(.11, (math.cos(a) * .42, .5 + math.sin(a) * .42, .04), 'stone2', (1, 1, .8), jitter=.14)
+    m.box((1.5, .8, .1), (-1.2, 1.5, .05), 'straw', (0, 0, 12), bevel=.03)
+@model
+def seter(m):
+    """a mountain dairy: low log house, turf roof, milk churns"""
+    for i in range(7): z = .15 + i * .27; m.log((-2.4, -1.75, z), (2.4, -1.75, z), .15, 'wood2'); m.log((-2.4, 1.75, z), (2.4, 1.75, z), .15, 'wood2'); m.log((-2.2, -2.0, z + .13), (-2.2, 2.0, z + .13), .15, 'wood2'); m.log((2.2, -2.0, z + .13), (2.2, 2.0, z + .13), .15, 'wood2')
+    _gab(m, 4.4, 3.5, 1.15, 1.95, 'wood2'); _roof(m, 4.4, 3.5, 1.15, 1.95, 'turf', .5, trim='wooddark'); m.box((.95, .12, 1.45), (-.7, -1.93, .78), 'wooddark'); m.box((.8, .1, 1.3), (-.7, -1.98, .74), 'blue'); _win(m, 1.05, -1.9, 1.15, s=.42); m.box((.5, .5, .9), (1.1, .2, 3.1), 'stone')
+    for i, x in enumerate((1.9, 2.3)): m.cyl(.15, .12, .5, (x, -2.35 + .2 * i, .25), 'steel', seg=12); m.cyl(.09, .09, .1, (x, -2.35 + .2 * i, .55), 'iron', seg=10)
+    m.box((1.5, .35, .07), (.5, -2.3, .42), 'wood'); m.rod((0, -2.3, 0), (0, -2.3, .4), .05, 'wood2'); m.rod((1, -2.3, 0), (1, -2.3, .4), .05, 'wood2')
+@model
+def stonering(m):
+    R = m.rng; m.hard = 32
+    for i in range(9):
+        a = i * 2 * math.pi / 9; h = R.uniform(1.3, 2.3); m.push((math.cos(a) * 5.2, math.sin(a) * 5.2, 0), (R.uniform(-7, 7), R.uniform(-7, 7), math.degrees(a) + 90)); m.ico(.5, (0, 0, h * .42), ['stone', 'stone2', 'stonedk'][i % 3], (.95, .5, h * 1.15), sub=3, jitter=.13); m.pop()
+    m.ico(.9, (0, 0, .12), 'stone2', (1.3, 1, .4), sub=3, jitter=.1)
+@model
+def lighthouse(m):
+    m.cyl(2.0, 1.75, .7, (0, 0, .3), 'stone2', seg=16, jitter=.04); m.cyl(1.35, .92, 5.6, (0, 0, 3.4), 'white', seg=16); m.cyl(1.17, 1.05, 1.5, (0, 0, 3.6), 'red', seg=16); m.cyl(1.35, 1.35, .14, (0, 0, 6.25), 'irondk', seg=16)
+    for i in range(12): a = i * math.pi / 6; m.rod((math.cos(a) * 1.28, math.sin(a) * 1.28, 6.3), (math.cos(a) * 1.28, math.sin(a) * 1.28, 6.85), .02, 'irondk', seg=4); b = a + math.pi / 6; m.rod((math.cos(a) * 1.28, math.sin(a) * 1.28, 6.85), (math.cos(b) * 1.28, math.sin(b) * 1.28, 6.85), .025, 'irondk', seg=4)
+    m.cyl(.62, .62, 1.1, (0, 0, 6.9), 'glow', seg=10, glow=.35); 
+    for i in range(6): a = i * math.pi / 3; m.rod((math.cos(a) * .68, math.sin(a) * .68, 6.3), (math.cos(a) * .68, math.sin(a) * .68, 7.5), .035, 'red2', seg=4)
+    m.cyl(.9, .08, .7, (0, 0, 7.8), 'red2', seg=12); m.ico(.12, (0, 0, 8.2), 'gold'); m.box((.85, .2, 1.6), (0, -1.42, 1.35), 'wooddark'); m.box((.7, .22, 1.45), (0, -1.45, 1.3), 'red2'); m.box((1.4, 1.0, .35), (0, -2.0, .17), 'stone')
+    m.box((.35, .1, .5), (0, -1.05, 4.7), 'glow', (4, 0, 0), glow=.2)

@@ -148,3 +148,36 @@ def mushroom_chaga(m):
 @model
 def snowdrift(m):
     m.ico(1, (0, 0, -.1), 'snow', (1.5, .8, .42), sub=2, jitter=.04, flat=-.05)
+
+# ---------- mountain country
+@model
+def windfall(m):
+    """an old trunk brought down by the wind, root plate still attached"""
+    R = m.rng; m.rod((-1.5, 0, .34), (.3, .04, .27), .24, 'bark', r2=.19, seg=9, rough=.12); m.rod((.3, .04, .27), (2.2, -.1, .2), .19, 'bark', r2=.11, seg=9, rough=.12, cap='woodend')
+    for i in range(9): a = i * .7; m.rod((-1.5, 0, .36), (-1.72 + R.uniform(-.12, .1), math.cos(a) * R.uniform(.5, .85), .36 + math.sin(a) * R.uniform(.45, .8)), .09, 'bark2', r2=.02, seg=5)
+    m.ico(.42, (-1.62, 0, .32), 'leather2', (.35, 1.15, 1.0), sub=2, jitter=.16)
+    for i in range(6): x = -.4 + i * .42; a = R.uniform(-.9, .9); m.rod((x, 0, .4), (x + .1, math.sin(a) * .55, .42 + math.cos(a) * .4), .028, 'dead', r2=.008, seg=4)
+    for i in range(7): m.ico(.12, (-1.1 + i * .42, R.uniform(-.06, .1), .46 - i * .028), 'turf', (1.5, .8, .3), sub=1, jitter=.2)
+@model
+def scrub(m):
+    """dwarf birch and willow, bare twigs with a few russet leaves"""
+    m.caps = False; R = m.rng
+    for i in range(7): a = i * .9; m.rod((0, 0, -.03), (math.cos(a) * .24, math.sin(a) * .24, .42), .016, 'birchmark', r2=.006, seg=4)
+    for i in range(15): a = i * 2.4; q = math.sqrt(i / 15); m.card(7, (math.cos(a) * .08 * q, math.sin(a) * .08 * q, 0), (math.cos(a) * (.2 + q), math.sin(a) * (.2 + q), 1.05 - q * .3), R.uniform(.55, .85), W=.8, droop=.05, fold=.05, shade=(.75, 1.05), rows=2, crop=.1)
+    for i in range(6): a = i * 2.4 + 1; m.card(5, (math.cos(a) * .12, math.sin(a) * .12, .1), (math.cos(a) * .7, math.sin(a) * .7, .9), .3, W=.6, droop=.1, fold=.1, shade=(.6, 1.0), rows=1, crop=.12)
+def _slab(m, x, y, h, r, a, c='stonedk'):
+    m.hard = 26; R = m.rng; n = 7; lv = 5; V = []; F = []; lean = R.uniform(-.16, .16)
+    for k in range(lv):
+        t = k / (lv - 1); rr = r * (1 - .52 * t ** 1.6)
+        for i in range(n): q = i * 2 * math.pi / n; w = 1 + R.uniform(-.17, .17); V.append((x + math.cos(q + a) * rr * w * 1.15 + lean * t * h, y + math.sin(q + a) * rr * w * .8, -.35 + t * (h + .35) + (R.uniform(-.16, .16) * h * .3 if k else 0)))
+    for k in range(lv - 1):
+        for i in range(n): j = (i + 1) % n; F += [(k * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i)]
+    F.append(tuple((lv - 1) * n + i for i in range(n))); m.poly(V, F, c, vary=.08, mat='cliff')
+@model
+def crag(m):
+    """a tooth of bedrock as tall as a house"""
+    _slab(m, 0, 0, 3.4, 1.25, .3); _slab(m, 1.0, .5, 2.1, .85, 1.1, 'stone2'); _slab(m, -.95, -.35, 1.5, .8, 2.2, 'stonedk'); m.ico(.42, (.5, -1.15, .12), 'stone2', (1.2, 1, .8), sub=2, jitter=.16); m.ico(.3, (-1.4, .6, .08), 'stone', sub=2, jitter=.16)
+@model
+def iceblock(m):
+    m.hard = 25; R = m.rng
+    for i in range(7): a = i * 2.4; r = .5 * math.sqrt(i / 7); h = 1.7 - r * 1.5 + R.uniform(-.2, .3); m.rod((math.cos(a) * r, math.sin(a) * r, -.1), (math.cos(a) * r * 1.7, math.sin(a) * r * 1.7, h), .3 - r * .2, 'ice', r2=.05, seg=6, rough=.18, mat='plain')

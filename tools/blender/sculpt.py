@@ -9,7 +9,7 @@ def _noise3(p, f, seed=0):
     return (s(q[:, 0] * 2.1 + s(q[:, 1] * 1.7 + 1.3) * 1.4) + s(q[:, 1] * 2.3 + s(q[:, 2] * 1.9 + .7) * 1.4) + s(q[:, 2] * 2.0 + s(q[:, 0] * 2.2 + 2.1) * 1.4)) / 3
 class Sculpt:
     def __init__(self, k=.04): self.P = []; self.k = k; self.bone = 'root'; self.mat = None
-    def _add(self, kind, prm, r, color, bone, k, mat, rough, sub, ts, freq): self.P.append(dict(kind=kind, prm=prm, r=r, c=srgb(color), b=bone or self.bone, k=self.k if k is None else k, t=TEX[mat or self.mat or _MAT.get(color, 'plain')], rough=rough, sub=sub, ts=ts, fr=freq)); return self
+    def _add(self, kind, prm, r, color, bone, k, mat, rough, sub, ts, freq): self.P.append(dict(kind=kind, prm=prm, r=r, c=srgb(color), cn=color, b=bone or self.bone, k=self.k if k is None else k, t=TEX[mat or self.mat or _MAT.get(color, 'plain')], rough=rough, sub=sub, ts=ts, fr=freq)); return self
     def cap(self, a, b, ra, rb=None, color='skin', bone=None, k=None, mat=None, rough=0, sub=False, ts=1.5, freq=9): return self._add('cap', (np.array(a, float), np.array(b, float)), (ra, ra if rb is None else rb), color, bone, k, mat, rough, sub, ts, freq)
     def ell(self, c, r, color='skin', bone=None, rot=(0, 0, 0), k=None, mat=None, rough=0, sub=False, ts=1.5, freq=9): return self._add('ell', (np.array(c, float), np.array(rotm(rot).to_3x3())), np.array(r if hasattr(r, '__len__') else (r,) * 3, float), color, bone, k, mat, rough, sub, ts, freq)
     def box(self, c, s, color='wood', bone=None, rot=(0, 0, 0), e=.03, k=None, mat=None, rough=0, sub=False, ts=1.5, freq=9): return self._add('box', (np.array(c, float), np.array(rotm(rot).to_3x3()), e), np.array(s, float) / 2, color, bone, k, mat, rough, sub, ts, freq)
@@ -48,8 +48,8 @@ class Sculpt:
         if sum(out(f) for f in F[:400]) < min(400, len(F)) / 2: F = [f[::-1] for f in F]
         Q = [q for q in self.P if not q['sub']]; D = np.stack([self.d1(q, V) for q in Q], 1); dm = D.min(1, keepdims=True); W = np.exp(-(D - dm) / soft); bones = sorted({q['b'] for q in Q}); BW = np.stack([W[:, [i for i, q in enumerate(Q) if q['b'] == b]].sum(1) for b in bones], 1); BW /= BW.sum(1, keepdims=True); weights = {}
         for i, w in enumerate(BW): o = np.argsort(-w)[:3]; s = sum(w[j] for j in o if w[j] > .04); weights[i] = {bones[j]: float(w[j] / s) for j in o if w[j] > .04}
-        near = D.argmin(1); cols, texs, uvs = [], [], []
+        near = D.argmin(1); cols, texs, uvs, pts = [], [], [], []
         for f in F:
-            o = [near[i] for i in f]; best = max(set(o), key=o.count); q = Q[best]; cols.append(q['c']); texs.append(q['t']); n = N[list(f)].sum(0); a = int(np.argmax(np.abs(n))); s = q['ts']; uvs.append([((V[i][1], V[i][2]) if a == 0 else (V[i][0], V[i][2]) if a == 1 else (V[i][0], V[i][1])) for i in f]); uvs[-1] = [(x * s, y * s) for x, y in uvs[-1]]
-        m.raw(V.tolist(), F, cols, texs, uvs, weights, N.tolist()); return m
+            o = [near[i] for i in f]; best = max(set(o), key=o.count); q = Q[best]; cols.append(q['c']); pts.append(m.coat(q['cn'])); texs.append(q['t']); n = N[list(f)].sum(0); a = int(np.argmax(np.abs(n))); s = q['ts']; uvs.append([((V[i][1], V[i][2]) if a == 0 else (V[i][0], V[i][2]) if a == 1 else (V[i][0], V[i][1])) for i in f]); uvs[-1] = [(x * s, y * s) for x, y in uvs[-1]]
+        m.raw(V.tolist(), F, cols, texs, uvs, weights, N.tolist(), paint=pts); return m
 from lib import _MAT

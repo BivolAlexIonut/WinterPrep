@@ -62,11 +62,12 @@ SIDES = (('L', 1), ('R', -1))
 def eyes_(m, y=-.166, z=1.53, x=.066, r=.0235, bone='head', iris='3b5f78', white='f3efe8'):
     m.bone = bone
     for _, s in SIDES: m.ico(r, (s * x, y + .012, z), white, (1, .8, 1.05), mat='skin', vary=0); m.ico(r * .78, (s * x * .97, y - r * .2, z), iris, (1, .55, 1), mat='skin', vary=0); m.ico(r * .5, (s * x * .97, y - r * .52, z), 'black', (1, .4, 1), mat='skin', vary=0); m.ico(r * .16, (s * x * .97 + r * .22, y - r * .78, z + r * .26), 'white', glow=.9, vary=0)
-def head_(m, skin='skin', brow='leather2', nose=1.0, tris=1500, lip='b5685a'):
-    s = Sculpt(.045); s.bone = 'head'; s.ell((0, .005, 1.545), (.152, .165, .165), skin); s.ell((0, -.03, 1.45), (.118, .122, .1), skin); s.ell((0, -.085, 1.405), (.062, .055, .045), skin, k=.05); s.cap((0, .02, 1.42), (0, .02, 1.24), .072, .085, skin, 'spine')
-    for _, q in SIDES: s.ell((q * .088, -.1, 1.478), (.045, .04, .038), 'meat2' if skin == 'skin' else skin, k=.05, mat='skin'); s.ell((q * .155, .02, 1.515), (.022, .04, .052), skin, k=.02); s.ell((q * .068, -.172, 1.535), (.036, .03, .03), skin, k=.022, sub=True); s.cap((q * .035, -.158, 1.578), (q * .108, -.135, 1.58), .016, .012, skin, k=.03)
-    s.cap((0, -.155, 1.55), (0, -.19 - .012 * nose, 1.49), .015, .024 * nose, skin, k=.028); s.cap((-.034, -.155, 1.432), (.034, -.155, 1.432), .008, .008, skin, k=.01, sub=True); s.into(m, tris, .0125, .012); eyes_(m)
-    for _, q in SIDES: m.rod((q * .036, -.169, 1.588), (q * .112, -.138, 1.592), .013, brow, r2=.007, seg=6, mat='fur')
+def head_(m, skin='skin', brow='leather2', nose=1.0, tris=1500, lip='b5685a', jw=1.0, chin=1.0, neck=1.0, cheek=1.0, blush='meat2', iris='3b5f78', bt=1.0, fw=1.0):
+    """jw jaw width, chin length, neck thickness, cheek fullness, bt brow thickness, fw skull width"""
+    s = Sculpt(.045); s.bone = 'head'; s.ell((0, .005, 1.545), (.152 * fw, .165, .165), skin); s.ell((0, -.03, 1.45), (.118 * jw, .122, .1), skin); s.ell((0, -.085, 1.405 - .02 * (chin - 1)), (.062 * jw, .055, .045 * chin), skin, k=.05); s.cap((0, .02, 1.42), (0, .02, 1.24), .072 * neck, .085 * neck, skin, 'spine')
+    for _, q in SIDES: s.ell((q * .088, -.1, 1.478), (.045 * cheek, .04 * cheek, .038 * cheek), blush if skin == 'skin' or blush != 'meat2' else skin, k=.05, mat='skin'); s.ell((q * .155, .02, 1.515), (.022, .04, .052), skin, k=.02); s.ell((q * .068, -.172, 1.535), (.036, .03, .03), skin, k=.022, sub=True); s.cap((q * .035, -.158, 1.578), (q * .108, -.135, 1.58), .016, .012, skin, k=.03)
+    s.cap((0, -.155, 1.55), (0, -.19 - .012 * nose, 1.49), .015, .024 * nose, skin, k=.028); s.cap((-.034, -.155, 1.432), (.034, -.155, 1.432), .008, .008, skin, k=.01, sub=True); s.into(m, tris, .0125, .012); eyes_(m, iris=iris)
+    for _, q in SIDES: m.rod((q * .036, -.169, 1.588), (q * .112, -.138, 1.592), .013 * bt, brow, r2=.007 * bt, seg=6, mat='fur')
     m.rod((-.03, -.158, 1.43), (.03, -.158, 1.43), .0075, lip, seg=5, mat='skin')
 def legs_(m, c='navy', tris=1300, mat='weave'):
     s = Sculpt(.05); s.mat = mat; s.ell((0, .005, .79), (.17, .125, .12), c, 'hips')
@@ -101,10 +102,12 @@ def hands_(m, c, cuff=None, mat='skin', tris=800, cm=None, r=1.0):
 def tufts_(s, col, pts, r=.05, L=.09, mat='fur', bone='head'):
     for p, d in pts: p, d = Vector(p), Vector(d).normalized(); s.cap(p, p + d * L, r, r * .35, col, bone, k=.018, mat=mat, ts=2.4)
 
+# colours of each garment that take the wearer's main and trim dye
+DYE = dict(coat_anorak=(('white',), ('cream',)), coat_sweater=(('navy',), ('red',)), coat_hide=(('hide',), ('red', 'yellow', 'blue')), coat_bear=(('leather2',), ('furdk',)), coat_armor=(('leather2',), ('red',)), coat_seal=(('stonedk',), ('white', 'stone3')), coat_polar=(('white',), ('navy', 'snow')), hat_wool=(('white',), ('cream',)), hat_fur=(('leather',), ('furlt',)), hat_helm=((), ('gold',)), hat_polar=(('snow',), ('white',)), scarf=(('white',), ('cream',)), mitt_wool=(('white',), ('red',)), mitt_fur=(('leather',), ('furlt',)), boot_leather=(('leather2',), ('leather',)), boot_hide=(('leather',), ('furlt',)), pack=(('leather',), ('red', 'leather2')))
 def human():
     r = Rig('human', HB); P = {}
     def part(name, fn, **kw):
-        m = Model(name); m.hard = 60; fn(m); P[name] = r.skin(m, **kw)
+        m = Model(name); m.hard = 60; m.pt, m.pt2 = DYE.get(name, ((), ())); fn(m); P[name] = r.skin(m, **kw)
     part('base', lambda m: (head_(m), legs_(m)))
     def hair(m, c='white', low=False):
         s = Sculpt(.03); s.bone = 'head'; s.mat = 'fur'; R = m.rng
@@ -190,6 +193,7 @@ def human():
     def skis(m):
         for n, q in SIDES: m.bone = 'shin' + n; m.box((.088, 1.62, .02), (q * .12, -.06, -.006), 'red', bevel=.006); [m.box((.088 - .012 * k, .085, .018), (q * .12, -.9 - .075 * k, .004 + .018 * k + .008 * k * k), 'red2', (-10 - 9 * k, 0, 0), bevel=.005) for k in range(4)]; m.box((.03, 1.3, .006), (q * .12, -.1, .007), 'cream', mat='paint'); m.box((.1, .2, .03), (q * .12, .0, .016), 'leather', bevel=.01); m.rod((q * .12 - .06, -.06, .06), (q * .12 + .06, -.06, .06), .013, 'leather2')
     part('skis', skis, ao=.2)
+    from heroes import heroes; heroes(part)
     # ---- NPCs sharing the rig
     def sami(m):
         head_(m, 'skin2', 'white', 1.15); legs_(m, 'hide', mat='leather'); boots_(m, 'furlt', 'red', .26, cm='weave'); coat_(m, 'blue', 'red', 'red', z0=.6, w=1.08, belt='leather2', cm='weave', collar='red', fl=1.12, mat='weave'); hands_(m, 'hide', 'furlt', 'leather', cm='fur', r=1.1); m.bone = 'hips'

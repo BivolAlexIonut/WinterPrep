@@ -143,3 +143,12 @@ def i_bandage(m): m.cyl(.13, .13, .15, (0, -.0, .0), 'white', seg=16, mat='weave
 def i_salve(m): m.cyl(.15, .16, .1, (0, 0, 0), 'wood3', seg=16); m.cyl(.13, .12, .03, (0, 0, .09), 'furdk', seg=14, mat='plain'); m.push((.2, .02, .03), (0, 60, 0)); m.cyl(.165, .165, .03, (0, 0, 0), 'wood', seg=16); m.pop()
 @model
 def i_balm(m): m.cyl(.1, .11, .16, (0, 0, 0), 'green', seg=13, mat='paint'); m.cyl(.06, .06, .05, (0, 0, .16), 'wood3', seg=10); [m.card(0, (.02, -.06, .1), (S(a) * .8, -.3, Co(a)), .24, up=(0, -1, 0), droop=0, rows=2) for a in (-.6, 0, .6)]
+
+@model
+def i_compass(m):
+    """brass pocket compass, lid open"""
+    m.cyl(.2, .2, .06, (0, 0, .03), 'gold', seg=28); m.cyl(.172, .172, .012, (0, 0, .064), 'cream', seg=28); [m.rod((S(i * PI / 12) * .186, Co(i * PI / 12) * .186, .07), (S((i + 1) * PI / 12) * .186, Co((i + 1) * PI / 12) * .186, .07), .014, 'gold', seg=6) for i in range(24)]
+    for i in range(8): a = i * PI / 4; m.box((.008 if i % 2 else .012, .03 if i % 2 else .045, .004), (S(a) * .14, Co(a) * .14, .072), 'leather2', (0, 0, -math.degrees(a)))
+    m.extrude([(-.022, 0), (0, .125), (.022, 0)], .012, (0, 0, .084), 'red', (0, 0, -24)); m.extrude([(-.022, 0), (.022, 0), (0, -.125)], .012, (0, 0, .084), 'steel', (0, 0, -24)); m.cyl(.018, .018, .02, (0, 0, .086), 'gold', seg=12)
+    m.push((0, .2, .05), (-68, 0, 0)); m.cyl(.2, .2, .022, (0, .2, 0), 'gold', seg=28); m.cyl(.15, .15, .026, (0, .2, .0), 'rust', seg=28); m.pop(); m.cyl(.03, .03, .03, (0, -.225, .03), 'gold', (90, 0, 0), seg=12)
+    return dict(ground=False)

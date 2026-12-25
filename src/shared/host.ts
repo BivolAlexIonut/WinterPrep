@@ -4,7 +4,7 @@ export interface Peer { id: string; deliver(ms: Msg[], snap: any | null): void }
 export class Host {
   peers = new Map<string, Peer>(); private n = 0; paused = false;
   constructor(public sim: Sim) {}
-  join(p: Peer, name: string, color: number, hair: number) { const old = this.peers.get(p.id); if (old) this.peers.delete(p.id); this.flush(null); this.peers.set(p.id, p); this.sim.join(p.id, clean(name), (color | 0) % 6, (hair | 0) % 10); this.flush(null); }
+  join(p: Peer, name: string, color: number, hair: number, ch?: string) { const old = this.peers.get(p.id); if (old) this.peers.delete(p.id); this.flush(null); this.peers.set(p.id, p); this.sim.join(p.id, clean(name), (color | 0) % 6, (hair | 0) % 10, typeof ch === 'string' ? ch : undefined); this.flush(null); }
   leave(id: string) { if (!this.peers.delete(id)) return; this.sim.leave(id); this.flush(null); }
   cmd(id: string, c: Cmd) { try { this.sim.cmd(id, c); } catch (e) { console.error('command failed', c?.c, e); } }
   state(id: string, s: any) { this.sim.state(id, s); }

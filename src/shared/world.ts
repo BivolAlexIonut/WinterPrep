@@ -1,18 +1,22 @@
 /** Deterministic world: terrain, water, landmarks and resource nodes from a seed. */
-import { clamp, dist, fbm, hash, lerp, noise, rng, segDist, smooth } from './util.ts';
+import { GRID, HALF, SIZE, clamp, dist, fbm, hash, lerp, noise, rng, segDist, smooth } from './util.ts';
 import { NODES, NODE_TYPES } from './data.ts';
+import { fields, generate, layout, type Lay } from './worldgen.ts';
 
-export const HALF = 384, SIZE = HALF * 2, GRID = SIZE + 1;
+export { GRID, HALF, SIZE };
 export interface Node { id: number; k: string; x: number; z: number; y: number; r: number; s: number; v: number }
-export interface Poi { id: string; name: string; model?: string; x: number; z: number; y: number; rot: number; flat: number; boxes?: [number, number, number, number][]; label?: boolean; clear?: number }
+export interface Poi { id: string; name: string; model?: string; x: number; z: number; y: number; rot: number; flat: number; boxes?: [number, number, number, number][]; label?: boolean; clear?: number; /** metres of natural roof */ shelter?: number }
 
 export class World {
-  seed: number; h: Float32Array; nodes: Node[] = []; pois: Poi[] = []; start = { x: 0, z: 0 };
+  seed: number; h!: Float32Array; nodes: Node[] = []; pois: Poi[] = []; start = { x: 0, z: 0 };
   private buckets = new Map<number, Node[]>();
   lake = { x: 74, z: 28, r: 50 };
-  river: [number, number][];
-  constructor(seed: number) {
-    this.seed = seed;
+  river: [number, number][] = [];
+  /** generator 2: the layout, 2 m fields, ground cover (forest floor, heath, scree, trail or glacier) and trails */
+  lay: Lay | null = null; private F: ReturnType<typeof fields> | null = null; seaF: Float32Array | null = null; rivF: Float32Array | null = null; trailF: Float32Array | null = null; rockF: Float32Array | null = null; cover: Uint8Array | null = null; trails: [number, number][][] = [];
+  /** gen 1 is the first valley, kept so older saves open on the land they were played on */
+  constructor(seed: number, public gen = 2) {
+    this.seed = seed; if (gen === 2) { this.lay = layout(seed); this.F = fields(seed, this.lay); const f = this.lay.flip; this.lake = { x: this.lay.lake.x * f, z: this.lay.lake.z, r: this.lay.lake.r }; this.river = this.lay.river.map(p => [p[0] * f, p[1]]); generate(this); return; }
     const j = (i: number, a: number) => (hash(i, 3, seed) - .5) * 2 * a;
     this.river = [[124, -290], [104 + j(1, 12), -205], [128 + j(2, 14), -130], [98 + j(3, 10), -60], [78, 0], [60, 62], [4 + j(4, 10), 96], [-62 + j(5, 12), 84], [-130, 108 + j(6, 10)], [-262, 104]];
     const P = (id: string, name: string, x: number, z: number, flat: number, x2: Partial<Poi> = {}): Poi => ({ id, name, x: x + j(id.length + 20, 8), z: z + j(id.length + 40, 8), y: 0, rot: 0, flat, label: true, ...x2 });
@@ -52,9 +56,18 @@ export class World {
     const s = this.poi('start'); this.start = { x: s.x, z: s.z };
     this.scatter();
   }
+  /** bilinear read of a 2 m field */
+  field(A: Float32Array, x: number, z: number) { const M = SIZE / 2 + 1, a = clamp((x + HALF) / 2, 0, M - 1.001), b = clamp((z + HALF) / 2, 0, M - 1.001), i = a | 0, j = b | 0, s = a - i, t = b - j, q = j * M + i; return (A[q] * (1 - s) + A[q + 1] * s) * (1 - t) + (A[q + M] * (1 - s) + A[q + M + 1] * s) * t; }
+  /** metres inland, negative out on the fjord */
+  sea(x: number, z: number) { return this.gen === 2 ? this.field(this.seaF!, x, z) : x - this.coast(z); }
+  onFjord(x: number, z: number) { return this.gen === 2 ? this.sea(x, z) < 6 : x < -150; }
+  /** metres to the nearest lake or tarn shore, negative on it */
+  pool(x: number, z: number) { if (this.gen !== 2) return dist(x, z, this.lake.x, this.lake.z) - this.lake.r; const u = x * this.lay!.flip; return Math.min(this.F!.pool(this.lay!.lake, u, z), this.F!.pool(this.lay!.tarn, u, z)); }
+  get plain() { return this.gen === 2 ? { x: this.lay!.plain.x * this.lay!.flip, z: this.lay!.plain.z, r: this.lay!.plain.r } : { x: 70, z: 270, r: 90 }; }
+  plant(k: string, x: number, z: number, s: number, R: () => number) { const nd: Node = { id: this.nodes.length, k, x, z, y: this.height(x, z), r: R() * Math.PI * 2, s, v: Math.floor(R() * 8) }; this.nodes.push(nd); const key = this.bk(x, z); (this.buckets.get(key) || this.buckets.set(key, []).get(key)!).push(nd); }
   poi(id: string) { return this.pois.find(p => p.id === id)!; }
   coast(z: number) { return -214 + 34 * noise(z * .009, 1.5, this.seed) + 12 * noise(z * .03, 7.5, this.seed); }
-  riverDist(x: number, z: number) { let d = 1e9; for (let i = 0; i + 1 < this.river.length; i++) { const [a, b] = [this.river[i], this.river[i + 1]]; d = Math.min(d, segDist(x, z, a[0], a[1], b[0], b[1])[0]); } return d + noise(x * .07, z * .07, this.seed) * 1.6; }
+  riverDist(x: number, z: number) { if (this.gen === 2) return this.field(this.rivF!, x, z); let d = 1e9; for (let i = 0; i + 1 < this.river.length; i++) { const [a, b] = [this.river[i], this.river[i + 1]]; d = Math.min(d, segDist(x, z, a[0], a[1], b[0], b[1])[0]); } return d + noise(x * .07, z * .07, this.seed) * 1.6; }
   private raw(x: number, z: number) {
     const s = this.seed;
     let h = 3.4 + fbm(x * .012, z * .012, s, 4) * 7 + fbm(x * .05, z * .05, s + 5, 2) * 1.3;
@@ -83,20 +96,20 @@ export class World {
   slope(x: number, z: number) { return Math.hypot(this.height(x + .7, z) - this.height(x - .7, z), this.height(x, z + .7) - this.height(x, z - .7)) / 1.4; }
   /** Ice thickness at a water position. 1 carries a walker, 0 is open water. Grows through the season. */
   ice(x: number, z: number, t: number) {
-    const n = noise(x * .06, z * .06, this.seed + 60), grow = Math.min(t, 11);
+    const n = noise(x * .06, z * .06, this.seed + 60), grow = Math.min(t, 11); if (this.gen === 2) { const cd = this.sea(x, z), rd = this.riverDist(x, z); if (cd < 6 && rd > 9) return 1.25 + grow * .125 - Math.max(0, -cd) * .0225 + n * .2; const ld = this.pool(x, z); if (ld < 10) return 1.32 + grow * .06 + n * .34 - smooth(9, 0, rd) * .45; return 1 + grow * .05 + n * .32; }
     if (x < -150) { const off = Math.max(0, this.coast(z) - x); return 1.25 + grow * .125 - off * .0225 + n * .2; }
     const rd = this.riverDist(x, z), ld = dist(x, z, this.lake.x, this.lake.z);
     if (ld < this.lake.r + 8) return 1.32 + grow * .06 + n * .34 - smooth(9, 0, rd) * .45;
     return 1.0 + grow * .05 + n * .32;
   }
   forest(x: number, z: number) { // 0..1 tree density
-    const h = this.height(x, z), s = this.seed; let d = smooth(-.28, .42, fbm(x * .017, z * .017, s + 80, 3) + .12);
+    const h = this.height(x, z), s = this.seed; if (this.gen === 2) { const P = this.plain, g = smooth(-.14, .3, fbm(x * .015, z * .015, s + 80, 3) + .1), glade = smooth(-.42, -.2, noise(x * .034, z * .034, s + 83)), edge = 20 + 7 * noise(x * .02, z * .02, s + 84); return clamp(g * glade * smooth(edge, edge - 6, h) * smooth(1.25, .75, this.slope(x, z)) * smooth(3, 17, this.sea(x, z)) * (1 - .94 * smooth(P.r + 8, P.r - 14, dist(x, z, P.x, P.z)))); } let d = smooth(-.28, .42, fbm(x * .017, z * .017, s + 80, 3) + .12);
     d *= smooth(21, 13, h); d *= 1 - .93 * smooth(222, 262, z) * smooth(-170, -110, x) * smooth(330, 250, x); d *= smooth(4, 22, x - this.coast(z));
     if (x > 120 && z > -170 && z < 90) d = Math.min(1, d * 1.35 + .16);
     return clamp(d);
   }
   biome(x: number, z: number) {
-    const h = this.height(x, z);
+    const h = this.height(x, z); if (this.gen === 2) { const P = this.plain; if (h < -.05) return this.onFjord(x, z) ? 'The fjord' : this.pool(x, z) < 8 ? 'Frozen lake' : 'Frozen river'; if (h > 38) return 'The summits'; if (h > 20) return 'High fell'; if (dist(x, z, P.x, P.z) < P.r) return 'The plateau'; if (this.sea(x, z) < 22) return 'Fjord shore'; if (this.slope(x, z) > .9) return 'Cliffs'; if (this.riverDist(x, z) < 22) return 'River valley'; return this.forest(x, z) > .5 ? h > 12 ? 'Mountain birch' : 'Forest' : 'Valley'; }
     if (h < -.05) return x < -150 ? 'The fjord' : dist(x, z, this.lake.x, this.lake.z) < this.lake.r + 12 ? 'Isvatnet lake' : 'Frozen river';
     if (h > 17) return 'High fell'; if (z > 236 && x > -150 && x < 310) return 'Southern plain'; if (x - this.coast(z) < 26) return 'Fjord shore';
     if (x > 120 && z > -170 && z < 90) return 'Deep spruce forest'; return this.forest(x, z) > .5 ? 'Forest' : 'Valley';

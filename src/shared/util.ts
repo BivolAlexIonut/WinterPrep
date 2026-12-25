@@ -1,3 +1,5 @@
+/** the valley is 768 m square, sampled every metre */
+export const HALF = 384, SIZE = HALF * 2, GRID = SIZE + 1;
 export const clamp = (v: number, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
