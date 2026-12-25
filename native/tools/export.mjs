@@ -1,0 +1,1 @@
+import { build } from 'esbuild'; await build({ entryPoints: ['native/tools/export.ts'], bundle: true, platform: 'node', format: 'esm', outfile: 'dist/export.mjs', logLevel: 'error' }); await import('../../dist/export.mjs');

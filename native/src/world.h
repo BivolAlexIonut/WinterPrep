@@ -1,0 +1,45 @@
+/** Deterministic world: terrain, water, landmarks and resource nodes grown from a seed.
+ *  Same rules as generator 2 of the TypeScript version, so the same number gives the same valley. */
+#pragma once
+#include "data.h"
+#include <memory>
+struct Node { int id; const NodeDef* d; int k; double x, z, y, r, s; int v; const Str& name() const { return D.nodes.list[k].first; } };
+struct Box { double hx, hz, ox, oz; };
+struct Poi { Str id, name, model; double x = 0, z = 0, y = 0, rot = 0, flat = 0; std::vector<Box> boxes; bool label = true; double clear = -1, shelter = 0; double keep() const { return clear >= 0 ? clear : flat * .95; } };
+struct Round { double x = 0, z = 0, r = 0; };
+struct Lay { int flip = 1; double k = 0, bend = 0; int seed = 0; struct Arm { std::vector<Vec2d> p; double w; }; std::vector<Arm> arms; std::vector<Vec2d> river; Round lake, tarn, plain;
+  double coast(double z) const; double sea(double u, double z) const; double riv(double u, double z) const; double pool(const Round& q, double u, double z) const; };
+struct World {
+  int seed; std::vector<float> h; std::vector<Node> nodes; std::vector<Poi> pois; Vec2d start; Round lake, plain; std::vector<Vec2d> river; Lay lay; std::vector<std::vector<Vec2d>> trails;
+  /** 2 m fields: metres to the sea, to the river, trail strength, bare rock; and what covers the ground, for drawing */
+  std::vector<float> seaF, rivF, trailF, rockF; std::vector<uint8_t> cover;
+  explicit World(int seed);
+  double field(const std::vector<float>& A, double x, double z) const;
+  /** metres inland, negative out on the fjord */
+  double sea(double x, double z) const { return field(seaF, x, z); }
+  bool onFjord(double x, double z) const { return sea(x, z) < 6; }
+  double pool(double x, double z) const { const double u = x * lay.flip; return std::min(lay.pool(lay.lake, u, z), lay.pool(lay.tarn, u, z)); }
+  double riverDist(double x, double z) const { return field(rivF, x, z); }
+  double height(double x, double z) const {
+    const double fx = clamp(x + HALF, 0, SIZE - 1e-3), fz = clamp(z + HALF, 0, SIZE - 1e-3); const int ix = (int)fx, iz = (int)fz; const double u = fx - ix, v = fz - iz; const float* q = &h[iz * GRID + ix];
+    return ((double)q[0] * (1 - u) + (double)q[1] * u) * (1 - v) + ((double)q[GRID] * (1 - u) + (double)q[GRID + 1] * u) * v;
+  }
+  double surface(double x, double z) const { return std::max(0., height(x, z)); }
+  bool isWater(double x, double z) const { return height(x, z) < -.05; }
+  double slope(double x, double z) const { return m::hypot(height(x + .7, z) - height(x - .7, z), height(x, z + .7) - height(x, z - .7)) / 1.4; }
+  /** ice thickness: 1 carries a walker, 0 is open water; it grows through the season */
+  double ice(double x, double z, double t) const;
+  double forest(double x, double z) const;
+  const char* biome(double x, double z) const;
+  Poi& poi(const char* id); const Poi& poi(const char* id) const { return const_cast<World*>(this)->poi(id); }
+  const Poi& bridge() const { return pois[bridgeAt]; }
+  void plant(const char* k, double x, double z, double s, Rng& R);
+  template <class F> void near(double x, double z, double r, F fn) const {
+    const int a = std::max(0, ifloor((x - r + HALF) / 16)), b = ifloor((x + r + HALF) / 16), c = std::max(0, ifloor((z - r + HALF) / 16)), d = ifloor((z + r + HALF) / 16); const double rr = r * r;
+    for (int i = a; i <= b && i < 48; i++) for (int j = c; j <= d && j < 48; j++) for (int id : buckets[i * 48 + j]) { const Node& n = nodes[id]; if ((n.x - x) * (n.x - x) + (n.z - z) * (n.z - z) <= rr) fn(n); }
+  }
+private:
+  void generate(int attempt); bool sound() const; void paint(); void scatter(); std::vector<int> buckets[48 * 48]; int bridgeAt = 0;
+};
+Str valleyName(int seed);
+const Str& nodeModel(const Node& n);

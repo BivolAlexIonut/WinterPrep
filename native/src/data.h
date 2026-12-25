@@ -1,0 +1,93 @@
+/** All game content. The tables themselves live in data/game.json, exported from the TypeScript version. */
+#pragma once
+#include "json.h"
+#include "util.h"
+#include <array>
+#include <map>
+#include <set>
+#include <unordered_map>
+using Str = std::string;
+using Cost = std::vector<std::pair<Str, int>>;
+struct Drop { Str i; int lo = 0, hi = 0; double ch = 1; };
+
+/** name -> entry, remembering the order things were listed in */
+template <class T> struct Table {
+  std::vector<std::pair<Str, T>> list; std::unordered_map<Str, int> idx;
+  const T* get(const Str& k) const { auto i = idx.find(k); return i == idx.end() ? nullptr : &list[i->second].second; }
+  const T& operator[](const Str& k) const { static const T none{}; const T* t = get(k); return t ? *t : none; }
+  bool has(const Str& k) const { return idx.count(k) > 0; } int index(const Str& k) const { auto i = idx.find(k); return i == idx.end() ? -1 : i->second; }
+  T& add(const Str& k) { idx[k] = (int)list.size(); list.emplace_back(k, T{}); return list.back().second; } size_t size() const { return list.size(); }
+};
+enum Slot { HEAD, BODY, HANDS, FEET, OFF, NECK, SLOTS }; extern const char* const EQUIP[SLOTS]; int slotOf(const Str& s);
+struct ItemDef {
+  Str name, icon, desc, tool, wearName, look; double kg = 0; int stack = 1; int wear = -1; double power = 0, dmg = 0, dur = 0, warm = 0, food = 0, water = 0, heat = 0, rest = 0, hp = 0, cozy = 0, risk = 0, fuel = 0, balm = 0;
+  double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0; std::vector<Str> ammo;
+};
+struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; };
+enum class Kind : unsigned char { Cell, Edge, Free, Wall, Entity, Stair };
+struct FireDef { double max = 0, heat = 0, r = 0, burn = 0; };
+struct SeatDef { double h = 0; std::vector<Vec2d> at; bool lean = false, bath = false, rock = false; };
+struct BuildDef {
+  Str name, cat, desc, station, use, icon, trim, acceptName, acceptKind; Kind kind = Kind::Free; Cost cost; double hp = 100, kos = 0, light = 0, lie = 0; bool hasBox = false, hasFire = false, hasSeat = false; double box[2] = {.4, .8}; FireDef fire; SeatDef seat; int inv = 0, rack = 0; std::vector<std::array<double, 3>> beds; std::vector<Str> accept;
+  bool ice = false, hidden = false, noburn = false, paint = false, onice = false, window = false, high = false, ceiling = false, snowy = false;
+};
+struct NodeDef { Str name, tool, skill; double hp = 1, r = 0, respawn = 1; int logs = 0; bool tree = false, block = false; std::vector<Drop> drops; std::vector<Str> models; };
+struct MobDef { Str name, mood, brain; double hp = 1, r = .3, walk = 0, trot = 0, run = 0, dmg = 0, reach = 0, sight = 0, nose = 0, wind = 0, cd = 0, xp = 0; bool herd = false, raid = false, sea = false; std::vector<Drop> drops; };
+struct Upg { Str name, desc, slot, need, model, kind; std::vector<Str> fits; Cost cost; double ins = 0, kos = 0, inv = 0, hp = 1, burn = 1, heat = 1, r = 1, max = 1, speed = 1, calm = 1; bool hasHeat = false; };
+struct Mod { Str name, desc, slot, at, up; std::vector<Str> on; Cost cost; double dmg = 0, power = 0, dur = 0, stam = 0, spd = 0, troll = 0, draw = 0, reach = 0, bleed = 0, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0; };
+struct Trade { Str give, get; int ng = 1, nt = 1; };
+struct RuneDef { Str id, glyph, name, fx; };
+struct Page { Str title, text; };
+struct Goal { Str id, title, hint; };
+struct Habitat { Str k; int count, n; double r; Str where; double from; Str hours; };
+struct Named { Str name, hex; };
+
+// ---------------------------------------------------------------- survivors and skills
+#define FXS(X) X(hp) X(stam) X(speed) X(carry) X(chop) X(mine) X(melee) X(bow) X(log) X(ore) X(wear) X(fuel) X(hunger) X(tired) X(cold) X(food) X(extra) X(portion) X(fish) X(craft) X(bhp) X(cost) X(upg) X(refund) X(room) X(scent) X(sneak) X(loot) X(keep) X(trap) X(guard) X(heal) X(trade) X(kos) X(heavy) X(learn)
+enum class Fx {
+#define X(n) n,
+  FXS(X)
+#undef X
+  COUNT };
+#define FLAGS(X) X(notinder) X(fell) X(alpha) X(stomach) X(feast) X(mend) X(wind) X(kin) X(sight)
+enum class Flag {
+#define X(n) n,
+  FLAGS(X)
+#undef X
+  COUNT };
+struct Powers { double fx[(int)Fx::COUNT] = {}; bool flag[(int)Flag::COUNT] = {}; double operator[](Fx k) const { return fx[(int)k]; } bool operator[](Flag k) const { return flag[(int)k]; } };
+struct Look { Str face, hair, tail, hat, coat, beard, mitt, boot; bool scarf = true; };
+struct Hero { Str id, name, title, story, hc; std::vector<Str> good, bad; Powers p; std::vector<std::pair<Str, int>> kit; double w = 1, h = 1, head = 1; Look look; };
+struct Perk { Str b, name, text, i; int max = 1, need = 0; Powers p; };
+struct Branch { Str name, about; };
+using Perks = std::map<Str, int>;
+/** main colour, trim colour, pattern */
+struct Dye { int main = 0, trim = 0, pat = 0; bool any() const { return main || trim || pat; } bool operator==(const Dye& o) const { return main == o.main && trim == o.trim && pat == o.pat; } J json() const { return any() ? J::arr({main, trim, pat}) : J(0); } };
+enum Worn { W_HEAD, W_BODY, W_HANDS, W_FEET, W_SCARF, W_PACK, WORN }; extern const char* const WARDROBE[WORN];
+
+struct Data {
+  Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
+  Table<Upg> upg; Table<Mod> mods; std::vector<Named> paints; std::vector<Habitat> habitats; Table<Hero> heroes; Hero plain; Table<Branch> branches; Table<Perk> perks; std::vector<Named> dyes, hairs; std::vector<Str> patterns;
+  const Recipe* recipe(const Str& id) const { for (const auto& r : recipes) if (r.id == id) return &r; return nullptr; }
+};
+extern Data D; void loadData(std::string_view json);
+inline const ItemDef& ITEM(const Str& i) { return D.items[i]; } inline const BuildDef& BUILD(const Str& t) { return D.build[t]; } inline const MobDef& MOB(const Str& k) { return D.mobs[k]; }
+
+const Hero& heroOf(const Str& id);
+int pointsAt(double xp); inline double xpFor(int n) { return 18. * n + 3. * n * n; }
+int spent(const Perks& k, const Str& branch = "");
+/** empty when the skill can be learned, otherwise the reason it cannot */
+Str canLearn(const Perks& k, double xp, const Str& id);
+Powers powers(const Str& hero, const Perks& k);
+/** a price after savings; nothing ever becomes free */
+Cost cut(const Cost& c, double k);
+Dye cleanDye(const J& v);
+
+// ---------------------------------------------------------------- things carried
+struct Stack { Str i; int n = 0; double d = -1; std::vector<Str> u; Dye c; explicit operator bool() const { return n > 0; } bool worn() const { return d >= 0; } void clear() { *this = Stack{}; } J json() const; static Stack from(const J& j); };
+using Inv = std::vector<Stack>;
+J invJson(const Inv& v); Inv invFrom(const J& j);
+struct Gear { const ItemDef* def = nullptr; double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0; explicit operator bool() const { return def; } };
+/** what an item is worth once its improvements are counted */
+Gear gear(const Stack& s);
+Str classOf(const Str& i); std::vector<Str> modsFor(const Stack& s);

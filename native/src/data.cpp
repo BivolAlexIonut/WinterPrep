@@ -1,0 +1,64 @@
+#include "data.h"
+Data D;
+const char* const EQUIP[SLOTS] = {"head", "body", "hands", "feet", "off", "neck"}; const char* const WARDROBE[WORN] = {"head", "body", "hands", "feet", "scarf", "pack"};
+int slotOf(const Str& s) { for (int i = 0; i < SLOTS; i++) if (s == EQUIP[i]) return i; return -1; }
+static Cost cost(const J& j) { Cost c; for (const auto& f : j.fields()) c.emplace_back(f.first, f.second.i()); return c; }
+static std::vector<Str> strs(const J& j) { std::vector<Str> l; for (const auto& v : j.items()) l.push_back(v.str()); return l; }
+static std::vector<Drop> drops(const J& j) { std::vector<Drop> l; for (const auto& v : j.items()) l.push_back({v.at(0).str(), v.at(1).i(), v.at(2).i(), v.at(3).num(1)}); return l; }
+static Powers power(const J& fx, const J& flags) {
+  Powers p;
+#define X(n) p.fx[(int)Fx::n] = fx[#n].num();
+  FXS(X)
+#undef X
+  for (const auto& f : flags.items()) {
+#define X(n) if (f.str() == #n) p.flag[(int)Flag::n] = true;
+    FLAGS(X)
+#undef X
+  } return p;
+}
+static Hero hero(const Str& id, const J& j) { Hero h; h.id = id; h.name = j["name"].str(); h.title = j["title"].str(); h.story = j["story"].str(); h.hc = j["hc"].str(); h.good = strs(j["good"]); h.bad = strs(j["bad"]); h.p = power(j["fx"], j["flags"]); for (const auto& k : j["kit"].items()) h.kit.emplace_back(k.at(0).str(), k.at(1).i()); h.w = j["w"].num(1); h.h = j["h"].num(1); h.head = j["head"].num(1); const J& l = j["look"]; h.look = {l["face"].str(), l["hair"].str(), l["tail"].str(), l["hat"].str(), l["coat"].str(), l["beard"].str(), l["mitt"].str(), l["boot"].str(), l["scarf"].num(1) != 0}; return h; }
+void loadData(std::string_view text) {
+  const J j = J::parse(text); D = Data{};
+#define N(f) d.f = v[#f].num()
+#define S(f) d.f = v[#f].str()
+#define B(f) d.f = (bool)v[#f]
+  for (const auto& [k, v] : j["items"].fields()) { auto& d = D.items.add(k); S(name); S(icon); S(desc); S(tool); S(look); d.wearName = v["wear"].str(); d.wear = slotOf(d.wearName); N(kg); d.stack = v["stack"].i(1); N(power); N(dmg); N(dur); N(warm); N(food); N(water); N(heat); N(rest); N(hp); N(cozy); N(risk); N(fuel); N(balm); N(spd); N(reach); N(sweep); N(troll); N(sea); N(knock); N(draw); N(mul); N(burn); N(guard); N(armor); N(dry); N(sneak); N(luck); N(might); d.ammo = strs(v["ammo"]); }
+  for (const auto& v : j["recipes"].items()) { Recipe d; S(id); S(out); S(at); S(cat); S(needTool); S(up); d.n = v["n"].i(1); d.in = cost(v["in"]); N(t); D.recipes.push_back(d); }
+  for (const auto& [k, v] : j["build"].fields()) { auto& d = D.build.add(k); S(name); S(cat); S(desc); S(station); S(use); S(icon); S(trim); S(acceptName); const Str& kd = v["kind"].str(); d.kind = kd == "cell" ? Kind::Cell : kd == "edge" ? Kind::Edge : kd == "wall" ? Kind::Wall : kd == "entity" ? Kind::Entity : kd == "stair" ? Kind::Stair : Kind::Free; d.cost = cost(v["cost"]); d.hp = v["hp"].num(100); N(kos); N(light); N(lie); if (v.has("box")) { d.hasBox = true; d.box[0] = v["box"].at(0).num(); d.box[1] = v["box"].at(1).num(); } if (v.has("fire")) { d.hasFire = true; const J& f = v["fire"]; d.fire = {f["max"].num(), f["heat"].num(), f["r"].num(), f["burn"].num()}; } if (v.has("seat")) { d.hasSeat = true; const J& q = v["seat"]; d.seat.h = q["h"].num(); for (const auto& a : q["at"].items()) d.seat.at.push_back({a.at(0).num(), a.at(1).num()}); d.seat.lean = (bool)q["lean"]; d.seat.bath = (bool)q["bath"]; d.seat.rock = (bool)q["rock"]; } d.inv = v["inv"].i(); d.rack = v["rack"].i(); for (const auto& b : v["beds"].items()) d.beds.push_back({b.at(0).num(), b.at(1).num(), b.at(2).num()}); if (v["accept"].isArr()) d.accept = strs(v["accept"]); else d.acceptKind = v["accept"].str(); B(ice); B(hidden); B(noburn); B(paint); B(onice); B(window); B(high); B(ceiling); B(snowy); }
+  D.cats = strs(j["cats"]);
+  for (const auto& [k, v] : j["nodes"].fields()) { auto& d = D.nodes.add(k); S(name); S(tool); S(skill); N(hp); N(r); N(respawn); d.logs = v["logs"].i(); B(tree); B(block); d.drops = drops(v["drops"]); d.models = strs(v["models"]); }
+  for (const auto& [k, v] : j["mobs"].fields()) { auto& d = D.mobs.add(k); S(name); S(mood); S(brain); N(hp); N(r); N(walk); N(trot); N(run); N(dmg); N(reach); N(sight); N(nose); N(wind); N(cd); N(xp); B(herd); B(raid); B(sea); d.drops = drops(v["drops"]); }
+  D.trollRage = j["troll"]["rage"].num(9); for (const auto& [k, v] : j["loot"].fields()) D.loot[k] = drops(v);
+  for (const auto& v : j["trades"].items()) D.trades.push_back({v["give"].at(0).str(), v["get"].at(0).str(), v["give"].at(1).i(), v["get"].at(1).i()});
+  for (const auto& v : j["runes"].items()) D.runes.push_back({v["id"].str(), v["glyph"].str(), v["name"].str(), v["fx"].str()}); for (const auto& v : j["pages"].items()) D.pages.push_back({v["title"].str(), v["text"].str()}); for (const auto& v : j["goals"].items()) D.goals.push_back({v["id"].str(), v["title"].str(), v["hint"].str()}); D.colors = strs(j["colors"]);
+  for (const auto& [k, v] : j["upg"].fields()) { auto& d = D.upg.add(k); S(name); S(desc); S(slot); S(need); S(model); S(kind); d.fits = strs(v["for"]); d.cost = cost(v["cost"]); N(ins); N(kos); N(inv); d.hp = v["hp"].num(1); d.burn = v["burn"].num(1); d.heat = v["heat"].num(1); d.r = v["r"].num(1); d.max = v["max"].num(1); d.speed = v["speed"].num(1); d.calm = v["calm"].num(1); d.hasHeat = v.has("heat"); }
+  for (const auto& [k, v] : j["mods"].fields()) { auto& d = D.mods.add(k); S(name); S(desc); S(slot); S(at); S(up); d.on = strs(v["on"]); d.cost = cost(v["cost"]); N(dmg); N(power); N(dur); N(stam); N(spd); N(troll); N(draw); N(reach); N(bleed); N(guard); N(warm); N(dry); N(carry); N(armor); N(sneak); N(knock); }
+  auto named = [](const J& a) { std::vector<Named> l; for (const auto& v : a.items()) l.push_back({v.at(0).str(), v.at(1).str()}); return l; }; D.paints = named(j["paints"]); D.dyes = named(j["dyes"]); D.hairs = named(j["hairs"]); D.patterns = strs(j["patterns"]);
+  for (const auto& v : j["habitats"].items()) D.habitats.push_back({v.at(0).str(), v.at(1).i(), v.at(2).i(), v.at(3).num(), v.at(4).str(), v.at(5).num(), v.at(6).str()});
+  for (const auto& [k, v] : j["heroes"].fields()) D.heroes.add(k) = hero(k, v); D.plain = hero("", j["plain"]);
+  for (const auto& [k, v] : j["branches"].fields()) { auto& d = D.branches.add(k); S(name); S(about); }
+  for (const auto& [k, v] : j["perks"].fields()) { auto& d = D.perks.add(k); S(b); S(name); S(text); S(i); d.max = v["max"].i(1); d.need = v["need"].i(); d.p = power(v["fx"], v.has("flag") ? J::arr({v["flag"]}) : J::arr()); }
+#undef N
+#undef S
+#undef B
+}
+const Hero& heroOf(const Str& id) { const Hero* h = D.heroes.get(id); return h ? *h : D.plain; }
+int pointsAt(double xp) { return ifloor((-18 + std::sqrt(324 + 12 * std::max(0., xp))) / 6 + 1e-9); }
+int spent(const Perks& k, const Str& b) { int n = 0; for (const auto& [i, r] : k) { const Perk* p = D.perks.get(i); if (p && (b.empty() || p->b == b)) n += r; } return n; }
+Str canLearn(const Perks& k, double xp, const Str& id) { const Perk* p = D.perks.get(id); if (!p) return "Unknown"; auto i = k.find(id); if (i != k.end() && i->second >= p->max) return "Mastered"; if (spent(k, p->b) < p->need) return fmt("Spend %d points in %s first", p->need, D.branches[p->b].name.c_str()); return pointsAt(xp) > spent(k) ? "" : "No points to spend"; }
+Powers powers(const Str& ch, const Perks& k) { Powers r = heroOf(ch).p; for (const auto& [i, n] : k) { const Perk* p = D.perks.get(i); if (!p || !n) continue; for (int f = 0; f < (int)Fx::COUNT; f++) r.fx[f] += p->p.fx[f] * n; for (int f = 0; f < (int)Flag::COUNT; f++) r.flag[f] |= p->p.flag[f]; } return r; }
+Cost cut(const Cost& c, double k) { if (k <= 0) return c; Cost r = c; for (auto& q : r) q.second = std::max(1, (int)m::round(q.second * (1 - std::min(.6, k)) - .01)); return r; }
+Dye cleanDye(const J& v) { auto n = [](const J& a, size_t mx) { const int i = a.i(); return i >= 0 && i < (int)mx ? i : 0; }; if (!v.isArr()) return {}; return {n(v.at(0), D.dyes.size()), n(v.at(1), D.dyes.size()), n(v.at(2), D.patterns.size())}; }
+
+J Stack::json() const { if (!n) return {}; J j = J::obj({{"i", i}, {"n", n}}); if (d >= 0) j.set("d", d); if (!u.empty()) j.set("u", J::list(u)); if (c.any()) j.set("c", c.json()); return j; }
+Stack Stack::from(const J& j) { Stack s; if (!j.isObj() || !D.items.has(j["i"].str())) return s; s.i = j["i"].str(); s.n = j["n"].i(1); s.d = j["d"].num(-1); for (const auto& v : j["u"].items()) s.u.push_back(v.str()); s.c = cleanDye(j["c"]); return s; }
+J invJson(const Inv& v) { J j = J::arr(); for (const auto& s : v) j.push(s.json()); return j; }
+Inv invFrom(const J& j) { Inv v; for (const auto& s : j.items()) v.push_back(Stack::from(s)); return v; }
+Gear gear(const Stack& s) {
+  Gear g; if (!s.n) return g; const ItemDef* p = D.items.get(s.i); if (!p) return g; const ItemDef& d = *p; auto z = [](double v, double e) { return v ? v : e; };
+  g.def = p; g.dmg = d.dmg; g.power = d.power; g.dur = d.dur; g.reach = d.reach; g.spd = z(d.spd, d.tool == "pick" ? .6 : .48); g.troll = z(d.troll, 1); g.draw = z(d.draw, .8); g.guard = d.guard; g.warm = d.warm; g.dry = d.dry; g.armor = d.armor; g.sneak = d.sneak; g.knock = d.knock;
+  for (const auto& u : s.u) { const Mod* q = D.mods.get(u); if (!q) continue; auto x = [](double& a, double b) { if (b) a *= b; }; x(g.dmg, q->dmg); x(g.power, q->power); x(g.dur, q->dur); x(g.stam, q->stam); x(g.spd, q->spd); x(g.troll, q->troll); x(g.draw, q->draw); g.reach += q->reach; g.bleed += q->bleed; g.guard += q->guard; g.warm += q->warm; g.dry += q->dry; g.carry += q->carry; g.armor += q->armor; g.sneak += q->sneak; g.knock += q->knock; }
+  if (g.dur) g.dur = m::round(g.dur); return g;
+}
+Str classOf(const Str& i) { const ItemDef& d = ITEM(i); return !d.tool.empty() ? d.tool : d.wearName; }
+std::vector<Str> modsFor(const Stack& s) { std::vector<Str> l; if (!s.n || ITEM(s.i).stack != 1 || s.i == "heartlamp") return l; const Str c = classOf(s.i); for (const auto& [k, q] : D.mods.list) if (has(q.on, c)) l.push_back(k); return l; }
