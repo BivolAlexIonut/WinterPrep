@@ -1,8 +1,9 @@
 import { Sim, type Options } from '../src/shared/sim.ts';
 import { World } from '../src/shared/world.ts';
+import { rng } from '../src/shared/util.ts';
 let W: World | null = null;
 export const world = () => (W ||= new World(7));
-export function mk(o: Partial<Options> = {}) { const s = new Sim({ seed: 7, diff: 'normal', ...o }, world()); const p = s.join('a', 'Tester'); s.drain(); return { s, p }; }
+export function mk(o: Partial<Options> = {}) { const s = new Sim({ seed: 7, diff: 'normal', ...o }, world()); s.R = rng(5); /* same dice every run */ const p = s.join('a', 'Tester'); s.drain(); return { s, p }; }
 export function run(s: Sim, sec: number, dt = .1) { const log: any[] = []; for (let i = 0; i < sec / dt; i++) { s.step(dt); log.push(...s.drain()); } return log; }
 export const at = (s: Sim, p: any, x: number, z: number) => { p.x = x; p.z = z; void s; };
 /** open level ground for building tests */

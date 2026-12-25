@@ -1,0 +1,39 @@
+name: Windows build
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['src/**', 'assets/**', 'desktop/**', 'tools/**', 'tests/**', 'package*.json', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: 'windows-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run exe
+      - name: Play the packaged app
+        run: |
+          npm i --no-save playwright-core
+          node tools/desktop-smoke.mjs release/desktop-work/out/win-unpacked/Morketid.exe smoke
+      - name: Start the single-file exe
+        shell: pwsh
+        run: |
+          $p = Start-Process release/Morketid.exe -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) { Start-Sleep 2; if (Get-Process Morketid -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like 'M*rketid*' }) { $ok = $true; break } }
+          Get-Process Morketid -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not $ok) { throw 'The game window never appeared' }
+          "Window appeared after about $($i * 2) s"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: smoke, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: Morketid-Windows, path: release/Morketid.exe, compression-level: 0 }

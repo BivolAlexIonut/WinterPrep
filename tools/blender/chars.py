@@ -189,19 +189,21 @@ def human():
     part('npc_nisse', nisse)
     # ---- animation
     w = lambda t: S(2 * PI * t)
-    def gait(A, K, arm, bob, lean, el=20):
+    def gait(A, K, arm, bob, lean, el=20, sway=.022, bend=7):
+        """heel strike, loaded stance, knee-led swing; hips and chest counter-rotate"""
+        def leg(p):  # p in cycles, 0 = furthest back
+            sw = S(2 * PI * p); vel = Co(2 * PI * p)  # vel > 0: leg travelling forward
+            thigh = -sw * A - max(0, vel) ** 1.5 * A * .22; knee = K * max(0, S(2 * PI * p + PI / 2 + .55)) ** 1.4 + bend * (1 + .8 * max(0, -vel)); return (thigh, 0, 0), (knee, 0, 0)
         def f(t):
-            a, b = w(t), Co(2 * PI * t)
-            kL, kR = K * max(0, b) , K * max(0, -b)
-            return dict(hips=(lean, 0, a * 5, 0, 0, bob * (abs(b) - .6)), spine=(lean * .6, 0, -a * 8), head=(-lean * 1.3, 0, a * 3),
-                        legL=(-a * A, 0, 0), shinL=(kL + 6, 0, 0), legR=(a * A, 0, 0), shinR=(kR + 6, 0, 0),
-                        armL=(a * arm, -7, 0), foreL=(-el - max(0, -a) * 12, 0, 0), armR=(-a * arm, 7, 0), foreR=(-el - max(0, a) * 12, 0, 0))
+            a, b = w(t), Co(2 * PI * t); (lt, lk), (rt, rk) = leg(t), leg(t + .5)
+            return dict(hips=(lean, b * 3.2, a * 8, b * sway, 0, bob * (abs(b) - .62)), spine=(lean * .6, -b * 2.6, -a * 13), head=(-lean * 1.35, -b * .6, a * 5),
+                        legL=lt, shinL=lk, legR=rt, shinR=rk, armL=(a * arm + 3, -8, 0), foreL=(-el - max(0, -a) * 20, 0, 0), armR=(-a * arm + 3, 8, 0), foreR=(-el - max(0, a) * 20, 0, 0))
         return f
     A = r.anim
     A('idle', 2.4, lambda t: dict(spine=(1.5 * w(t), 0, 0), head=(-1.5 * w(t), 0, 3 * w(t / 1)), armL=(2 * w(t), -6, 0), armR=(2 * w(t), 6, 0), foreL=(-12, 0, 0), foreR=(-12, 0, 0), hips=(0, 0, 0, 0, 0, .006 * w(t))), 16)
     A('cold', 1.2, lambda t: dict(spine=(12 + w(t * 6) * 1.2, 0, 0), head=(10, 0, w(t * 6) * 3), armL=(-48, 6, -34), foreL=(-88, 0, -20), armR=(-44, -6, 34), foreR=(-92, 0, 20), hips=(0, 0, 0, 0, 0, -.03), legL=(-6, 0, 0), legR=(-6, 0, 0), shinL=(12, 0, 0), shinR=(12, 0, 0)), 24)
-    A('walk', .86, gait(28, 42, 24, .035, 4)); A('run', .56, gait(44, 78, 46, .07, 13, 70))
-    A('wade', 1.05, gait(34, 66, 30, .05, 11, 35))
+    A('walk', .86, gait(35, 50, 32, .04, 4), 20); A('run', .56, gait(44, 84, 46, .07, 13, 72, .014, 12), 16)
+    A('wade', .92, gait(35, 74, 34, .055, 10, 34, .034, 10), 20)
     def key(ks):
         def f(t):
             for (t0, p0), (t1, p1) in zip(ks, ks[1:]):
