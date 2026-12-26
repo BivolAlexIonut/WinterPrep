@@ -10,7 +10,7 @@ public:
   /** whole-body clip. "walk", "trot", "run", "wade" and "sneak" are one thing: gaits, mixed by speed and always in step */
   void play(const Str& n, double fade = .16, double speed = 1, bool restart = false); double dur(const Str& n) const { const int c = rig.clip(n); return c < 0 ? 1 : rig.clips[c].dur; }
   /** how things are carried: arms only. Empty lets the arms swing */
-  void carry(const Str& n, bool shield = false); /** one blow or throw, stretched to last `secs`; the legs join in when they have nothing else to do */ void strike(const Str& n, double secs); /** a drawn bow, 0..1; below zero lets go */ void drawTo(double k); bool striking() const { return sk.on; }
+  void carry(const Str& n, bool shield = false); /** one blow or throw, stretched to last `secs`; the legs join in when they have nothing else to do */ void strike(const Str& n, double secs); /** a drawn bow, 0..1; below zero lets go */ void drawTo(double k); /** breaks off the blow */ void halt() { sk.on = false; } bool striking() const { return sk.on; }
   /** what happened to the body since the last frame */
   void moved(double vx, double vz, double dt); void lookAt(double yaw, double pitch) { lkY = yaw; lkP = pitch; } void jolt(double x, double z) { fvx += x; fvz += z; }
   /** height of whatever one stands on; without it feet stay on a flat floor */

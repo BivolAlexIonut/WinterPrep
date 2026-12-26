@@ -4,7 +4,7 @@
 using namespace pal;
 static Str S(int n) { return std::to_string(n); }
 static const char* const DIFF[3] = {"cosy", "normal", "fimbul"}; static const char* const DNAME[3] = {"Koselig", "Nordic", "Fimbul"}; static const char* const DTEXT[3] = {"Gentle cold, softer wolves. For building and wandering.", "The winter as intended. Death costs you your pack.", "Colder, hungrier, and you only get one life."};
-static const int LONG[3] = {960, 1440, 2160}; static const char* const LNAME[3] = {"Brisk", "Natural", "Long"}; static const char* const LTEXT[3] = {"A day takes 16 minutes.", "A day takes 24 minutes, one second for every minute.", "A day takes 36 minutes. Time for far expeditions."};
+static const int SPANS[3] = {960, 1440, 2160}; static const char* const LNAME[3] = {"Brisk", "Natural", "Long"}; static const char* const LTEXT[3] = {"A day takes 16 minutes.", "A day takes 24 minutes, one second for every minute.", "A day takes 36 minutes. Time for far expeditions."};
 static int diffAt(const Str& d) { for (int i = 0; i < 3; i++) if (d == DIFF[i]) return i; return 1; }
 
 // ---------------------------------------------------------------- the shelf
@@ -65,7 +65,7 @@ void App::drawMake() {
     lab("Difficulty"); const int d = diffAt(store.str("diff", "normal")); int p = k.segments("df", {x, y, bw, 38}, {DNAME[0], DNAME[1], DNAME[2]}, d); if (p >= 0) store.set("diff", DIFF[p]); y += 43; y += c.para(DTEXT[d], x, y, bw, 14.5, Col(mute), PLAIN, 19) + 13;
     lab("Length of a day"); const int l = (int)clamp(store.num("long", 1), 0, 2); p = k.segments("ln", {x, y, bw, 38}, {LNAME[0], LNAME[1], LNAME[2]}, l); if (p >= 0) store.set("long", p); y += 43; y += c.para(LTEXT[l], x, y, bw, 14.5, Col(mute), PLAIN, 19) + 13; bool t = store.yes("lessons", true); if (k.check("les", x, y, bw, "Teach me as I go: first steps, and what new things are for", t)) store.set("lessons", t); y += 40;
     back = k.button("back", {x, y, 98, 44}, "Back"); go = k.button("go", {x + 105, y, 240, 44}, "Begin the winter", {true, false, 17}); y += 44; return y - y0; });
-  if (back || (k.in.esc && k.focus.empty())) turnTo(Who); else if (go) { Winter s; s.id = freshId(); s.name = worldF.empty() ? dn : worldF; s.seed = seed; s.diff = store.str("diff", "normal"); s.hero = heroId; s.day = LONG[(int)clamp(store.num("long", 1), 0, 2)]; s.lessons = store.yes("lessons", true); s.at = (double)std::time(nullptr); slots.insert(slots.begin(), s); slotId = s.id; solo(J(), seed); }
+  if (back || (k.in.esc && k.focus.empty())) turnTo(Who); else if (go) { Winter s; s.id = freshId(); s.name = worldF.empty() ? dn : worldF; s.seed = seed; s.diff = store.str("diff", "normal"); s.hero = heroId; s.day = SPANS[(int)clamp(store.num("long", 1), 0, 2)]; s.lessons = store.yes("lessons", true); s.at = (double)std::time(nullptr); slots.insert(slots.begin(), s); slotId = s.id; solo(J(), seed); }
 }
 /** open a winter from the shelf */
 void App::play(const Str& id) { const J sv = store.read("w-" + id + ".json"); if (!sv.isObj()) { message("This winter could not be read. Its file may be damaged."); return; } slotId = id; solo(sv, 0); }
