@@ -16,7 +16,7 @@ struct World {
   /** 2 m fields: metres to the sea, to the river, trail strength, bare rock; and what covers the ground, for drawing */
   std::vector<float> seaF, rivF, trailF, rockF, openF; std::vector<uint8_t> cover, cover2, cover3;
   /** gen 2 is the land of versions 1.3 to 2.2, 25 the same with more iron, 3 has open water and many kinds of ground */
-  explicit World(int seed, int gen = 3); Soil soil(double x, double z) const; Soil soil(double x, double z, double h, double sl, double f) const; /** water that carries nobody: one swims */ bool open(double x, double z) const { return gen >= 3 && isWater(x, z) && field(openF, x, z) < 0; }
+  explicit World(int seed, int gen = 3); Soil soil(double x, double z) const; Soil soil(double x, double z, double h, double sl, double f) const; /** water that carries nobody: one swims */ bool open(double x, double z) const { return gen == 3 && isWater(x, z) && field(openF, x, z) < 0; }
   double field(const std::vector<float>& A, double x, double z) const;
   /** metres inland, negative out on the fjord */
   double sea(double x, double z) const { return field(seaF, x, z); }
