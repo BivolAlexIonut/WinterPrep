@@ -2,24 +2,20 @@ name: C++ version
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['native/**', 'src/shared/**', 'assets/**', '.github/workflows/native.yml']
+    paths: ['native/**', 'assets/**', '.github/workflows/native.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency: { group: 'native-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   rules:
-    name: Same rules as the TypeScript version
+    name: The rules, played without a window
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: node native/tools/export.mjs && git diff --exit-code native/data/game.json
       - run: cmake -B build -DGAME=OFF native && cmake --build build -j4
-      - run: node native/tests/parity.mjs build 24 48
+      - run: ./build/rules_test native/data/game.json 24 5000
   exe:
     name: Windows program
     runs-on: ubuntu-latest

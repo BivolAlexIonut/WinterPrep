@@ -23,10 +23,9 @@ target_include_directories(rules PUBLIC src third_party/fdlibm)
 target_link_libraries(rules PUBLIC fdlibm)
 
 enable_testing()
-add_executable(world_test tests/world_test.cpp)
-target_link_libraries(world_test rules)
-add_executable(sim_test tests/sim_test.cpp)
-target_link_libraries(sim_test rules)
+add_executable(rules_test tests/rules_test.cpp)
+target_link_libraries(rules_test rules)
+add_test(NAME rules COMMAND rules_test ${CMAKE_CURRENT_SOURCE_DIR}/data/game.json 6 3000)
 
 option(GAME "Build the game itself, not only the rules" ON)
 if(GAME)

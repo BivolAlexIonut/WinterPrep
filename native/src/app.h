@@ -6,7 +6,9 @@
 #include "ui.h"
 /** one winter on the shelf */
 struct Winter { Str id, name, diff, hero; int seed = 1; double day = 1440, t = 0, played = 0, at = 0; bool lessons = true, pic = false; };
+struct Script;
 struct App {
+  friend struct Script;
   enum Screen { Front, Shelf, Who, Make }; Screen titleAt = Front; std::vector<Winter> slots; Str slotId, worldF, renaming, renameF; bool shelfOld = true; GLuint shelfTex = 0; Winter* slotOf(const Str& id); void loadSlots(); void keepSlots(); Str freshId() const; void dropSlot(const Str& id); void copySlot(const Str& id); void photograph(); void hangPictures(); void sheet(double w, double solid, const std::function<double(double)>& body); void turnTo(Screen p); void drawFront(); void drawShelf(); void drawWho(); void drawMake(); void play(const Str& id); Str mapFile() const;
   SDL_Window* win = nullptr; Store store; Audio audio; Renderer pictures; Canvas canvas; Kit kit{canvas}; double now = 0; int W = 1280, H = 720; bool quit = false;
   // sessions: destroyed in the reverse order they are listed

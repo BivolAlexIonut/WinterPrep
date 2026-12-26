@@ -2,8 +2,16 @@
 wait 1
 want title
 shot 1-title.bmp
-new 7
+clicktext Start a new winter
+wait 0.4
+shot 1b-who.bmp
+clicktext Next
 wait 0.3
+seed 7
+wait 0.2
+shot 1c-world.bmp
+clicktext Begin the winter
+wait 0.5
 want dialog
 key Return
 wait 0.2
@@ -41,9 +49,11 @@ wait 0.2
 want map
 shot 5-map.bmp
 key M
+xp 3000
 key K
-wait 0.2
+wait 0.4
 want skills
+shot 5b-skills.bmp
 key K
 key J
 wait 0.2
@@ -73,6 +83,35 @@ sky clear
 full
 wait 0.5
 shot 8-night.bmp
+tp farm
+tp 66 236
+give bigtent 1
+give campstove 1
+give firewood 4
+give bark 2
+place bigtent 0 -5
+place campstove 0.9 -5.4
+walkto 0 -4.6
+usenear campstove
+sim 3
+wait 0.6
+shot 8b-tent.bmp
+event star
+sim 3
+tpmark star 3
+wait 1
+shot 8c-star.bmp
+beast wolf 0 3
+sim 1
+kill
+wait 1.2
+shot 8d-limp.bmp
+crew 1
+sim 2
+board
+wait 0.3
+want board
+closeui
 camp
 wait 0.3
 want dialog

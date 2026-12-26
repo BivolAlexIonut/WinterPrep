@@ -2,7 +2,10 @@
 wait 1
 want title
 shot 9-title.bmp
-click 150 344
+clicktext Your winters
+wait 0.6
+shot 9b-shelf.bmp
+clicktext Play
 wait 1.5
 want play
 have compass 1
