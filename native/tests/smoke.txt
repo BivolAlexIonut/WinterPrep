@@ -106,6 +106,51 @@ sim 1
 kill
 wait 1.2
 shot 8d-limp.bmp
+time 3.5
+full
+give stone 30
+give log 6
+give hide 3
+give steelsword 1
+give iron 4
+give coal 4
+give rune_mannaz 1
+place forge 2 3
+sim 1
+usenear forge
+run 1
+want forge
+shot 8e-forge.bmp
+cmd {"c":"mod","i":2,"u":"t1"}
+closeui
+give ritestone 1
+give meat 9
+give bone 9
+give pelt 3
+time 3.9
+place ritestone -2 -2
+sim 1
+usenear ritestone
+run .8
+want saga
+shot 8f-saga.bmp
+closeui
+safe
+boss lindorm 6 -6
+sim 5
+run .5
+shot 8g-boss.bmp
+bosshp .01
+bossmove leap
+sim 2
+beaten grabein
+key L
+run .5
+want saga
+clicktext Runes
+run .5
+shot 8h-runes.bmp
+closeui
 crew 1
 sim 2
 board

@@ -22,10 +22,12 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 | --- | --- |
 | `src/world`, `state`, `sim`, `wild`, `calendar`, `data`, `host` | The rules. No window, no drawing. |
 | `src/camp` | The lost crew, errands, things that happen, the three old beasts. |
+| `src/boss` | The great beasts: ritual, moves, phases, what they throw and leave. All of it from the `bosses` entries in `game.json`. |
 | `src/physics` | Loose things, falling trees and limp bodies, moved by Jolt. Only looks: the rules never wait for it. |
 | `src/actor` | Bodies: gaits that follow the speed, arms in layers, feet on the real ground, hair and tails that trail. |
 | `src/game`, `view`, `render`, `shaders.h`, `gl`, `assets` | What the player's side knows and how it is drawn. |
 | `src/draw2d`, `kit`, `ui`, `guide` | The interface: one draw call, buttons and windows, the game's own windows, the lessons. |
+| `src/ui_saga`, `gear`, `viewboss` | The saga book and the forge; parts and runes seen on every weapon; beasts, warnings on the snow and the anvil close-up. |
 | `src/app`, `title`, `main`, `audio`, `net`, `store` | Sessions, input, title and saves, synthesised sound, co-op over TCP, settings. |
 | `data/game.json` | All content: items, recipes, buildings, animals, skills, crew, errands. Edit it by hand. |
 | `assets` | Models only this version has: people and animals on new skeletons, camping, new weapons. Made by `tools/rig` with Blender's Python module, packed by `tools/assets.mjs`. |
