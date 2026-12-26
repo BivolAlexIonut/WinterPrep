@@ -5,7 +5,7 @@
 #include "render.h"
 class Actor {
 public:
-  Rig& rig; Str kind, cur, held; Stack gearS; V3 pos; double yaw = 0, pitch = 0, scale = 1; bool visible = true, seen = false; double flash = 0, tall = 1, wide = 1; V3 tint{1};
+  Rig& rig; Str kind, cur, held; Stack gearS; V3 pos; double yaw = 0, pitch = 0, scale = 1; bool visible = true, seen = false; double flash = 0, tall = 1, wide = 1; V3 tint{1}; /** seen better than the night would allow */ double lift = 1;
   explicit Actor(const Str& kind, const Str& npc = "");
   /** whole-body clip. "walk", "trot", "run", "wade" and "sneak" are one thing: gaits, mixed by speed and always in step */
   void play(const Str& n, double fade = .16, double speed = 1, bool restart = false); double dur(const Str& n) const { const int c = rig.clip(n); return c < 0 ? 1 : rig.clips[c].dur; }
