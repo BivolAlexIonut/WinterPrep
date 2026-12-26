@@ -5,7 +5,7 @@
 enum Vit { V_HP, V_WARM, V_FOOD, V_WATER, V_REST, V_STAM, V_WET, V_KOS, V_FELT, V_AIR, V_SHEL, V_DOWN, V_LOGS, V_HEAT, V_MAXSTAM, V_CRACK, V_Y, V_SCENT, V_BALM, V_TOP, VITS };
 struct Trace { struct S { double t, x, z, r; }; std::vector<S> b; void push(double t, double x, double z, double r) { b.push_back({t, x, z, r}); if (b.size() > 8) b.erase(b.begin()); } void sample(double t, double& x, double& z, double& r); };
 struct PView { Str id, name; int color = 0, hair = 0; bool on = true; Str ch; Str eq[SLOTS]; Dye dy[WORN]; Trace path; double x = 0, z = 0, r = 0; Str a = "idle", held; int f = 0; double v[VITS] = {}; bool known = false; double down() const { return v[V_DOWN]; } };
-struct MView { int id = 0; Str k; const MobDef* d = nullptr; Trace path; double x = 0, z = 0, r = 0; Str a; double hp = 1, seen = 0, alt = 0; Str own; };
+struct MView { int id = 0; Str k; const MobDef* d = nullptr; Trace path; double x = 0, z = 0, r = 0; Str a; double hp = 1, seen = 0, alt = 0, big = 1; Str own; };
 struct Aim { enum K { None, NodeT, StructT, ItemT, MobT, PlayerT, IceT } k = None; int id = 0; Str pid; double x = 0, z = 0, y = 0; Str text, alt, name; explicit operator bool() const { return k != None; } };
 struct Link { virtual ~Link() = default; virtual void send(const J& cmd) = 0; virtual void state(const Sim::Report& r) = 0; enum Role { Alone, Hosting, Joined } role = Alone; };
 struct Game {

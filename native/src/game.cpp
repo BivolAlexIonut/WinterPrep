@@ -13,7 +13,7 @@ void Game::apply(const J& m) {
   else if (k == "st") { Struct s = Struct::from(m["s"]); if (const Struct* o = st->get(s.id)) old = std::make_unique<Struct>(*o); if (s.hasInv) conts["s" + std::to_string(s.id)] = s.inv; st->add(std::move(s)); }
   else if (k == "sx") { if (const Struct* o = st->get(m["id"].i())) { old = std::make_unique<Struct>(*o); st->remove(o->id); } }
   else if (k == "fuel") { if (Struct* s = st->get(m["id"].i())) s->fuel = m["f"].num(); }
-  else if (k == "it") { Ground g = Ground::from(m["g"]); oldItem = st->items.count(g.id); st->items[g.id] = g; } else if (k == "ix") { oldItem = st->items.erase(m["id"].i()) > 0; }
+  else if (k == "it") { Ground g = Ground::from(m["g"]); oldItem = st->items.count(g.id); st->items[g.id] = g; } else if (k == "ix") { oldItem = st->items.erase(m["id"].i()) > 0; } else if (k == "im") { auto i = st->items.find(m["id"].i()); if (i != st->items.end()) { i->second.x = m["x"].num(); i->second.z = m["z"].num(); i->second.y = m["y"].num(); i->second.high = i->second.y != 0; } }
   else if (k == "inv") { inv = invFrom(m["inv"]); invN++; for (int i = 0; i < SLOTS; i++) eq[i] = Stack::from(m["eq"][EQUIP[i]]); kg = m["kg"].num(); cap = m["cap"].num(); } else if (k == "cont" || k == "open") { conts[m["id"].str()] = invFrom(m["inv"]); if (k == "open") onlyOf = m["only"].str(); } else if (k == "skills") skills(m["s"]);
   else if (k == "job") { const J& j = m["j"]; job = {}; if (!j.isNull()) job = {true, j["r"].str(), j["d"].num(1), j["n"].i(), 0}; }
   else if (k == "warp") { x = m["x"].num(); z = m["z"].num(); fy = m["y"].isNull() ? st->stand(x, z, fy) : m["y"].num(); if (m["alive"]) dead = false; if (!m["soft"]) vx = vz = 0; }
@@ -37,7 +37,7 @@ void Game::move(double dt, double mx, double mz, bool run, double trail, bool ac
     else { const double deep = fl || ice ? 1.06 : lrp(.76, 1.06, clamp(trail * 1.5)); sp = (can ? 5.7 : 3.55) * deep * (step ? .68 : 1); const double g = st->ground(x + ux * .5, z + uz * .5) - st->ground(x - ux * .5, z - uz * .5); if (!fl) sp *= clamp(1 - g * .55, .5, 1.1); }
     if (kg > cap) sp *= .62; if (warm < 25) sp *= .85; if (has(runes, "raidho")) sp *= 1.08; if (f & F_SNEAK) sp *= .5; if (act) sp *= .22; sp *= 1 + fx(Fx::speed);
   }
-  const double tx = l > .01 ? mx / l * sp : 0, tz = l > .01 ? mz / l * sp : 0, k = 1 - std::exp(-dt * (ski ? 2.4 : ice ? 4.5 : 13)); vx = lrp(vx, tx, k); vz = lrp(vz, tz, k); double ax = vx, az = vz; if (dodge > 0) { const double q = 9.5 * (dodge / .32); ax = std::sin(dr) * q; az = std::cos(dr) * q; }
+  const double tx = l > .01 ? mx / l * sp : 0, tz = l > .01 ? mz / l * sp : 0, k = 1 - std::exp(-dt * (ski ? 2.4 : ice ? 4.5 : 13)); vx = lrp(vx, tx, k); vz = lrp(vz, tz, k); double ax = vx, az = vz; if (dodge > 0) { const double q = 8.6 * (dodge / .42); ax = std::sin(dr) * q; az = std::cos(dr) * q; }
   const double ox = x, oz = z; const Pos p = st->move(x, z, ax * dt, az * dt, .3, false, fy); x = p.x; z = p.z; fy = p.y; moving = std::hypot(x - ox, z - oz) / std::max(dt, 1e-3); running = can && l > .01 && moving > 1.5; if (running) stam = std::max(0., stam - dt * (ski ? 4.5 : 8.5)); y = lrp(y, fy, 1 - std::exp(-dt * 16)); if (std::fabs(y - fy) > 2) y = fy;
 }
 void Game::report(double now) { if (now - lastSend < .08 || !link) return; lastSend = now; f = (running ? F_RUN : 0) | (ski ? F_SKI : 0) | (dodge > .04 ? F_DODGE : 0) | (f & F_SNEAK); link->state({r2(x), r2(z), r2(fy), r2(r), a, h, f}); }

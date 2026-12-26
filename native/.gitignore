@@ -1,2 +1,4 @@
 data/assets.bin
 build*/
+assets/raw/
+tools/rig/__pycache__/

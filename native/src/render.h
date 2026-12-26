@@ -25,22 +25,10 @@ private:
   std::vector<std::unique_ptr<Pool>> pools; std::unordered_map<int, int> where; std::vector<Handle> hs{1}; std::vector<int> freeIds; std::vector<std::pair<int, Inst>> loose; GLuint lvao = 0, lvbo = 0;
 };
 
-/** One moving body: a skeleton, its clips, its clothes and what it holds. */
+/** what one garment looks like on one body */
 struct Wear { bool on = false, furry = false; V3 tint{1}; V4 d1{1, 1, 1, 0}, d2{1, 1, 1, 0}; int pat = 0; };
 struct Outfit { Str ch; Str eq[SLOTS]; Dye dy[WORN]; int color = 0, hair = 0; bool operator==(const Outfit& o) const { if (ch != o.ch || color != o.color || hair != o.hair) return false; for (int i = 0; i < SLOTS; i++) if (eq[i] != o.eq[i]) return false; for (int i = 0; i < WORN; i++) if (!(dy[i] == o.dy[i])) return false; return true; } };
-class Actor {
-public:
-  Rig& rig; Str kind, cur, held; V3 pos; double yaw = 0, pitch = 0, scale = 1; bool visible = true, seen = false; double flash = 0, tall = 1, wide = 1;
-  explicit Actor(const Str& kind, const Str& npc = "");
-  /** Cross-fade to a clip. Gaits hand over their phase, so changing pace never restarts a step. */
-  void play(const Str& n, double fade = .16, double speed = 1, bool restart = false); double dur(const Str& n) const { const int c = rig.clip(n); return c < 0 ? 1 : rig.clips[c].dur; }
-  /** put on what they wear, in their colours; empty places show the survivor's own clothes */
-  void dress(const Outfit& o, int logs, bool skis, int bare = 0); void hold(Str id); void grip(double k) { gripK = k; } V3 tip(double y = .62) const; void update(double dt); double pace(double moved, double dt);
-  /** fewer fur layers when the camera is far */
-  void lod(double zoom) { layers = zoom < 11 ? 9 : zoom < 19 ? 7 : 5; } M4 world() const; void submit(Pools& p) const; std::vector<Wear> parts; std::vector<M4> bones; int layers = 9;
-private:
-  struct Act { int clip; double t = 0, speed = 1, w = 0; bool once = false; }; std::vector<Act> live; double rate = 6, sp = 0, gripK = 0; Outfit worn; int wl = -1, wb = -1; bool ws = false; Str shield; std::vector<M4> node; int headNode = -1, handL = -1, handR = -1, foreL = -1; V3 headScale{1}; void weigh(double dt); M4 grab() const; Act* act(int clip) { for (auto& a : live) if (a.clip == clip) return &a; return nullptr; }
-};
+class Actor;
 
 struct Spark { double v = .5, vy = 1, s = .1, s1 = -1, life = 1; uint32_t c = 0xffffff; double a = 1, g = 0, d = 1, dx = 0, dz = 0; };
 /** particles, falling snow and flames */

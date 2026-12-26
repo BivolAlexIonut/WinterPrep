@@ -1,0 +1,84 @@
+{
+ "arcticfox": {
+  "walk": 0.557,
+  "trot": 1.646,
+  "run": 4.569
+ },
+ "bear": {
+  "walk": 1.2,
+  "trot": 2.8,
+  "run": 5.9
+ },
+ "dog": {
+  "walk": 0.966,
+  "trot": 2.853,
+  "run": 7.4
+ },
+ "fox": {
+  "walk": 0.669,
+  "trot": 1.975,
+  "run": 5.483
+ },
+ "hare": {
+  "walk": 0.372,
+  "trot": 1.097,
+  "run": 3.046
+ },
+ "human": {
+  "walk": 1.25,
+  "jog": 3.4,
+  "run": 5.7,
+  "sneak": 1.7,
+  "wade": 2.7
+ },
+ "lynx": {
+  "walk": 1.078,
+  "trot": 3.182,
+  "run": 7.4
+ },
+ "moose": {
+  "walk": 1.1,
+  "trot": 2.8,
+  "run": 9.07
+ },
+ "muskox": {
+  "walk": 1,
+  "trot": 2.6,
+  "run": 5.8
+ },
+ "otter": {
+  "walk": 0.316,
+  "trot": 0.933,
+  "run": 2.589
+ },
+ "polarbear": {
+  "walk": 1.3,
+  "trot": 2.9,
+  "run": 6.259
+ },
+ "reindeer": {
+  "walk": 1.2,
+  "trot": 3,
+  "run": 7
+ },
+ "roedeer": {
+  "walk": 1.1,
+  "trot": 2.8,
+  "run": 7.6
+ },
+ "stoat": {
+  "walk": 0.158,
+  "trot": 0.466,
+  "run": 1.295
+ },
+ "wolf": {
+  "walk": 1.226,
+  "trot": 3.6,
+  "run": 6.3
+ },
+ "wolverine": {
+  "walk": 0.669,
+  "trot": 1.975,
+  "run": 5.483
+ }
+}

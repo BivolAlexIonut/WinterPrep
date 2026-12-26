@@ -1,4 +1,4 @@
-#include "render.h"
+#include "actor.h"
 #include "shaders.h"
 #include <cstring>
 static const Quality QS[3] = {{"low", .9, 1024, false, 46, 2500, 3, 0, false, false, 0, 4}, {"medium", 1, 2048, true, 56, 6500, 4, 2, true, false, .6, 3}, {"high", 1.5, 3072, true, 66, 11000, 6, 4, true, true, 1, 2}};
@@ -31,45 +31,6 @@ void Pools::draw(Pass pass) {
   for (size_t i = 0; i < loose.size(); i++) { const Model& m = A.models[loose[i].first]; instAttribs(i * sizeof(Inst)); gl.DrawElementsInstancedBaseVertex(GL_TRIANGLES, m.count, GL_UNSIGNED_SHORT, (const void*)((size_t)m.start * 2), 1, m.base); }
 }
 
-// ---------------------------------------------------------------- bodies
-static bool in(const Str& s, std::initializer_list<const char*> l) { for (const char* q : l) if (s == q) return true; return false; }
-static bool gait(const Str& n) { return in(n, {"walk", "wade", "trot", "run"}); }
-static bool once(const Str& n) { return in(n, {"chop", "mine", "stab", "hammer", "pick", "fall", "bow", "attack", "die", "roar", "smash", "reel", "slash", "throw"}); }
-Actor::Actor(const Str& k, const Str& npc) : rig(A.rig(k)), kind(k), parts(rig.parts.size()), bones(rig.joints.size()), node(rig.nodes.size()) {
-  headNode = rig.node("head"); handL = rig.node("handL"); handR = rig.node("handR"); foreL = rig.node("foreL"); for (size_t i = 0; i < parts.size(); i++) { parts[i].on = k != "human" || rig.parts[i].name == npc; parts[i].furry = rig.parts[i].furCount > 0; } play("idle", 0); update(0);
-}
-void Actor::play(const Str& n, double fade, double speed, bool restart) {
-  const int c = rig.clip(n); if (c < 0) return; Act* a = act(c); if (cur == n && !restart) { if (a) a->speed = speed; return; } double phase = -1; if (gait(n) && gait(cur)) if (const Act* p = act(rig.clip(cur))) phase = std::fmod(p->t / rig.clips[p->clip].dur, 1);
-  if (!a) { live.push_back({c}); a = &live.back(); } else if (restart || once(n)) a->t = 0; a->speed = speed; a->once = once(n); if (phase >= 0) a->t = phase * rig.clips[c].dur; cur = n; rate = 1 / std::max(fade, 1e-3); if (fade <= 0) for (Act& q : live) q.w = q.clip == c ? 1 : 0; weigh(0);
-}
-void Actor::weigh(double dt) { const int c = rig.clip(cur); for (size_t i = 0; i < live.size();) { Act& a = live[i]; a.w = clamp(a.w + (a.clip == c ? 1 : -1) * dt * rate); if (a.w <= 0 && a.clip != c) live.erase(live.begin() + i); else i++; } }
-void Actor::update(double dt) {
-  weigh(dt); double sum = 0; for (Act& a : live) { a.t += dt * a.speed; const double d = rig.clips[a.clip].dur; a.t = a.once ? std::min(a.t, d) : std::fmod(a.t, d); sum += a.w; }
-  const int nn = (int)rig.nodes.size(); for (int i = 0; i < nn; i++) {
-    const RigNode& N = rig.nodes[i]; V3 t(0); Qt q{0, 0, 0, 0}; for (const Act& a : live) { const float w = (float)(sum > 0 ? a.w / sum : 1); if (w <= 0) continue; const Clip& c = rig.clips[a.clip]; const double f = clamp(a.t / c.dur) * (c.frames - 1); const int f0 = std::min((int)f, c.frames - 1), f1 = std::min(f0 + 1, c.frames - 1); const float u = (float)(f - f0); const int16_t *p0 = &rig.pos[((c.first + f0) * nn + i) * 3], *p1 = &rig.pos[((c.first + f1) * nn + i) * 3], *r0 = &rig.rot[((c.first + f0) * nn + i) * 4], *r1 = &rig.rot[((c.first + f1) * nn + i) * 4]; const float k0 = (1 - u) * w / 8000.f, k1 = u * w / 8000.f; t += V3(p0[0] * k0 + p1[0] * k1, p0[1] * k0 + p1[1] * k1, p0[2] * k0 + p1[2] * k1);
-      const float A0[4] = {(float)r0[0], (float)r0[1], (float)r0[2], (float)r0[3]}, B0[4] = {(float)r1[0], (float)r1[1], (float)r1[2], (float)r1[3]}; const float s = A0[0] * B0[0] + A0[1] * B0[1] + A0[2] * B0[2] + A0[3] * B0[3] < 0 ? -1.f : 1.f; float e[4]; for (int k = 0; k < 4; k++) e[k] = A0[k] * (1 - u) + B0[k] * s * u; const float l = std::sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2] + e[3] * e[3]), g = (q.x * e[0] + q.y * e[1] + q.z * e[2] + q.w * e[3] < 0 ? -w : w) / (l > 0 ? l : 1); q.x += e[0] * g; q.y += e[1] * g; q.z += e[2] * g; q.w += e[3] * g; }
-    const float l = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w); if (l > 1e-6) { q.x /= l; q.y /= l; q.z /= l; q.w /= l; } else q = N.q; const M4 L = M4::trs(t, q, i == headNode ? N.s * headScale : N.s); node[i] = N.parent < 0 ? L : node[N.parent] * L;
-  } for (size_t j = 0; j < bones.size(); j++) bones[j] = node[rig.joints[j]] * rig.nodes[rig.joints[j]].unrest;
-}
-double Actor::pace(double moved, double dt) { if (dt > 1e-3) sp += (std::min(14., moved / dt) - sp) * (1 - std::exp(-dt * 9)); return sp; }
-static V4 dyeOf(int i) { if (i <= 0 || i >= (int)D.dyes.size() || D.dyes[i].hex.empty()) return {1, 1, 1, 0}; return V4(hexc(D.dyes[i].hex), 1); }
-void Actor::dress(const Outfit& o, int logs, bool skis, int bare) {
-  shield = bare ? "" : o.eq[OFF]; if (wl == logs && ws == skis && wb == bare && worn == o) return; worn = o; wl = logs; ws = skis; wb = bare; const Hero& H = heroOf(o.ch); const Look& L = H.look; tall = H.h; wide = H.w; headScale = {H.head * std::sqrt(H.h / H.w), H.head * std::sqrt(H.w / H.h), H.head * std::sqrt(H.h / H.w)};
-  const bool own = !o.ch.empty(); std::unordered_map<Str, Dye> on; auto put = [&](const Str& n, Dye d = {}) { if (!n.empty()) on[n] = d; }; auto at = [&](int i, const Str& d) { const ItemDef* q = o.eq[i].empty() ? nullptr : D.items.get(o.eq[i]); return q && !q->look.empty() ? q->look : d; };
-  put(L.face); put(L.tail); if (!L.beard.empty()) put(L.beard); else if (!own && o.hair % 2) put("beard"); const Str hat = bare > 1 ? "" : at(HEAD, L.hat); if (!hat.empty()) { put(hat, o.dy[W_HEAD]); if (L.tail.empty() || o.ch == "halvard") put("hairlow"); } else put(L.hair); put(at(BODY, L.coat), o.dy[W_BODY]); put(at(HANDS, L.mitt.empty() ? "mitt_bare" : L.mitt), o.dy[W_HANDS]); put(at(FEET, L.boot.empty() ? "boot_leather" : L.boot), o.dy[W_FEET]);
-  if (bare < 2 && !in(o.eq[BODY], {"bearcloak", "polarcoat", "sealcoat"}) && (L.scarf || !o.eq[BODY].empty() || o.dy[W_SCARF].any())) put("scarf", o.dy[W_SCARF]); if (!bare) put("pack", o.dy[W_PACK]); for (int i = 1; i <= logs; i++) put("logs" + std::to_string(i)); if (skis) put("skis");
-  const V4 c(hexc(D.colors[o.color % D.colors.size()]), 1); static const uint32_t HC[5] = {0x6b4630, 0xc99a55, 0x3a2c26, 0xa34a2a, 0xb9b4ab}; const V3 hc = own ? (o.hair > 0 && o.hair < (int)D.hairs.size() && !D.hairs[o.hair].hex.empty() ? hexc(D.hairs[o.hair].hex) : hexc(H.hc)) : hexc(HC[o.hair / 2 % 5]);
-  for (size_t i = 0; i < parts.size(); i++) { const Str& n = rig.parts[i].name; auto d = on.find(n); Wear& w = parts[i]; w = {}; w.furry = rig.parts[i].furCount > 0; w.on = d != on.end(); if (!w.on) continue; if (starts(n, "hair") || starts(n, "beard") || starts(n, "tail")) { w.tint = hc; continue; } w.d1 = dyeOf(d->second.main); w.d2 = dyeOf(d->second.trim); w.pat = d->second.pat; if (!w.d1.w && (n == "coat_anorak" || n == "hat_wool" || n == "scarf")) w.d1 = n == "scarf" && o.eq[BODY].empty() ? V4(hexc(0xf1e6d2), 1) : own && n == "scarf" ? V4(hexc(0xb8483c), 1) : c; }
-}
-void Actor::hold(Str id) { const ItemDef* d = id.empty() ? nullptr : D.items.get(id); if (!d || d->wear >= 0 || d->mul || id == "log" || id == "skis" || A.model(d->icon) < 0) id = ""; held = id; }
-/** angle the tool: 0 carried, 1 in line with the arm (mid-swing) */
-M4 Actor::grab() const {
-  const Str& t = ITEM(held).tool; V3 p(0, -.03, .02); Qt q; const double k = gripK; const V3 X(1, 0, 0), Y(0, 1, 0); if (t == "torch") q = axis(X, .35); else if (t == "lantern") p = {0, -.02, .06}; else if (t == "bow") q = axis(X, PI / 2); else if (t == "rod") q = axis(X, PI - .85); else if (t == "crossbow") { q = axis(X, PI / 2 + .45); p = {0, -.02, .1}; } else if (t == "spear") q = axis(X, lrp(.12, PI - 1.45, k)); else if (t.empty()) p = {0, -.12, .06}; else if (held == "sling") q = axis(X, .2); else if (held != "snowball") q = mul(axis(X, lrp(2.0, PI + .12, k)), axis(Y, t == "pick" ? PI / 2 : -PI / 2));
-  const int b = t == "bow" ? handL : handR; return world() * node[b] * M4::trs(p, q, V3(held == "snowball" ? .5 : !t.empty() ? 1 : .55));
-}
-V3 Actor::tip(double y) const { return held.empty() ? pos : grab().at({0, y, 0}); }
-M4 Actor::world() const { const double s = scale * (1 + flash * .07); return M4::trs(pos, yxz(pitch, yaw, 0), {wide * s, tall * s, wide * s}); }
-void Actor::submit(Pools& p) const { if (!visible) return; if (!held.empty()) p.once(A.model(ITEM(held).icon), grab()); if (!shield.empty()) { const int m = A.model(ITEM(shield).icon); if (m >= 0) p.once(m, world() * node[foreL] * M4::trs({.1, -.12, .02}, axis({0, 1, 0}, 1.25), V3(1))); } }
 
 // ---------------------------------------------------------------- particles, snowfall, fire
 static Str head(const Quality* q = nullptr, const char* extra = "") { return Str("#version 330 core\n#define RICH ") + (q && q->rich ? "1" : "0") + "\n#define A2C " + (q && q->msaa ? "1" : "0") + "\n" + extra + "\n" + G_FRAME; }

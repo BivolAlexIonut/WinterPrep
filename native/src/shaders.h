@@ -55,7 +55,7 @@ void main(){ vI=iA; vP=iP.xy; vM=1.-uv1.y; vT=uv; vL=floor(uv1.x*32.); vC=col; v
  vec4 h=vec4(q,1.); vW=vec3(dot(r0,h),dot(r1,h),dot(r2,h)); mat3 m=mat3(r0.x,r1.x,r2.x,r0.y,r1.y,r2.y,r0.z,r1.z,r2.z); vN=normalize(m*(nor/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])))); gl_Position=SPACE*vec4(vW,1.); })";
 inline const char* const G_SKIN_VS = R"(
 layout(location=0) in vec3 pos; layout(location=1) in vec3 nor; layout(location=2) in vec4 col; layout(location=3) in vec2 uv; layout(location=4) in vec2 uv1; layout(location=5) in ivec4 jo; layout(location=6) in vec4 we;
-uniform mat4 uM; uniform mat4 uB[16]; uniform float uFurLen; uniform vec4 uTintC;
+uniform mat4 uM; uniform mat4 uB[32]; uniform float uFurLen; uniform vec4 uTintC;
 out vec3 vW,vN; out vec4 vC,vI; out vec2 vT,vP; out float vL,vM,vS;
 void main(){ vI=vec4(0.); vP=vec2(0.); vM=1.-uv1.y; vT=uv; vL=floor(uv1.x*32.); vC=vec4(col.rgb*uTintC.rgb,col.a); vec3 q=pos; vS=0.;
 #if FUR

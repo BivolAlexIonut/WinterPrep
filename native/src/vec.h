@@ -33,3 +33,5 @@ inline float unsrgb(float c) { return c <= .04045f ? c / 12.92f : std::pow((c + 
 /** colours are written as on the web and used as light */
 inline V3 hexc(uint32_t h) { return {unsrgb((h >> 16 & 255) / 255.f), unsrgb((h >> 8 & 255) / 255.f), unsrgb((h & 255) / 255.f)}; }
 inline V3 hexc(const std::string& h) { return hexc((uint32_t)std::strtoul(h.c_str() + (h[0] == '#'), nullptr, 16)); }
+/** the turn inside a matrix without scale */
+inline Qt fromM(const M4& a) { const float* m = a.m; const float t = m[0] + m[5] + m[10]; if (t > 0) { const float s = std::sqrt(t + 1) * 2; return {(m[6] - m[9]) / s, (m[8] - m[2]) / s, (m[1] - m[4]) / s, s / 4}; } if (m[0] > m[5] && m[0] > m[10]) { const float s = std::sqrt(1 + m[0] - m[5] - m[10]) * 2; return {s / 4, (m[4] + m[1]) / s, (m[8] + m[2]) / s, (m[6] - m[9]) / s}; } if (m[5] > m[10]) { const float s = std::sqrt(1 + m[5] - m[0] - m[10]) * 2; return {(m[4] + m[1]) / s, s / 4, (m[9] + m[6]) / s, (m[8] - m[2]) / s}; } const float s = std::sqrt(1 + m[10] - m[0] - m[5]) * 2; return {(m[8] + m[2]) / s, (m[9] + m[6]) / s, s / 4, (m[1] - m[4]) / s}; }
