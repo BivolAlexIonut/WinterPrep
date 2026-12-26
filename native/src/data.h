@@ -30,10 +30,10 @@ struct FireDef { double max = 0, heat = 0, r = 0, burn = 0; };
 struct SeatDef { double h = 0; std::vector<Vec2d> at; bool lean = false, bath = false, rock = false; };
 struct BuildDef {
   Str name, cat, desc, station, use, icon, trim, acceptName, acceptKind; Kind kind = Kind::Free; Cost cost; double hp = 100, kos = 0, light = 0, lie = 0; bool hasBox = false, hasFire = false, hasSeat = false; double box[2] = {.4, .8}; FireDef fire; SeatDef seat; int inv = 0, rack = 0; std::vector<std::array<double, 3>> beds; std::vector<Str> accept;
-  bool ice = false, hidden = false, noburn = false, paint = false, onice = false, window = false, high = false, ceiling = false, snowy = false;
+  bool ice = false, hidden = false, noburn = false, paint = false, onice = false, window = false, high = false, ceiling = false, snowy = false; /** a roof of cloth: how far in from the middle it shelters, how far out its wall stands, how well it keeps heat */ double tent = 0, shell = 0, ins = 0;
 };
 struct NodeDef { Str name, tool, skill; double hp = 1, r = 0, respawn = 1; int logs = 0; bool tree = false, block = false; std::vector<Drop> drops; std::vector<Str> models; };
-struct MobDef { Str name, mood, brain; double hp = 1, r = .3, walk = 0, trot = 0, run = 0, dmg = 0, reach = 0, sight = 0, nose = 0, wind = 0, cd = 0, xp = 0; bool herd = false, raid = false, sea = false; std::vector<Drop> drops; };
+struct MobDef { Str name, mood, brain, rig, tint; double size = 1; bool legend = false; double hp = 1, r = .3, walk = 0, trot = 0, run = 0, dmg = 0, reach = 0, sight = 0, nose = 0, wind = 0, cd = 0, xp = 0; bool herd = false, raid = false, sea = false; std::vector<Drop> drops; };
 struct Upg { Str name, desc, slot, need, model, kind; std::vector<Str> fits; Cost cost; double ins = 0, kos = 0, inv = 0, hp = 1, burn = 1, heat = 1, r = 1, max = 1, speed = 1, calm = 1; bool hasHeat = false; };
 struct Mod { Str name, desc, slot, at, up; std::vector<Str> on; Cost cost; double dmg = 0, power = 0, dur = 0, stam = 0, spd = 0, troll = 0, draw = 0, reach = 0, bleed = 0, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0; };
 struct Trade { Str give, get; int ng = 1, nt = 1; };
@@ -42,15 +42,17 @@ struct Page { Str title, text; };
 struct Goal { Str id, title, hint; };
 struct Habitat { Str k; int count, n; double r; Str where; double from; Str hours; };
 struct Named { Str name, hex; };
+struct CrewDef { Str id, name, job, look, at, lost, work; Cost need; std::vector<Str> lines; std::vector<Drop> make; };
+struct ErrandDef { Str kind, i, say; int n = 1; double xp = 0; Cost give; };
 
 // ---------------------------------------------------------------- survivors and skills
-#define FXS(X) X(hp) X(stam) X(speed) X(carry) X(chop) X(mine) X(melee) X(bow) X(log) X(ore) X(wear) X(fuel) X(hunger) X(tired) X(cold) X(food) X(extra) X(portion) X(fish) X(craft) X(bhp) X(cost) X(upg) X(refund) X(room) X(scent) X(sneak) X(loot) X(keep) X(trap) X(guard) X(heal) X(trade) X(kos) X(heavy) X(learn)
+#define FXS(X) X(hp) X(stam) X(speed) X(carry) X(chop) X(mine) X(melee) X(bow) X(log) X(ore) X(wear) X(fuel) X(hunger) X(tired) X(cold) X(food) X(extra) X(portion) X(fish) X(craft) X(bhp) X(cost) X(upg) X(refund) X(room) X(scent) X(sneak) X(loot) X(keep) X(trap) X(guard) X(heal) X(trade) X(kos) X(heavy) X(learn) X(deep) X(camp) X(far) X(ski) X(load) X(dodge) X(rough)
 enum class Fx {
 #define X(n) n,
   FXS(X)
 #undef X
   COUNT };
-#define FLAGS(X) X(notinder) X(fell) X(alpha) X(stomach) X(feast) X(mend) X(wind) X(kin) X(sight)
+#define FLAGS(X) X(notinder) X(fell) X(alpha) X(stomach) X(feast) X(mend) X(wind) X(kin) X(sight) X(star)
 enum class Flag {
 #define X(n) n,
   FLAGS(X)
@@ -59,7 +61,7 @@ enum class Flag {
 struct Powers { double fx[(int)Fx::COUNT] = {}; bool flag[(int)Flag::COUNT] = {}; double operator[](Fx k) const { return fx[(int)k]; } bool operator[](Flag k) const { return flag[(int)k]; } };
 struct Look { Str face, hair, tail, hat, coat, beard, mitt, boot; bool scarf = true; };
 struct Hero { Str id, name, title, story, hc; std::vector<Str> good, bad; Powers p; std::vector<std::pair<Str, int>> kit; double w = 1, h = 1, head = 1; Look look; };
-struct Perk { Str b, name, text, i; int max = 1, need = 0; Powers p; };
+struct Perk { Str b, name, text, i; int max = 1, cost = 1; double x = 0, y = 0; std::vector<Str> to; Powers p; };
 struct Branch { Str name, about; };
 using Perks = std::map<Str, int>;
 /** main colour, trim colour, pattern */
@@ -67,7 +69,7 @@ struct Dye { int main = 0, trim = 0, pat = 0; bool any() const { return main || 
 enum Worn { W_HEAD, W_BODY, W_HANDS, W_FEET, W_SCARF, W_PACK, WORN }; extern const char* const WARDROBE[WORN];
 
 struct Data {
-  Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
+  Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades, wares; std::vector<CrewDef> crew; std::vector<ErrandDef> errands; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
   Table<Upg> upg; Table<Mod> mods; std::vector<Named> paints; std::vector<Habitat> habitats; Table<Hero> heroes; Hero plain; Table<Branch> branches; Table<Perk> perks; std::vector<Named> dyes, hairs; std::vector<Str> patterns;
   const Recipe* recipe(const Str& id) const { for (const auto& r : recipes) if (r.id == id) return &r; return nullptr; }
 };
@@ -75,7 +77,7 @@ extern Data D; void loadData(std::string_view json);
 inline const ItemDef& ITEM(const Str& i) { return D.items[i]; } inline const BuildDef& BUILD(const Str& t) { return D.build[t]; } inline const MobDef& MOB(const Str& k) { return D.mobs[k]; }
 
 const Hero& heroOf(const Str& id);
-int pointsAt(double xp); inline double xpFor(int n) { return 18. * n + 3. * n * n; }
+int pointsAt(double xp); inline double xpFor(int n) { return 70. * n + 9. * n * n; }
 int spent(const Perks& k, const Str& branch = "");
 /** empty when the skill can be learned, otherwise the reason it cannot */
 Str canLearn(const Perks& k, double xp, const Str& id);

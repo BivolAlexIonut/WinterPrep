@@ -10,7 +10,7 @@ class Canvas {
 public:
   double W = 0, H = 0, scale = 1; bool dry = false; /** everything drawn is multiplied by this */ double alpha = 1;
   bool init(Str& why); void begin(double pw, double ph, double scale); void flush(GLuint fbo, int pw, int ph);
-  void box(Rect r, Col c, double rad = 0, Col line = {}, double lw = 0) { box(r, c, c, rad, line, lw); } void box(Rect r, Col top, Col bottom, double rad, Col line = {}, double lw = 0, bool across = false); void shadow(Rect r, double rad, double blur, Col c); void disc(double x, double y, double r, Col c, Col line = {}, double lw = 0) { box({x - r, y - r, r * 2, r * 2}, c, r, line, lw); }
+  void box(Rect r, Col c, double rad = 0, Col line = {}, double lw = 0) { box(r, c, c, rad, line, lw); } void box(Rect r, Col top, Col bottom, double rad, Col line = {}, double lw = 0, bool across = false); /** a straight stroke */ void line(double x0, double y0, double x1, double y1, double w, Col c); void shadow(Rect r, double rad, double blur, Col c); void disc(double x, double y, double r, Col c, Col line = {}, double lw = 0) { box({x - r, y - r, r * 2, r * 2}, c, r, line, lw); }
   /** part of a circle, clockwise from the top */
   void ring(double x, double y, double r, double thick, double part, Col c, Col rest); void icon(const Str& name, double x, double y, double s, double al = 1, double grey = 0); void sign(const Str& name, double x, double y, double s, Col c, double rot = 0); void knit(double x, double y, double w, double h = 14); void pattern(Rect r, int k, Col a, Col b); void planks(Rect r, double rad); void frost(double k); void picture(Rect r, GLuint tex) { image = tex; put(r, 4, {}, {}, {}, 0, 0, 0, {0, 0, 1, 1}); }
   /** text on one line; y is the top of a line `lh` high */

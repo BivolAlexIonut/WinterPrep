@@ -42,11 +42,11 @@ void Wild::hunt(Player& p, const Players& on) {
   const int n = std::min(r->n, 2 + ifloor(s.t / 4) + (on.size() > 1 ? 1 : 0)), id = s.next; for (int i = 0; i < n; i++) { Mob& m = s.spawn("wolf", o.x + m::sin(i * 2) * i * .9, o.z + m::cos(i * 2) * i * .9); m.pack = id; m.tgt = p.id; m.st = i ? "pack" : "howl"; m.tm = 2.4; m.range = r->id; r->live.push_back(m.id); }
   Pack& q = pack(id, "wolf"); q.st = "track"; q.tgt = p.id; q.n0 = n; q.hx = r->x; q.hz = r->z; q.range = r->id; s.flags["wolf"] = s.t + .34; s.fx("howl", o.x, o.z); s.toast("Wolves, downwind. They have your scent", p.id, "warn");
 }
-void Wild::newDay() { for (Range& r : ranges) if (r.n < r.max && s.R() < (r.max > 2 ? .7 : .45)) r.n++; }
+void Wild::newDay() { for (Range& r : ranges) if (r.n < r.max && s.R() < (r.max > 2 ? .9 : .65)) r.n++; }
 void Wild::died(Mob& m) { for (Range& r : ranges) if (r.id == m.range) { r.n = std::max(0, r.n - 1); return; } }
 
 // ---------------------------------------------------------------- senses
-double Wild::scent(const Player& p) { double k = 1; for (const Stack& q : p.inv) if (q && raw(q.i)) { k += .4; break; } if (p.hp < 55) k += .35; if (p.balm > s.clock) k *= .35; const Room* r = s.st.roomAt(p.x, p.z, p.y); if (r && r->closed) k *= .35; return k * std::max(.25, 1 + s.fxOf(p, Fx::scent)); }
+double Wild::scent(const Player& p) { double k = 1; for (const Stack& q : p.inv) if (q && raw(q.i)) { k += .4; break; } if (p.hp < 55) k += .35; if (p.balm > s.clock) k *= .35; const Room* r = s.st.roomAt(p.x, p.z, p.y); if (r && r->closed) k *= .35; return k * std::max(.25, 1 + s.fxOf(p, Fx::scent)) * (s.camp.boon[0] ? .8 : 1); }
 /** 0 nothing .. 1 right here; the wind decides most of it */
 double Wild::smells(const Mob& m, double x, double z, double k) const { const Weather& w = s.w; const double vx = m.x - x, vz = m.z - z; double d = m::hypot(vx, vz); if (!d) d = 1e-3; const double c = (vx * m::sin(w.windDir) + vz * m::cos(w.windDir)) / d, R = m.d->nose * k * (.2 + .8 * std::max(0., c)) * (.6 + .8 * w.wind) * (1 - w.snow * .45); return d < R ? 1 - d / R : 0; }
 void Wild::trail() { const double c = s.clock; for (const auto& [id, p] : s.players) { if (!p->on || p->dead) continue; auto& l = trails[id]; if (l.empty() || dist(l.back().x, l.back().z, p->x, p->z) > 3.2) l.push_back({p->x, p->z, c}); const double age = 210 * (1 - s.w.snow * .75) * (p->balm > c ? .3 : 1); size_t k = 0; while (k < l.size() && (c - l[k].t > age || l.size() - k > 160)) k++; if (k) l.erase(l.begin(), l.begin() + k); } }
@@ -60,7 +60,7 @@ bool Wild::bite(int id) {
 }
 /** how much this animal has noticed someone: sight, noise and wind together */
 double Wild::notice(Mob& m, const Player& p, double dt) { const double l = dist(p.x, p.z, m.x, m.z), a = std::fabs(wrapPi(m::atan2(p.x - m.x, p.z - m.z) - m.r)), see = m.d->sight * s.noise(p) * (1 - s.worn(p, &Gear::sneak)) * (a < 2.1 ? 1 : .5); double k = 0; if (l < see) k += .5 + 1.3 * (1 - l / see); const double n = smells(m, p.x, p.z, scent(p) * .8); if (n > 0) k += .25 + n * 1.4; m.aw = clamp(m.aw + (k > 0 ? k : -.22) * dt * 1.3, 0, 1.2); if (l < 2.8) m.aw = 1.2; return l; }
-bool Wild::feared(double x, double z) const { bool r = false; s.st.structsNear(x, z, 9, [&](const Struct& q) { if (q.lit && (q.t == "varde" || (q.d->hasFire && dist(q.x, q.z, x, z) < q.d->fire.r + .8))) r = true; }); return r; }
+bool Wild::feared(double x, double z) const { bool r = false; s.st.structsNear(x, z, 9, [&](const Struct& q) { if (q.lit && (q.t == "varde" || q.t == "flarefire" || (q.d->hasFire && dist(q.x, q.z, x, z) < q.d->fire.r + .8))) r = true; }); return r; }
 
 // ---------------------------------------------------------------- movement
 bool Wild::free(double x, double z, double r, bool sea) const { const World& w = *s.world; if (w.isWater(x, z)) { if (w.ice(x, z, s.t) < (sea ? .3 : .72)) return false; } else if (sea && w.height(x, z) > 1.2) return false; if (std::fabs(x) >= 366 || std::fabs(z) >= 366) return false; const Vec2d q = s.st.collide(x, z, r, true, s.st.ground(x, z)); return dist(q.x, q.z, x, z) < .05; }

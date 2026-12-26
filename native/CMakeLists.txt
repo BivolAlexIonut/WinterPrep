@@ -18,7 +18,7 @@ add_library(fdlibm STATIC ${FDLIBM})
 target_compile_options(fdlibm PRIVATE -w)
 
 # ---- the rules of the game: no window, no drawing
-add_library(rules STATIC src/calendar.cpp src/data.cpp src/json.cpp src/world.cpp src/state.cpp src/wild.cpp src/sim.cpp src/host.cpp)
+add_library(rules STATIC src/calendar.cpp src/data.cpp src/json.cpp src/world.cpp src/state.cpp src/wild.cpp src/camp.cpp src/sim.cpp src/host.cpp)
 target_include_directories(rules PUBLIC src third_party/fdlibm)
 target_link_libraries(rules PUBLIC fdlibm)
 

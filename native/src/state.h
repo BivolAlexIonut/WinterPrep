@@ -32,7 +32,7 @@ inline double yawOf(const Struct& s) { return s.d->kind == Kind::Edge || s.d->ki
 struct Pos { double x, z, y; };
 
 struct WorldState {
-  const World* world; std::map<int, NodeState> nodes; std::map<int, std::unique_ptr<Struct>> structs; std::map<int, Ground> items; std::map<int, Struct*> floors, roofs, edges, stairs; int version = 0;
+  const World* world; std::map<int, NodeState> nodes; std::map<int, std::unique_ptr<Struct>> structs; std::map<int, Ground> items; std::map<int, Struct*> floors, roofs, edges, stairs; int version = 0; /** doors do not count while someone plans a way through them */ mutable bool ajar = false;
   explicit WorldState(const World* w) : world(w) {}
   bool gone(int id) const { auto i = nodes.find(id); return i != nodes.end() && i->second.gone >= 0; }
   Struct* get(int id) const { auto i = structs.find(id); return i == structs.end() ? nullptr : i->second.get(); }
@@ -53,7 +53,7 @@ struct WorldState {
   bool sight(double ax, double az, double bx, double bz, double y) const; bool sight(double ax, double az, double bx, double bz) const { return sight(ax, az, bx, bz, ground(ax, az)); }
   Room* roomAt(double x, double z) { return room(x, z, 0); } Room* roomAt(double x, double z, double y) { return room(x, z, level(x, z, y)); } std::vector<std::unique_ptr<Room>>& allRooms() { if (roomV != version) buildRooms(); return roomList; }
   /** 0 open air .. 1 closed room */
-  double shelter(double x, double z, double y); bool supported(int cx, int cz, int l) const; std::vector<int> orphans(const Struct& gone);
+  double shelter(double x, double z, double y); /** the tent whose cloth is over this place */ const Struct* tentAt(double x, double z) const; bool supported(int cx, int cz, int l) const; std::vector<int> orphans(const Struct& gone);
   Placed place(const Str& t, double x, double z, double rot, int l = 0) const;
 private:
   static Struct* at(const std::map<int, Struct*>& m, int k) { auto i = m.find(k); return i == m.end() ? nullptr : i->second; }

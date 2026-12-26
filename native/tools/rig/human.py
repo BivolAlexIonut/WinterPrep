@@ -32,6 +32,20 @@ def share(part, w, p):
         else: add(b, v)
     q = sorted(o.items(), key=lambda e: -e[1])[:4]; s = sum(v for _, v in q); return {b: v / s for b, v in q}
 
+def wardrobe(part, c):
+    """clothes only this version has"""
+    from sculpt import Sculpt
+    part('coat_mail', lambda m: (c.coat_(m, 'stone2', 'leather2', 'leather2', z0=.64, w=1.05, belt='leather', mat='metal', collar='stone2', cm='leather', fl=1.06, rough=.003, ts=3), setattr(m, 'bone', 'spine'), [m.ico(.011, (S(a) * .212, -Co(a) * .166, z), 'steel') for a in [-1.05 + .21 * i for i in range(11)] for z in (1.0, 1.05, 1.1, 1.15)]))
+    def ghost(m):
+        s = Sculpt(.05); s.mat = 'fur'; f = dict(ts=2, rough=.016, freq=22); c.coat_(m, 'stone3', 'white', None, z0=.6, w=1.05, belt='navy', mat='leather', fl=1.08); s.ell((0, .05, 1.22), (.285, .19, .12), 'white', 'spine', **f); s.cap((0, .15, 1.15), (0, .21, .66), .2, .25, 'snow', 'spine', k=.06, **f); s.box((0, -.08, .9), (.9, .42, .62), 'white', 'spine', k=.05, sub=True); s.ell((0, -.02, 1.33), (.12, .12, .1), 'white', 'spine', k=.03, sub=True)
+        for n, q in c.SIDES: s.ell((q * .2, .02, 1.22), (.13, .13, .1), 'white', 'arm' + n, **f)
+        s.into(m, 1900, .017, .04); m.bone = 'spine'; m.ico(.032, (0, -.15, 1.2), 'ice', (1.1, .5, 1), glow=.6)
+    part('coat_ghost', ghost)
+    def shoes(m):
+        c.boots_(m, 'leather', 'furlt', .26)
+        for n, q in c.SIDES:
+            m.bone = 'shin' + n; p = [(q * .125 + Co(a) * .105, -.06 + S(a) * .3, .008) for a in [i * PI / 9 for i in range(19)]]; [m.rod(a, b, .013, 'wood3', seg=6) for a, b in zip(p, p[1:])]; [m.rod((q * .125 - .095, y, .008), (q * .125 + .095, y, .008), .006, 'rope', seg=4) for y in (-.27, -.18, .04, .14)]; m.rod((q * .125 - .07, -.08, .1), (q * .125 + .07, -.08, .1), .012, 'leather2')
+    part('boot_snow', shoes)
 def shape(cache):
     import bpy, chars, lib
     os.makedirs(cache, exist_ok=True); old = {}; chars.HB.clear(); chars.HB.update(J); skin0 = chars.Rig.skin
@@ -43,7 +57,7 @@ def shape(cache):
             m.w = {i: share(m.name, w, m.v[i]) for i, w in W.items()}; return skin0(self, m, **kw)
         def anim(self, name, dur, fn, n=None):
             n = n or max(2, round(dur * 14)); old[name] = [dur, [{k: list(v) for k, v in fn(i / n).items()} for i in range(n + 1)]]
-    chars.Rig = R; lib.reset(); r = chars.human(); r.ob.name = 'human_rig'; json.dump(old, open(f'{cache}/old.json', 'w')); bpy.ops.wm.save_as_mainfile(filepath=f'{cache}/human.blend'); print('OK shape', len(r.meshes), 'parts', len(old), 'old clips')
+    import heroes; first = heroes.heroes; heroes.heroes = lambda part: (first(part), wardrobe(part, chars)); chars.Rig = R; lib.reset(); r = chars.human(); r.ob.name = 'human_rig'; json.dump(old, open(f'{cache}/old.json', 'w')); bpy.ops.wm.save_as_mainfile(filepath=f'{cache}/human.blend'); print('OK shape', len(r.meshes), 'parts', len(old), 'old clips')
 
 # ---------------------------------------------------------------- putting a body in a pose
 B = Body(J); GRIP = V(0, -.012, -.042); FY, FZ = V(0, -1, 0), V(0, 0, -1)

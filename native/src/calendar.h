@@ -1,7 +1,7 @@
 /** Sun, season, weather and temperature. Pure functions of (seed, time), so host and players agree without traffic. */
 #pragma once
 #include "util.h"
-constexpr double DAY = 600, START_T = .36, SUN_DAY = 14.5, SEASON = 19; constexpr int JUL = 7; constexpr int TROLL_NIGHTS[3] = {5, 8, 11};
+/** seconds in a day as most people play it; a winter may be set to run faster or slower */ constexpr double DAY = 1440, START_T = .36, SUN_DAY = 14.5, SEASON = 19; constexpr int JUL = 7; constexpr int TROLL_NIGHTS[3] = {5, 8, 11};
 inline int dayOf(double t) { return ifloor(t) + 1; }
 inline double hourOf(double t) { return (t - std::floor(t)) * 24; }
 inline double noonAlt(double t) { return 1.5 + 8.5 * m::cos(2 * PI * t / SEASON); }
