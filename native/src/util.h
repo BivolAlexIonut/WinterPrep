@@ -13,6 +13,7 @@ inline double dist(double ax, double az, double bx, double bz) { return m::hypot
 inline double wrapPi(double a) { a = std::fmod(a + PI, 2 * PI); return a < 0 ? a + PI : a - PI; }
 inline double turn(double a, double b, double mx) { return a + clamp(wrapPi(b - a), -mx, mx); }
 inline double r2(double v) { return m::round(v * 100) / 100; }
+inline double r3(double v) { return m::round(v * 1000) / 1000; }
 inline double r1(double v) { return m::round(v * 10) / 10; }
 inline int ifloor(double v) { return (int)std::floor(v); }
 inline int iceil(double v) { return (int)std::ceil(v); }

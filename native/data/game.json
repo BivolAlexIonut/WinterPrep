@@ -242,7 +242,9 @@
   "stoneplate": {"name": "Stone plate", "icon": "i_stoneplate", "kg": 9, "stack": 1, "desc": "It has stood through worse than you will meet.", "wear": "body", "warm": 16, "armor": 0.55, "look": "coat_mail", "sock": 3},
   "rune_algiz": {"name": "Algiz rune", "icon": "i_rune_algiz", "kg": 0.4, "stack": 10, "desc": "10% less damage taken, blocks more. Set it at a forge.", "glow": "ff9a70", "rune": "algiz"},
   "rune_raidho": {"name": "Raidho rune", "icon": "i_rune_raidho", "kg": 0.4, "stack": 10, "desc": "Travel 10% faster on boots, blows cost 20% less stamina on a weapon. Set it at a forge.", "glow": "d8f0ff", "rune": "raidho"},
-  "rune_uruz": {"name": "Uruz rune", "icon": "i_rune_uruz", "kg": 0.4, "stack": 10, "desc": "+22% damage, throws beasts back. Set it at a forge.", "glow": "ffb060", "rune": "uruz"}
+  "rune_uruz": {"name": "Uruz rune", "icon": "i_rune_uruz", "kg": 0.4, "stack": 10, "desc": "+22% damage, throws beasts back. Set it at a forge.", "glow": "ffb060", "rune": "uruz"},
+  "shovel": {"name": "Snow shovel", "icon": "i_shovel", "kg": 1.4, "stack": 1, "desc": "Bent birch on a long handle. Swing it at deep snow to clear a path, a yard, or a door.", "tool": "shovel", "power": 10, "dmg": 7, "dur": 320, "spd": 0.5},
+  "ironshovel": {"name": "Iron shovel", "icon": "i_ironshovel", "kg": 2.1, "stack": 1, "desc": "Bites through packed drifts. Clears almost twice as much with every swing.", "tool": "shovel", "power": 19, "dmg": 15, "dur": 900, "spd": 0.5}
  },
  "recipes": [
   {"id": "stoneaxe", "out": "stoneaxe", "n": 1, "in": {"stick": 2, "stone": 2}, "at": "", "cat": "Tools", "t": 1.5},
@@ -422,7 +424,9 @@
   {"id": "stoneplate", "out": "stoneplate", "n": 1, "in": {"mountainheart": 2, "steel": 5, "leather": 3}, "at": "forge", "cat": "Clothing", "t": 10, "up": "anvil"},
   {"id": "rune_algiz", "out": "rune_algiz", "n": 1, "in": {"runeblank": 1, "runesilver": 2, "kingshell": 1}, "at": "forge", "cat": "Runes", "t": 4},
   {"id": "rune_raidho", "out": "rune_raidho", "n": 1, "in": {"runeblank": 1, "runesilver": 2, "stormfeather": 1}, "at": "forge", "cat": "Runes", "t": 4},
-  {"id": "rune_uruz", "out": "rune_uruz", "n": 1, "in": {"runeblank": 1, "runesilver": 2, "mountainheart": 1}, "at": "forge", "cat": "Runes", "t": 4}
+  {"id": "rune_uruz", "out": "rune_uruz", "n": 1, "in": {"runeblank": 1, "runesilver": 2, "mountainheart": 1}, "at": "forge", "cat": "Runes", "t": 4},
+  {"id": "shovel", "out": "shovel", "n": 1, "in": {"stick": 3, "bark": 2}, "at": "", "cat": "Tools", "t": 2},
+  {"id": "ironshovel", "out": "ironshovel", "n": 1, "in": {"iron": 2, "plank": 1}, "at": "forge", "cat": "Tools", "t": 3}
  ],
  "build": {
   "floor": {"name": "Log floor", "cat": "House", "kind": "cell", "cost": {"log": 1, "stick": 2}, "hp": 160, "desc": "Everything starts here. Levels itself and joins its neighbours.", "paint": true},
@@ -433,6 +437,7 @@
   "roof": {"name": "Turf roof", "cat": "House", "kind": "cell", "cost": {"log": 1, "fiber": 2}, "hp": 160, "icon": "roof_eave", "desc": "Shapes its own pitch, ridge and gables. Lifts away when you step inside.", "paint": true, "trim": "Gable boards"},
   "fence": {"name": "Skigard fence", "cat": "House", "kind": "edge", "cost": {"stick": 4}, "hp": 70, "paint": true},
   "palisade": {"name": "Palisade", "cat": "House", "kind": "edge", "cost": {"log": 2}, "hp": 320, "desc": "Keeps wolves out. Trolls disagree."},
+  "snowfence": {"name": "Snow fence", "cat": "House", "kind": "free", "cost": {"stick": 6}, "hp": 90, "box": [0.95, 0.12], "desc": "Wind drops its snow against the slats. The seven metres round it stay far shallower."},
   "campfire": {"name": "Campfire", "cat": "Fire", "kind": "free", "cost": {"stick": 4, "stone": 4}, "hp": 100, "box": [0.4, 0.4], "fire": {"max": 360, "heat": 34, "r": 5.5, "burn": 1}, "station": "fire", "light": 1, "desc": "Cooks, warms and scares wolves. Storms eat it fast unless a wall or roof shelters it."},
   "hearth": {"name": "Stone hearth", "cat": "Fire", "kind": "free", "cost": {"stone": 16, "log": 1}, "hp": 400, "box": [0.85, 0.45], "fire": {"max": 1200, "heat": 38, "r": 6, "burn": 1}, "station": "fire", "light": 1, "kos": 14, "desc": "Peis. Heats a whole room and burns through the night."},
   "stove": {"name": "Iron stove", "cat": "Fire", "kind": "free", "cost": {"iron": 5, "stone": 4}, "hp": 500, "box": [0.45, 0.4], "fire": {"max": 1700, "heat": 46, "r": 6.5, "burn": 0.62}, "station": "fire", "light": 0.8, "kos": 12},
@@ -475,6 +480,7 @@
   "snowman": {"name": "Snowman", "cat": "Light", "kind": "free", "cost": {"stick": 2, "coal": 1}, "hp": 100, "box": [0.35, 0.35], "kos": 6},
   "porridge": {"name": "Bowl for the nisse", "cat": "Light", "kind": "free", "cost": {"porridge": 1}, "hp": 100, "box": [0, 0], "kos": 2, "desc": "Set it outside before night, and then leave it alone."},
   "icehole": {"name": "Ice hole", "cat": "", "kind": "free", "cost": {}, "hp": 100, "hidden": true, "ice": true, "box": [0, 0], "use": "Fish"},
+  "icebreak": {"name": "Broken ice", "cat": "", "kind": "free", "cost": {}, "hp": 100, "hidden": true, "ice": true, "box": [0, 0]},
   "crate": {"name": "Crate", "cat": "", "kind": "free", "cost": {}, "hp": 60, "hidden": true, "box": [0.4, 0.4], "inv": 10, "use": "Search"},
   "backpack": {"name": "Lost pack", "cat": "", "kind": "free", "cost": {}, "hp": 100, "hidden": true, "box": [0, 0], "inv": 32, "use": "Search", "noburn": true},
   "gift": {"name": "Gift", "cat": "", "kind": "free", "cost": {}, "hp": 100, "hidden": true, "box": [0.2, 0.2], "use": "Open"},
@@ -550,6 +556,7 @@
   "doghouse": {"name": "Kennel", "cat": "Light", "kind": "free", "cost": {"plank": 6, "log": 1}, "hp": 100, "box": [0.5, 0.6], "kos": 5, "paint": true, "desc": "A husky sleeps here when told to stay."},
   "tent": {"name": "Canvas tent", "cat": "Camp", "icon": "i_tent", "kind": "free", "cost": {"tent": 1}, "hp": 160, "box": [0.72, 1.15], "beds": [[0, -0.1]], "lie": 0.17, "use": "Crawl in and sleep", "tent": 1.3, "ins": 0.18, "kos": 6, "desc": "Room for one. Out of the wind, warm enough to sleep in. Choose it under Build, Camp to set it up.", "paint": true},
   "bigtent": {"name": "Lavvu tent", "cat": "Camp", "icon": "i_bigtent", "kind": "free", "cost": {"bigtent": 1}, "hp": 260, "box": [0, 0], "tent": 2.35, "shell": 2.35, "ins": 0.3, "kos": 14, "desc": "Walk in and set a stove, sleeping bags and stools inside.", "paint": true},
+  "snowcave": {"name": "Snow cave", "cat": "Camp", "icon": "i_snowcave", "kind": "free", "cost": {}, "hp": 140, "box": [0, 0], "tent": 1.45, "shell": 1.45, "ins": 0.55, "kos": 8, "snowy": true, "use": "", "desc": "Dug into deep snow with nothing but a shovel. Out of any wind, and warmer than a tent. Needs snow to your hips."},
   "campstove": {"name": "Camp stove", "cat": "Camp", "icon": "i_campstove", "kind": "free", "cost": {"campstove": 1}, "hp": 200, "box": [0.24, 0.24], "fire": {"max": 420, "heat": 34, "r": 4.2, "burn": 0.55}, "station": "fire", "light": 0.7, "desc": "Small iron stove. Cooks, warms a tent, laughs at storms. Choose it under Build, Camp to set it up."},
   "sleepbag": {"name": "Sleeping bag", "cat": "Camp", "icon": "i_sleepbag", "kind": "free", "cost": {"sleepbag": 1}, "hp": 80, "box": [0, 0], "beds": [[0, 0]], "lie": 0.14, "use": "Sleep", "desc": "Warmest inside a tent."},
   "campstool": {"name": "Folding stool", "cat": "Camp", "icon": "i_campstool", "kind": "free", "cost": {"campstool": 1}, "hp": 60, "box": [0.2, 0.2], "seat": {"h": 0.4, "at": [[0, 0]]}, "use": "Sit", "kos": 2},
@@ -698,15 +705,21 @@
   "eagle": {"wind": 0.5, "cd": 2, "dmg": 0, "reach": 0, "name": "Sea eagle", "hp": 24, "r": 0.3, "walk": 0.6, "trot": 1.2, "run": 9, "sight": 16, "nose": 80, "mood": "flee", "brain": "bird", "raid": true, "xp": 18, "drops": [["feather", 6, 10], ["bone", 1, 1]]},
   "gjenganger": {"wind": 0.7, "cd": 2.2, "dmg": 14, "reach": 1.9, "name": "Gjenganger", "hp": 110, "r": 0.36, "walk": 0.95, "trot": 1.5, "run": 2.6, "sight": 17, "nose": 0, "mood": "charge", "brain": "guard", "xp": 34, "rig": "human", "size": 1.02, "drops": [["bone", 2, 3], ["runesilver", 1, 1, 0.45], ["rope", 0, 1]]},
   "frostspider": {"wind": 0.4, "cd": 1.5, "dmg": 11, "reach": 1.8, "name": "Frost spider", "hp": 64, "r": 0.5, "walk": 1.6, "trot": 3, "run": 6, "sight": 12, "nose": 0, "mood": "charge", "brain": "guard", "xp": 30, "rig": "", "herd": true, "drops": [["silk", 1, 2], ["glass", 0, 1]]},
-  "krabbunge": {"name": "King crab", "hp": 260, "r": 0.6, "walk": 1.8, "trot": 3, "run": 4.4, "dmg": 18, "reach": 1.8, "sight": 60, "nose": 90, "wind": 0.6, "cd": 2, "mood": "boss", "brain": "minion", "xp": 20, "legend": false, "rig": "", "size": 0.36, "drops": [["mussel", 1, 2]]}
+  "krabbunge": {"name": "King crab", "hp": 260, "r": 0.6, "walk": 1.8, "trot": 3, "run": 4.4, "dmg": 18, "reach": 1.8, "sight": 60, "nose": 90, "wind": 0.6, "cd": 2, "mood": "boss", "brain": "minion", "xp": 20, "legend": false, "rig": "", "size": 0.36, "drops": [["mussel", 1, 2]]},
+  "slagbjorn": {"name": "Slagbjørn, the sleepless bear", "hp": 300, "r": 0.85, "walk": 1.4, "run": 6.2, "dmg": 34, "reach": 2.4, "sight": 15, "drops": [["pelt", 4, 5], ["meat", 8, 10], ["tallow", 4, 6], ["bone", 1, 5]], "mood": "charge", "wind": 0.6, "cd": 2, "xp": 120, "trot": 3, "nose": 95, "brain": "guard", "raid": true, "rig": "bear", "size": 1.14, "tint": "8d8078"},
+  "snowyowl": {"wind": 0.5, "cd": 2, "dmg": 0, "reach": 0, "name": "Snowy owl", "hp": 14, "r": 0.24, "walk": 0.5, "trot": 1, "run": 8.4, "sight": 13, "nose": 0, "mood": "flee", "brain": "bird", "xp": 14, "drops": [["feather", 5, 8], ["bone", 1, 1]]},
+  "marten": {"wind": 0.5, "cd": 2, "dmg": 0, "reach": 0, "name": "Pine marten", "hp": 16, "r": 0.18, "walk": 1.4, "trot": 3, "run": 6.6, "sight": 9, "nose": 30, "mood": "flee", "brain": "prey", "raid": true, "xp": 12, "drops": [["pelt", 1, 1], ["meat", 1, 1, 0.5]]},
+  "goat": {"wind": 0.5, "cd": 2, "dmg": 0, "reach": 0, "name": "Fell goat", "hp": 60, "r": 0.42, "walk": 1.1, "trot": 2.8, "run": 6, "sight": 12, "nose": 20, "mood": "flee", "brain": "prey", "herd": true, "xp": 20, "drops": [["meat", 3, 4], ["hide", 1, 2], ["cloth", 1, 2], ["bone", 1, 2]]},
+  "fjordhorse": {"wind": 0.5, "cd": 2, "dmg": 0, "reach": 0, "name": "Fjord horse", "hp": 150, "r": 0.62, "walk": 1.4, "trot": 3.6, "run": 8.4, "sight": 13, "nose": 26, "mood": "flee", "brain": "prey", "herd": true, "xp": 30, "drops": [["meat", 6, 8], ["hide", 2, 3], ["rope", 1, 2], ["bone", 2, 3]]},
+  "lemming": {"wind": 0.35, "cd": 1.2, "dmg": 1, "reach": 1, "name": "Lemming", "hp": 4, "r": 0.1, "walk": 1.1, "trot": 2.2, "run": 3.6, "sight": 4, "nose": 4, "mood": "charge", "brain": "guard", "xp": 3, "drops": [["meat", 1, 1, 0.4]]}
  },
  "troll": {
   "rage": 9
  },
  "loot": {
   "start": [["compass", 1, 1, 1], ["tin", 2, 2, 1], ["bark", 4, 4, 1], ["cloth", 1, 1, 1], ["stick", 3, 3, 1]],
-  "hut": [["cloth", 2, 4, 1], ["beans", 1, 3, 0.8], ["rope", 1, 2, 0.8], ["tin", 1, 3, 0.8], ["flour", 1, 2, 0.6], ["bandage", 1, 2, 0.4], ["feather", 3, 6, 0.3], ["nails", 5, 10, 0.4], ["knife", 1, 1, 0.35], ["canvas", 1, 3, 0.45], ["hardtack", 2, 4, 0.5], ["striker", 1, 1, 0.2]],
-  "farm": [["flour", 2, 4, 1], ["cloth", 2, 4, 0.8], ["brunost", 1, 3, 0.8], ["beans", 1, 3, 0.6], ["tallow", 2, 4, 0.7], ["rope", 1, 2, 0.5], ["woolhat", 1, 1, 0.25], ["mittens", 1, 1, 0.25], ["canvas", 1, 2, 0.3]],
+  "hut": [["cloth", 2, 4, 1], ["beans", 1, 3, 0.8], ["rope", 1, 2, 0.8], ["tin", 1, 3, 0.8], ["flour", 1, 2, 0.6], ["bandage", 1, 2, 0.4], ["feather", 3, 6, 0.3], ["nails", 5, 10, 0.4], ["knife", 1, 1, 0.35], ["canvas", 1, 3, 0.45], ["hardtack", 2, 4, 0.5], ["striker", 1, 1, 0.2], ["shovel", 1, 1, 0.25]],
+  "farm": [["flour", 2, 4, 1], ["cloth", 2, 4, 0.8], ["brunost", 1, 3, 0.8], ["beans", 1, 3, 0.6], ["tallow", 2, 4, 0.7], ["rope", 1, 2, 0.5], ["woolhat", 1, 1, 0.25], ["mittens", 1, 1, 0.25], ["canvas", 1, 2, 0.3], ["shovel", 1, 1, 0.4]],
   "church": [["tallow", 4, 7, 1], ["cloth", 3, 5, 0.9], ["iron", 1, 2, 0.7], ["brunost", 1, 2, 0.4], ["amber", 1, 1, 0.4], ["glass", 1, 3, 0.5]],
   "ship": [["iron", 3, 6, 1], ["coal", 6, 12, 1], ["tin", 3, 6, 0.9], ["glass", 2, 5, 0.8], ["steel", 1, 2, 0.35], ["beans", 2, 5, 0.8], ["rope", 2, 4, 0.8], ["cloth", 3, 6, 0.7], ["lantern", 1, 1, 0.5], ["cutlass", 1, 1, 0.6], ["flaregun", 1, 1, 0.55], ["flare", 2, 4, 0.6], ["canvas", 3, 6, 0.9], ["spyglass", 1, 1, 0.4], ["hardtack", 4, 8, 0.8], ["chocolate", 1, 3, 0.5]],
   "mine": [["coal", 5, 9, 1], ["iron", 1, 3, 0.8], ["ore", 3, 6, 0.8], ["nails", 6, 12, 0.5], ["ironpick", 1, 1, 0.3], ["throwknife", 3, 6, 0.3]],
@@ -729,7 +742,8 @@
   {"give": ["amber", 2], "get": ["ironshield", 1]},
   {"give": ["blubber", 5], "get": ["beans", 4]},
   {"give": ["feather", 12], "get": ["cloth", 3]},
-  {"give": ["leather", 4], "get": ["longbow", 1]}
+  {"give": ["leather", 4], "get": ["longbow", 1]},
+  {"give": ["pelt", 1], "get": ["shovel", 1]}
  ],
  "runes": [
   {"id": "kenaz", "glyph": "ᚲ", "name": "Kenaz, the torch", "fx": "Your fires burn a quarter longer."},
@@ -766,6 +780,7 @@
   {"id": "ailu", "title": "Visit Áilu on the southern plain", "hint": "Follow the reindeer south. His fire never goes out."},
   {"id": "board", "title": "Put up a camp board", "hint": "Work and storage in the build menu. People leave errands on it."},
   {"id": "swim", "title": "Swim in open water", "hint": "Some lakes never freeze. Watch the ring round your heart, and have a fire waiting."},
+  {"id": "dig", "title": "Dig yourself a path", "hint": "After a storm, swing a shovel at the snow. Empty hands do it too, slowly."},
   {"id": "errand", "title": "Do someone a favour", "hint": "Read the board, pick an errand. Goods are handed in at the board."},
   {"id": "camp", "title": "Sleep a night in a tent", "hint": "Canvas from cloth and tallow, then a tent at the workbench. Set it up under Build, Camp."},
   {"id": "crew", "title": "Find a survivor of the Havørna", "hint": "Five of her crew are out there. Smoke, a flag, a cave: the map marks what people have seen."},
@@ -913,7 +928,13 @@
   ["grouse", 6, 1, 12, "forest", 0, "day"],
   ["eagle", 4, 1, 14, "shore", 0, "day"],
   ["gjenganger", 4, 2, 16, "grave", 2.6, "night"],
-  ["frostspider", 3, 3, 14, "burnt", 1.6, "any"]
+  ["frostspider", 3, 3, 14, "burnt", 1.6, "any"],
+  ["snowyowl", 6, 1, 14, "open", 0, "dusk"],
+  ["marten", 7, 1, 12, "forest", 0, "any"],
+  ["goat", 5, 4, 14, "fell", 0, "any"],
+  ["fjordhorse", 4, 4, 16, "meadow", 0, "any"],
+  ["lemming", 8, 2, 7, "fell", 0, "any"],
+  ["slagbjorn", 2, 1, 30, "deep", 2.6, "any"]
  ],
  "heroes": {
   "astrid": {"name": "Astrid", "title": "The Woodcutter", "story": "Has felled more spruce than the wind. Talks to the trees first.", "good": ["Chops 50% harder", "35% chance of an extra log", "Axes last longer"], "bad": ["Gets hungry 10% faster"], "fx": {"chop": 0.5, "log": 0.35, "wear": 0.25, "hunger": 0.1}, "flags": [], "kit": [["stoneaxe", 1], ["stick", 4]], "w": 1.04, "h": 1.06, "head": 0.97, "look": {"face": "face_astrid", "hair": "hair_astrid", "tail": "tail_astrid", "coat": "coat_astrid", "scarf": false}, "hc": "d9b26a", "col": 1},

@@ -1,7 +1,7 @@
 /** Mutable world state, mirrored on host and players: nodes, structures, things on the ground.
  *  Owns collision, rooms and the rules for placing pieces, so prediction and authority always match. */
 #pragma once
-#include "world.h"
+#include "snow.h"
 constexpr double CELL = 2, FLOOR_TOP = .15, STOREY = 2.45, STEP = .65; constexpr int STOREYS = 3;
 struct Hang { Str i; double t = 0; };
 struct Struct {
@@ -32,7 +32,7 @@ inline double yawOf(const Struct& s) { return s.d->kind == Kind::Edge || s.d->ki
 struct Pos { double x, z, y; };
 
 struct WorldState {
-  const World* world; std::map<int, NodeState> nodes; std::map<int, std::unique_ptr<Struct>> structs; std::map<int, Ground> items; std::map<int, Struct*> floors, roofs, edges, stairs; int version = 0; /** doors do not count while someone plans a way through them */ mutable bool ajar = false;
+  const World* world; std::map<int, NodeState> nodes; std::map<int, std::unique_ptr<Struct>> structs; std::map<int, Ground> items; std::map<int, Struct*> floors, roofs, edges, stairs; int version = 0; SnowField snow; /** snow fences and tents standing */ int shields = 0; /** metres of snow under someone's feet, none on floors and ice */ double drift(double x, double z) const { return snow.at(*this, x, z); } /** doors do not count while someone plans a way through them */ mutable bool ajar = false;
   explicit WorldState(const World* w) : world(w) {}
   bool gone(int id) const { auto i = nodes.find(id); return i != nodes.end() && i->second.gone >= 0; }
   Struct* get(int id) const { auto i = structs.find(id); return i == structs.end() ? nullptr : i->second.get(); }

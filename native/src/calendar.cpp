@@ -9,7 +9,10 @@ Sky kindAt(int seed, int seg) {
   // storms that always come, in the evening so the approach can be read
   for (double s : {2.7, 6.3, 9.7, 12.5}) if (ifloor(s * SEG) == seg) return Sky::Blizzard;
   for (double s : {7.7, 14.4, 14.6}) if (ifloor(s * SEG) == seg) return Sky::Clear;
-  const double r = hash3(seg, 77, seed), storm = d > 4 ? .1 : .03; return r < storm ? Sky::Blizzard : r < .34 ? Sky::Snow : r < .5 ? Sky::Cloudy : r < .6 ? Sky::Fog : Sky::Clear;
+  // the sky clears after a storm, and it does not snow for ever: weather comes in fronts, with dry days between
+  for (double s : {2.7, 6.3, 9.7, 12.5}) { if (ifloor(s * SEG) == seg + 1) return Sky::Cloudy; if (ifloor(s * SEG) == seg - 1) return Sky::Snow; if (ifloor(s * SEG) == seg - 2) return Sky::Clear; }
+  constexpr int B = 7; const int b = seg / B, at = seg % B; if (hash3(b, 78, seed) < .62) { const int from = 1 + (int)(hash3(b, 79, seed) * 3), n = 1 + (int)(hash3(b, 80, seed) * 2.3); if (at >= from && at < from + n) return d > 4 && n > 1 && at == from && hash3(b, 81, seed) < .34 ? Sky::Blizzard : Sky::Snow; if (at == from - 1) return Sky::Cloudy; }
+  const double r = hash3(seg, 77, seed); return r < .2 ? Sky::Cloudy : r < .32 ? Sky::Fog : Sky::Clear;
 }
 Weather weatherAt(int seed, double t, Sky force) {
   const double s = t * SEG; const int i = ifloor(s); const double k = smooth(.78, 1, s - i); const Sky a = force != Sky::None ? force : kindAt(seed, i), b = force != Sky::None ? force : kindAt(seed, i + 1); const double *A = W[(int)a], *B = W[(int)b];
