@@ -13,7 +13,7 @@ The file is not code-signed, so Windows SmartScreen warns the first time: choose
 
 ### C++ version
 
-`native/` holds the same game written in C++ (SDL3 and OpenGL, no browser inside): a 25 MB program that starts faster and uses less memory. It is built by the *C++ version* workflow, see [native/README.md](native/README.md). It keeps its own saves, so both versions can be installed side by side.
+`native/` is where the game is developed now (2.1): C++ with SDL3, OpenGL and Jolt Physics, no browser inside, one program of about 28 MB. On top of the 1.3 game it has expeditions with tents and camp stoves, more weapons, a crew to rescue, errands, events, legendary beasts, a skill web, several saves and an interactive tutorial. It is built by the *C++ version* workflow, see [native/README.md](native/README.md). It keeps its own saves, so both versions can be installed side by side.
 
 ## Play from source
 
