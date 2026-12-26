@@ -107,6 +107,7 @@ kill
 wait 1.2
 shot 8d-limp.bmp
 time 3.5
+tp 66 236
 full
 give stone 30
 give log 6
@@ -115,7 +116,7 @@ give steelsword 1
 give iron 4
 give coal 4
 give rune_mannaz 1
-place forge 2 3
+place forge 2 0
 sim 1
 usenear forge
 run 1
@@ -128,7 +129,7 @@ give meat 9
 give bone 9
 give pelt 3
 time 3.9
-place ritestone -2 -2
+place ritestone -2 2
 sim 1
 usenear ritestone
 run .8

@@ -56,7 +56,7 @@ void Sim::dropItem(const Str& i, int n, double x, double z, double d, const Str&
 void Sim::send(J m, const Str& to) { if (!to.empty()) m.set("to", to); out.push_back(std::move(m)); }
 std::vector<J> Sim::drain() { for (const Str& id : dirty) if (Player* p = player(id)) { J e = J::obj(); for (int k = 0; k < SLOTS; k++) e.set(EQUIP[k], p->eq[k] ? p->eq[k].json() : J()); send(J::obj({{"m", "inv"}, {"inv", invJson(p->inv)}, {"eq", e}, {"kg", r1(weight(p->inv))}, {"cap", cap(*p)}}), id); } dirty.clear(); return std::exchange(out, {}); }
 void Sim::toast(const Str& x, const Str& to, const char* k) { send(J::obj({{"m", "toast"}, {"x", x}, {"k", k}}), to); }
-void Sim::fx(const char* k, double x, double z, J e) { J m = J::obj({{"m", "fx"}, {"k", k}, {"x", r2(x)}, {"z", r2(z)}}); for (const auto& [n, v] : e.fields()) m.set(n, v); send(std::move(m)); }
+void Sim::fx(const char* k, double x, double z, J e) { J m = J::obj({{"m", "fx"}, {"k", k}, {"x", r2(x)}, {"z", r2(z)}}); for (const auto& [n, v] : e.fields()) m.set(n == "k" ? Str("k2") : n, v); /* k names the effect, k2 what it happened to */ send(std::move(m)); }
 void Sim::upd(Struct& s) { st.version++; send(J::obj({{"m", "st"}, {"s", s.json()}})); }
 J Sim::looks(const Player& p) const { J e = J::arr(), d = J::arr(); for (const Stack& s : p.eq) e.push(s ? s.i : Str()); for (int k = 0; k < WORN; k++) d.push(k < 4 && p.eq[k] ? p.eq[k].c.json() : p.own[k].json()); return J::obj({{"id", p.id}, {"name", p.name}, {"color", p.color}, {"hair", p.hair}, {"on", p.on}, {"ch", p.ch}, {"eq", e}, {"dy", d}}); }
 Player& Sim::join(const Str& id, const Str& name, int color, int hair, const Str& ch) {
