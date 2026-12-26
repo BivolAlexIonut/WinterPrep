@@ -6,6 +6,7 @@ struct Span { Str t; Col c; };
 struct Kit {
   Canvas& c; Input in; double now = 0, dt = 0; std::function<void(const char*)> sound = [](const char*) {}; Str focus; bool ringing = false; std::function<Str()> clipboard = [] { return Str(); };
   explicit Kit(Canvas& c) : c(c) {}
+  /** where each button was drawn last, for scripts */ std::map<Str, Rect> labels;
   /** windows below the top one do not answer */
   int layer = 0, top = 0; void start(double now, double dt); void finish(); void solid(Rect r) { if (!c.dry) solids.push_back(r); } bool overUi() const { for (const Rect& r : solidsWas) if (r.has(in.mx, in.my)) return true; return !active.empty() && active != "world"; }
   bool live() const { return !c.dry && layer == top; } bool over(Rect r) const { return live() && r.has(in.mx, in.my) && c.clipped().has(in.mx, in.my); } bool click(const Str& id, Rect r, int button = 0); bool pressed(const Str& id) const { return active == id; }

@@ -3,10 +3,11 @@
 #include "game.h"
 #include "kit.h"
 #include "view.h"
+#include "guide.h"
 Str qty(int n, const Str& i);
 struct Pin { double x, z; int k; };
 struct Ui {
-  Kit& k; Canvas& c; Game& g; View* view = nullptr; std::function<void()> onMenu; std::function<void(const Str&)> onPage, onSign; std::function<void()> onKeep;
+  Kit& k; Canvas& c; Game& g; View* view = nullptr; Guide guide{*this}; std::function<void()> onMenu; std::function<void(const Str&)> onPage, onSign; std::function<void()> onKeep;
   /** which window is open, and whose box it shows */ Str open, cont, contName, building; bool modify = false, typing = false; int rot8 = 0; double rot = 0; int storey = 0, paint = 0, trim = 0; std::vector<Pin> pins; std::vector<uint8_t> seen; Str placeWhy; int imId = 0;
   Ui(Kit& k, Game& g); ~Ui() { if (mapTex) gl.DeleteTextures(1, &mapTex); } void hear(const J& m); void frame(double dt, const Aim& t, const Struct* hov, int fps); void toast(const Str& x, const char* kind = ""); void toggle(const Str& o) { if (open == o) close(); else { cont.clear(); show(o); } } void show(const Str& o); void close(); void setModify(bool on); void stopBuild() { building.clear(); storey = 0; } void nextPaint(int d); bool afford(const Str& b); void improve(int id) { imId = id; show("im"); } void chat() { typing = true; k.focus = "chat"; } bool wide() const; void fishBar(const Str& state, double at, double zone, double width, double progress); void nextTab(int d);
 private:
