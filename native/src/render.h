@@ -17,7 +17,7 @@ public:
   /** distance along a ray to the box around one drawn model, or -1 */
   double hit(int id, const Ray& ray, double grow = .06) const;
   /** one copy for this frame only: things in hands and in the air */
-  void once(int model, const M4& m, double flash = 0) { loose.push_back({model, inst(m, {0, 0, flash, 0})}); } void clearOnce() { loose.clear(); }
+  void once(int model, const M4& m, double flash = 0) { loose.push_back({model, inst(m, {0, 0, flash, 0})}); } /** the same with snow, sway, flash and see-through; below zero they mean temper, edge and heat, see the shader */ void once(int model, const M4& m, V4 a) { if (model >= 0) loose.push_back({model, inst(m, a)}); } void clearOnce() { loose.clear(); }
   enum Pass { Solid, Leaves, Shadow, LeafShadow }; void draw(Pass p); int copies() const { int n = 0; for (const auto& q : pools) n += (int)q->v.size(); return n; }
 private:
   struct Inst { float m[12], a[4]; uint8_t p[4]; }; struct Pool { int model; bool dim; GLuint vao = 0, vbo = 0; std::vector<Inst> v; std::vector<int> ids; bool dirty = true; size_t cap = 0; }; struct Ref { int pool = -1, at = 0; }; struct Handle { Ref a, b; };
@@ -29,6 +29,8 @@ private:
 struct Wear { bool on = false, furry = false; V3 tint{1}; V4 d1{1, 1, 1, 0}, d2{1, 1, 1, 0}; int pat = 0; };
 struct Outfit { Str ch; Str eq[SLOTS]; Dye dy[WORN]; int color = 0, hair = 0; bool operator==(const Outfit& o) const { if (ch != o.ch || color != o.color || hair != o.hair) return false; for (int i = 0; i < SLOTS; i++) if (eq[i] != o.eq[i]) return false; for (int i = 0; i < WORN; i++) if (!(dy[i] == o.dy[i])) return false; return true; } };
 class Actor;
+/** an item with everything that has been done to it: wraps, rivets, runes. `heat` 0..1 is red-hot; `look` is the part to make pulse, `k` how much */
+void showGear(Pools& p, const Stack& s, const M4& at, double flash = 0, double heat = 0, const Str& look = "", double k = 0, bool held = false);
 
 struct Spark { double v = .5, vy = 1, s = .1, s1 = -1, life = 1; uint32_t c = 0xffffff; double a = 1, g = 0, d = 1, dx = 0, dz = 0; };
 /** particles, falling snow and flames */

@@ -12,6 +12,7 @@ J = dict(root=(None, (0, 0, 0)), hips=('root', (0, 0, .74)), spine=('hips', (0, 
          armL=('chest', (.25, 0, 1.2)), foreL=('armL', (.29, 0, .96)), handL=('foreL', (.31, 0, .73)), armR=('chest', (-.25, 0, 1.2)), foreR=('armR', (-.29, 0, .96)), handR=('foreR', (-.31, 0, .73)),
          legL=('hips', (.11, 0, .72)), shinL=('legL', (.115, 0, .4)), footL=('shinL', (.117, .012, .1)), legR=('hips', (-.11, 0, .72)), shinR=('legR', (-.115, 0, .4)), footR=('shinR', (-.117, .012, .1)),
          hair=('head', (0, .02, 1.42)), scarfA=('chest', (.055, -.12, 1.24)), scarfB=('scarfA', (.075, -.16, 1.12)), pack=('chest', (0, .17, 1.2)), cape=('chest', (0, .14, 1.12)))
+CAPES = ('coat_bear', 'coat_eirik', 'coat_runa', 'npc_haugbui', 'npc_skadi', 'npc_vinterkonge', 'npc_ulvhedin')
 def share(part, w, p):
     """hand the old weights of one point to the new bones"""
     x, y, z = p; o = {}
@@ -21,13 +22,13 @@ def share(part, w, p):
         if b == 'spine':
             if part == 'pack' or part.startswith('logs'): k = 1 if part != 'pack' else st(.13, .19, y); add('pack', v * k); add('chest', v * (1 - k)); continue
             if part == 'scarf' and y < -.1 and z < 1.22: k = st(1.2, 1.08, z) * st(-.1, -.13, y); add('scarfB', v * k); add('scarfA', v * (1 - k) * st(1.25, 1.18, z)); add('chest', v * (1 - k) * (1 - st(1.25, 1.18, z))); continue
-            if part.startswith(('coat_bear', 'coat_eirik', 'coat_runa')) and y > .1 and z < 1.12: k = st(1.12, .85, z) * st(.1, .18, y); add('cape', v * k); v *= 1 - k
+            if part.startswith(CAPES) and y > .1 and z < 1.12: k = st(1.12, .85, z) * st(.1, .18, y); add('cape', v * k); v *= 1 - k
             if part.startswith(('tail', 'beard')): k = st(1.35, 1.05, z) * .55; add('hair', v * k); v *= 1 - k
             c = st(.93, 1.1, z); add('chest', v * c); add('spine', v * (1 - c))
         elif b == 'head' and part.startswith(('tail', 'beard')): k = st(1.42, 1.12, z); add('hair', v * k); add('head', v * (1 - k))
         elif b in ('shinL', 'shinR'): k = 1 if part == 'skis' else 1 - st(.1, .175, z); add('foot' + b[-1], v * k); add(b, v * (1 - k))
         elif b == 'hips' and part.startswith(('coat', 'npc')) and z < .82:
-            if part.startswith(('coat_bear', 'coat_eirik', 'coat_runa')) and y > .16: k = st(.8, .6, z) * .7; add('cape', v * k); v *= 1 - k
+            if part.startswith(CAPES) and y > .16: k = st(.8, .6, z) * .7; add('cape', v * k); v *= 1 - k
             k = st(.82, .58, z) * .6; l = st(-.1, .1, x); add('legL', v * k * l); add('legR', v * k * (1 - l)); add('hips', v * (1 - k))
         else: add(b, v)
     q = sorted(o.items(), key=lambda e: -e[1])[:4]; s = sum(v for _, v in q); return {b: v / s for b, v in q}
@@ -46,6 +47,7 @@ def wardrobe(part, c):
         for n, q in c.SIDES:
             m.bone = 'shin' + n; p = [(q * .125 + Co(a) * .105, -.06 + S(a) * .3, .008) for a in [i * PI / 9 for i in range(19)]]; [m.rod(a, b, .013, 'wood3', seg=6) for a, b in zip(p, p[1:])]; [m.rod((q * .125 - .095, y, .008), (q * .125 + .095, y, .008), .006, 'rope', seg=4) for y in (-.27, -.18, .04, .14)]; m.rod((q * .125 - .07, -.08, .1), (q * .125 + .07, -.08, .1), .012, 'leather2')
     part('boot_snow', shoes)
+    import kin; [part(k, f) for k, f in kin.KIN.items()]
 def shape(cache):
     import bpy, chars, lib
     os.makedirs(cache, exist_ok=True); old = {}; chars.HB.clear(); chars.HB.update(J); skin0 = chars.Rig.skin

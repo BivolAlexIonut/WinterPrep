@@ -18,7 +18,7 @@ add_library(fdlibm STATIC ${FDLIBM})
 target_compile_options(fdlibm PRIVATE -w)
 
 # ---- the rules of the game: no window, no drawing
-add_library(rules STATIC src/calendar.cpp src/data.cpp src/json.cpp src/world.cpp src/state.cpp src/wild.cpp src/camp.cpp src/sim.cpp src/host.cpp)
+add_library(rules STATIC src/calendar.cpp src/data.cpp src/json.cpp src/world.cpp src/state.cpp src/wild.cpp src/camp.cpp src/boss.cpp src/sim.cpp src/host.cpp)
 target_include_directories(rules PUBLIC src third_party/fdlibm)
 target_link_libraries(rules PUBLIC fdlibm)
 
@@ -61,7 +61,7 @@ if(GAME)
     message(STATUS "Packing the assets")
     execute_process(COMMAND ${NODE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/pack.mjs WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/.. COMMAND_ERROR_IS_FATAL ANY)
   endif()
-  add_executable(morketid src/main.cpp src/embed.cpp src/app.cpp src/title.cpp src/guide.cpp src/ui.cpp src/kit.cpp src/draw2d.cpp src/view.cpp src/render.cpp src/actor.cpp src/physics.cpp src/assets.cpp src/gl.cpp src/game.cpp src/audio.cpp src/net.cpp src/store.cpp)
+  add_executable(morketid src/main.cpp src/embed.cpp src/app.cpp src/title.cpp src/guide.cpp src/ui.cpp src/ui_saga.cpp src/kit.cpp src/draw2d.cpp src/view.cpp src/render.cpp src/actor.cpp src/gear.cpp src/viewboss.cpp src/physics.cpp src/assets.cpp src/gl.cpp src/game.cpp src/audio.cpp src/net.cpp src/store.cpp)
   set_source_files_properties(src/embed.cpp PROPERTIES OBJECT_DEPENDS "${PACK};${CMAKE_CURRENT_SOURCE_DIR}/data/game.json" COMPILE_DEFINITIONS "DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\"")
   target_compile_definitions(morketid PRIVATE VERSION="${PROJECT_VERSION}")
   target_include_directories(morketid SYSTEM PRIVATE third_party/stb)

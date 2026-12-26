@@ -77,7 +77,9 @@ void main(){ cut(); vec3 c=vC.rgb; vec4 tx=texture(uTex,vec3(vT,vL)); float glo=
 #if RICH
  { vec3 p1=dFdx(vW),p2=dFdy(vW); vec2 a1=dFdx(vT),a2=dFdy(vT); vec3 c2=cross(p2,N),c1=cross(N,p1); vec3 T=c2*a1.x+c1*a2.x,B=c2*a1.y+c1*a2.y; float mx=max(dot(T,T),dot(B,B)); if(mx>1e-14){ float k=inversesqrt(mx); vec2 nn=(tx.ba*2.-1.)*(1.-sno*.8)*glo; N=normalize(N*sqrt(max(.05,1.-dot(nn,nn)))+T*k*nn.x+B*k*nn.y); } }
 #endif
- c*=vC.a; c=mix(c,vec3(1.),clamp(vI.z,0.,1.)*.65); vec3 e=vC.rgb*(1.-vC.a)*uGlow+c*aur_(vW.xz)*max(0.,up)*.75;
+ vec3 gx=vec3(0.); if(vI.x<-.5){ float tl=-vI.x-1.,ht=max(0.,-vI.w); if(ly==8||ly==7||vC.a>.9&&ly==0){ if(tl>.5) c*=vec3(1.13,1.,.80); if(tl>1.5) c*=vec3(.74,.96,1.42); if(tl>2.5){ float w=sin(vT.y*120.+vT.x*40.+tn(vT*1.9)*8.+tn(vT*.7+.3)*13.); c*=mix(.55,1.5,smoothstep(-.35,.45,w)); } float st=smoothstep(.70,.93,tn(vT*2.6+vec2(uTime*.013,-uTime*.009))); if(tl>3.5) gx+=mix(vec3(.25,.75,1.35),vec3(1.4,.85,.25),step(4.5,tl))*st*st*(tl>4.5?1.5:.9)*glo; if(vI.y<-.5) c=mix(c,vec3(.93,.95,1.),vI.y<-1.5?.34:.18); }
+  if(ht>0.){ c=mix(c,vec3(.10,.02,.01),ht*.8); gx+=mix(vec3(1.3,.10,.01),vec3(2.2,1.0,.25),ht)*ht*ht*2.2; } }
+ c*=vC.a; c=mix(c,vec3(1.),clamp(vI.z,0.,1.)*.65); vec3 e=gx+vC.rgb*(1.-vC.a)*uGlow+c*aur_(vW.xz)*max(0.,up)*.75;
 #if RICH
  { float nv=clamp(dot(N,V),0.,1.); vec3 rw=reflect(-V,N); float sp=SP[ly]*(1.-sno); e+=mix(uGnd,uSky,smoothstep(-.3,.55,rw.y))*mix(vec3(1.),c*2.4,step(.5,sp))*sp*(.35+.65*pow(1.-nv,3.))*glo;
  e+=(uSky+.05)*pow(1.-nv,3.5)*uRim*c*2.2+c*uSky*.16;

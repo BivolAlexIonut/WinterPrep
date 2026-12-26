@@ -22,7 +22,7 @@ template <class T> struct Table {
 enum Slot { HEAD, BODY, HANDS, FEET, OFF, NECK, SLOTS }; extern const char* const EQUIP[SLOTS]; int slotOf(const Str& s);
 struct ItemDef {
   Str name, icon, desc, tool, wearName, look; double kg = 0; int stack = 1; int wear = -1; double power = 0, dmg = 0, dur = 0, warm = 0, food = 0, water = 0, heat = 0, rest = 0, hp = 0, cozy = 0, risk = 0, fuel = 0, balm = 0;
-  double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0; std::vector<Str> ammo;
+  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0; std::vector<Str> ammo;
 };
 struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; };
 enum class Kind : unsigned char { Cell, Edge, Free, Wall, Entity, Stair };
@@ -35,7 +35,10 @@ struct BuildDef {
 struct NodeDef { Str name, tool, skill; double hp = 1, r = 0, respawn = 1; int logs = 0; bool tree = false, block = false; std::vector<Drop> drops; std::vector<Str> models; };
 struct MobDef { Str name, mood, brain, rig, tint; double size = 1; bool legend = false; double hp = 1, r = .3, walk = 0, trot = 0, run = 0, dmg = 0, reach = 0, sight = 0, nose = 0, wind = 0, cd = 0, xp = 0; bool herd = false, raid = false, sea = false; std::vector<Drop> drops; };
 struct Upg { Str name, desc, slot, need, model, kind; std::vector<Str> fits; Cost cost; double ins = 0, kos = 0, inv = 0, hp = 1, burn = 1, heat = 1, r = 1, max = 1, speed = 1, calm = 1; bool hasHeat = false; };
-struct Mod { Str name, desc, slot, at, up; std::vector<Str> on; Cost cost; double dmg = 0, power = 0, dur = 0, stam = 0, spd = 0, troll = 0, draw = 0, reach = 0, bleed = 0, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0; };
+struct Mod { Str name, desc, slot, at, up, need, glow, rune; int sock = 0; double crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0, regen = 0, dawn = 0, want = 0; std::vector<Str> on; Cost cost; double dmg = 0, power = 0, dur = 0, stam = 0, spd = 0, troll = 0, draw = 0, reach = 0, bleed = 0, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0; };
+/** one thing a great beast can do. What the numbers mean depends on `k`, see boss.cpp */
+struct BossMove { Str k, i, an, zone; double w = 1, dmg = 0, t = .6, r = 2, v = 8, len = 10, near = 0, far = 99, cd = 0, spread = 0, arc = 1, d = 0, gap = .3, turn = 0, life = 1.7; int n = 1, m = 1, p = 0, cap = 9; bool lunge = false, lead = false, away = false, hunt = false, wave = false, rear = false; };
+struct BossDef { Str id, title, when, place, where, lore, prep, rune; double from = 0; bool side = false, wreck = false, storm = false; Cost offer; std::vector<Str> how, gives; std::vector<double> phases; std::vector<BossMove> moves; Str npc, hold, body, glow; struct Trim { Str model, node; double x, y, z, rx, ry, rz, s; }; std::vector<Trim> trim; };
 struct Trade { Str give, get; int ng = 1, nt = 1; };
 struct RuneDef { Str id, glyph, name, fx; };
 struct Page { Str title, text; };
@@ -70,7 +73,7 @@ enum Worn { W_HEAD, W_BODY, W_HANDS, W_FEET, W_SCARF, W_PACK, WORN }; extern con
 
 struct Data {
   Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades, wares; std::vector<CrewDef> crew; std::vector<ErrandDef> errands; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
-  Table<Upg> upg; Table<Mod> mods; std::vector<Named> paints; std::vector<Habitat> habitats; Table<Hero> heroes; Hero plain; Table<Branch> branches; Table<Perk> perks; std::vector<Named> dyes, hairs; std::vector<Str> patterns;
+  Table<BossDef> bosses; /** how each rune is drawn: strokes of x, y pairs in a box one high */ std::unordered_map<Str, std::vector<std::vector<float>>> strokes; Table<Upg> upg; Table<Mod> mods; std::vector<Named> paints; std::vector<Habitat> habitats; Table<Hero> heroes; Hero plain; Table<Branch> branches; Table<Perk> perks; std::vector<Named> dyes, hairs; std::vector<Str> patterns;
   const Recipe* recipe(const Str& id) const { for (const auto& r : recipes) if (r.id == id) return &r; return nullptr; }
 };
 extern Data D; void loadData(std::string_view json);
@@ -90,7 +93,7 @@ Dye cleanDye(const J& v);
 struct Stack { Str i; int n = 0; double d = -1; std::vector<Str> u; Dye c; explicit operator bool() const { return n > 0; } bool worn() const { return d >= 0; } void clear() { *this = Stack{}; } J json() const; static Stack from(const J& j); };
 using Inv = std::vector<Stack>;
 J invJson(const Inv& v); Inv invFrom(const J& j);
-struct Gear { const ItemDef* def = nullptr; double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0; explicit operator bool() const { return def; } };
+struct Gear { const ItemDef* def = nullptr; double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0, crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0, regen = 0, dawn = 1, want = 0; explicit operator bool() const { return def; } };
 /** what an item is worth once its improvements are counted */
 Gear gear(const Stack& s);
-Str classOf(const Str& i); std::vector<Str> modsFor(const Stack& s);
+/** how many runes fit, and how many are set */ int sockets(const Stack& s); int runesIn(const Stack& s); /** an item with its improvements in one word, and back */ Str tag(const Stack& s); Stack untag(const Str& t); Str classOf(const Str& i); std::vector<Str> modsFor(const Stack& s);

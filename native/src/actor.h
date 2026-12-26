@@ -5,7 +5,7 @@
 #include "render.h"
 class Actor {
 public:
-  Rig& rig; Str kind, cur, held; V3 pos; double yaw = 0, pitch = 0, scale = 1; bool visible = true, seen = false; double flash = 0, tall = 1, wide = 1; V3 tint{1};
+  Rig& rig; Str kind, cur, held; Stack gearS; V3 pos; double yaw = 0, pitch = 0, scale = 1; bool visible = true, seen = false; double flash = 0, tall = 1, wide = 1; V3 tint{1};
   explicit Actor(const Str& kind, const Str& npc = "");
   /** whole-body clip. "walk", "trot", "run", "wade" and "sneak" are one thing: gaits, mixed by speed and always in step */
   void play(const Str& n, double fade = .16, double speed = 1, bool restart = false); double dur(const Str& n) const { const int c = rig.clip(n); return c < 0 ? 1 : rig.clips[c].dur; }
@@ -15,7 +15,7 @@ public:
   void moved(double vx, double vz, double dt); void lookAt(double yaw, double pitch) { lkY = yaw; lkP = pitch; } void jolt(double x, double z) { fvx += x; fvz += z; }
   /** height of whatever one stands on; without it feet stay on a flat floor */
   std::function<double(double, double)> ground;
-  void dress(const Outfit& o, int logs, bool skis, int bare = 0); void hold(Str id); V3 tip(double y = .62) const; V3 at(const char* node) const; M4 grab() const; void update(double dt); double pace(double moved, double dt);
+  void dress(const Outfit& o, int logs, bool skis, int bare = 0); void hold(Str id); V3 tip(double y = .62) const; V3 at(const char* node) const; M4 grab() const; /** a joint as the skin sees it: moves things modelled on the resting body */ M4 skin(const char* node) const; void update(double dt); double pace(double moved, double dt);
   /** fewer fur layers when the camera is far */
   void lod(double zoom) { layers = zoom < 11 ? 9 : zoom < 19 ? 7 : 5; } M4 world() const; void submit(Pools& p) const; std::vector<Wear> parts; std::vector<M4> bones; int layers = 9; double speed = 0;
   /** a body that has gone limp: its joints are placed by the physics, in the world */

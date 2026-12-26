@@ -3,7 +3,7 @@
 #include "data.h"
 #include "gl.h"
 struct Image { int w = 0, h = 0; std::vector<uint8_t> px; };
-struct Model { Str name; int base = 0, start = 0, count = 0; V3 lo, hi; bool leafy = false; int leaf = -1, thin = -1; };
+struct Model { Str name; int base = 0, start = 0, count = 0; V3 lo, hi; bool leafy = false; int leaf = -1, thin = -1; /** how wide it is at 32 heights: left, right, back, front. Only for things one holds */ std::vector<std::array<float, 4>> cuts; std::array<float, 4> cut(double y) const; };
 struct RigPart { Str name; int base, start, count, furStart, furCount; };
 struct Clip { Str name; float dur; int frames, first; };
 struct RigNode { Str name; int parent; V3 t; Qt q; V3 s; M4 unrest; };
