@@ -200,6 +200,15 @@ def moves(old):
     clip('kneel', 1.6, kneel, 32)
     def push(t): a = loop(t); return P(hips=(0, .02, -.05 + .01 * a), hr=(6, 0, 0), spine=(10 + 3 * a, 0, 0), chest=(8 + 3 * a, 0, 0), R=((-.12, -.36 - .06 * a, .96), (1, 0, 0), (0, -1, -.4)), L=((.12, -.36 - .06 * a, .96), (1, 0, 0), (0, -1, -.4)), **low)
     clip('work', 1.1, push, 20)
+    # ---- in the water: a breaststroke along the surface, and staying where one is. The surface is about 1.13 above the feet
+    def prone(a, up=0): c = V(0, 0, .56 + .4); R = rx(a); return (a, 0, 0, *(c - R @ c + V(0, .28, .16 + up)))
+    s0_ = lambda: P(root=prone(74), hr=(4, 0, 0), spine=(-8, 0, 0), chest=(-10, 0, 0), head=(-46, 0, 0), arm=dict(armL=(-168, -6, 0), foreL=(-6, 0, 0), armR=(-168, 6, 0), foreR=(-6, 0, 0), legL=(6, -4, 0), shinL=(6, 0, 0), legR=(6, 4, 0), shinR=(6, 0, 0)))
+    s1_ = lambda: P(root=prone(66, .04), hr=(2, 0, 0), spine=(-14, 0, 0), chest=(-16, 0, 0), head=(-34, 0, 0), arm=dict(armL=(-108, -66, 0), foreL=(-30, 0, 0), armR=(-108, 66, 0), foreR=(-30, 0, 0), legL=(2, -6, 0), shinL=(22, 0, 0), legR=(2, 6, 0), shinR=(22, 0, 0)))
+    s2_ = lambda: P(root=prone(58, .07), hr=(0, 0, 0), spine=(-14, 0, 0), chest=(-14, 0, 0), head=(-26, 0, 0), arm=dict(armL=(-56, -20, 0), foreL=(-118, 0, -18), armR=(-56, 20, 0), foreR=(-118, 0, 18), legL=(-52, -26, 0), shinL=(104, 0, 0), legR=(-52, 26, 0), shinR=(104, 0, 0)))
+    s3_ = lambda: P(root=prone(70, .02), hr=(4, 0, 0), spine=(-8, 0, 0), chest=(-10, 0, 0), head=(-42, 0, 0), arm=dict(armL=(-140, -8, 0), foreL=(-40, 0, -8), armR=(-140, 8, 0), foreR=(-40, 0, 8), legL=(-8, -30, 0), shinL=(24, 0, 0), legR=(-8, 30, 0), shinR=(24, 0, 0)))
+    clip('swim', 1.45, keys([(0, s0_), (.2, s0_), (.42, s1_), (.6, s2_), (.78, s3_, fast), (1, s0_)]), 34)
+    def tread(t): a, b = loop(t), Co(2 * PI * t); return P(hips=(0, 0, .02 * loop(t, 2)), hr=(10, 0, 3 * a), spine=(4, 0, 0), chest=(2, 0, 0), head=(-14, 0, 4 * a), arm=dict(armL=(-42 + 10 * a, -44 - 14 * b, 0), foreL=(-52, 0, -18 * b), armR=(-42 - 10 * a, 44 + 14 * b, 0), foreR=(-52, 0, 18 * b), legL=(-30 + 24 * a, -8, 0), shinL=(46 - 26 * b, 0, 0), legR=(-30 - 24 * a, 8, 0), shinR=(46 + 26 * b, 0, 0)))
+    clip('tread', 1.5, tread, 30)
     # ---- the rest as it was, on the new skeleton
     for n in ('sit', 'sitback', 'sitlow', 'sleep', 'fall', 'downed', 'eat', 'fish', 'reel', 'ski', 'wave', 'play', 'roar'):
         d, fr = old[n]; m = len(fr) - 1; ps = [was(p, **({'footL': (-8, 0, 0), 'footR': (-8, 0, 0)} if n == 'sitlow' else {'footL': (28, 0, 0), 'footR': (28, 0, 0)} if n in ('sleep', 'downed') else {'footL': tuple(-(p['legL'][0] + p['shinL'][0] + p['hips'][0]) if i == 0 else 0 for i in range(3)), 'footR': tuple(-(p['legR'][0] + p['shinR'][0] + p['hips'][0]) if i == 0 else 0 for i in range(3))} if n == 'ski' else {})) for p in fr]

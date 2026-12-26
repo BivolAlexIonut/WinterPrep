@@ -68,7 +68,7 @@ def moves(q, name, old):
         k = len(fr) - 1; ps = [q.was(p) for p in fr]; CL[n] = (d, (lambda ps, k: lambda t: blend(ps[min(int(t * k), k - 1)], ps[min(int(t * k), k - 1) + 1], t * k - min(int(t * k), k - 1)))(ps, k), max(k, round(d * 15)))
     return CL, vs
 def make(name):
-    import bpy, chars, lib
+    import bpy, chars, fauna, lib
     old, box = {}, {}; R0 = chars.Rig
     class R(R0):
         def __init__(self, nm, bones): box['q'] = Beast(bones); super().__init__(nm, box['q'].J)

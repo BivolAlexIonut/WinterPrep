@@ -19,6 +19,6 @@ Weather weatherAt(int seed, double t, Sky force) {
 }
 double stormIn(int seed, double t) { const int s = ifloor(t * SEG); if (kindAt(seed, s) == Sky::Blizzard) return 0; for (int i = s + 1; i < s + 6; i++) if (kindAt(seed, i) == Sky::Blizzard) return (i / (double)SEG - t) * 24; return -1; }
 double airTemp(int seed, double t, const Weather& w, int vardes) {
-  (void)seed; const double season = -4 - 21 * (1 - m::cos(2 * PI * (t - .8) / SEASON)) / 2, diurnal = 3.5 * m::cos((hourOf(t) - 14) / 24 * 2 * PI), clear = (1 - w.cloud) * (1 - dayLight(t)) * -4;
+  (void)seed; const double season = -7 - 21 * (1 - m::cos(2 * PI * (t - .8) / SEASON)) / 2, diurnal = 3.5 * m::cos((hourOf(t) - 14) / 24 * 2 * PI), clear = (1 - w.cloud) * (1 - dayLight(t)) * -4;
   return season + diurnal + clear - w.snow * 3 - (w.kind == Sky::Blizzard ? 4 * w.wind : 0) + vardes * 1.5;
 }

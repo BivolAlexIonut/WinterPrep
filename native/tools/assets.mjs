@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process'; import fs from 'node:fs'; import { N
 const RAW = process.env.RAW || 'native/assets/raw', OUT = 'native/assets', py = process.env.PYTHON || 'python3'; fs.mkdirSync(RAW, { recursive: true });
 if (!process.argv.includes('--pack-only')) {
   const run = (...a) => new Promise((ok, no) => spawn(py, a, { stdio: ['ignore', 'ignore', 'inherit'] }).on('exit', c => c ? no(new Error(a + ' failed')) : ok())), R = 'native/tools/rig/', q = (...l) => run(R + 'quads.py', RAW, ...l);
-  await Promise.all([run(R + 'human.py', 'shape', RAW + '/cache').then(() => run(R + 'human.py', 'moves', RAW + '/cache', RAW + '/human.glb')), q('wolf', 'fox', 'hare', 'reindeer', 'moose'), q('bear', 'polarbear', 'arcticfox', 'roedeer', 'stoat'), q('otter', 'lynx', 'wolverine', 'muskox', 'dog')]); await run(R + 'things.py', RAW);
+  await Promise.all([run(R + 'human.py', 'shape', RAW + '/cache').then(() => run(R + 'human.py', 'moves', RAW + '/cache', RAW + '/human.glb')), q('wolf', 'fox', 'hare', 'reindeer', 'moose'), q('bear', 'polarbear', 'arcticfox', 'roedeer', 'stoat'), q('otter', 'lynx', 'wolverine', 'muskox', 'dog'), q('reddeer', 'sheep', 'boar', 'beaver', 'badger'), q('squirrel', 'nokk', 'skogselg', 'eldokse'), run(R + 'fauna.py', RAW, 'duck', 'swan', 'grouse', 'eagle', 'draugen', 'myrdraug')]); await run(R + 'things.py', RAW);
 }
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions([EXTMeshoptCompression, KHRMeshQuantization]).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }); let total = 0; const gaits = {};
 for (const f of fs.readdirSync(RAW)) {

@@ -4,10 +4,25 @@
   "trot": 1.646,
   "run": 4.569
  },
+ "badger": {
+  "walk": 0.437,
+  "trot": 1.289,
+  "run": 3.579
+ },
  "bear": {
   "walk": 1.2,
   "trot": 2.8,
   "run": 5.9
+ },
+ "beaver": {
+  "walk": 0.353,
+  "trot": 1.042,
+  "run": 2.894
+ },
+ "boar": {
+  "walk": 1.078,
+  "trot": 3,
+  "run": 6.4
  },
  "dog": {
   "walk": 0.966,
@@ -46,6 +61,11 @@
   "trot": 2.6,
   "run": 5.8
  },
+ "nokk": {
+  "walk": 1.2,
+  "trot": 2.4,
+  "run": 7.984
+ },
  "otter": {
   "walk": 0.316,
   "trot": 0.933,
@@ -56,6 +76,11 @@
   "trot": 2.9,
   "run": 6.259
  },
+ "reddeer": {
+  "walk": 1.2,
+  "trot": 3,
+  "run": 7.2
+ },
  "reindeer": {
   "walk": 1.2,
   "trot": 3,
@@ -65,6 +90,21 @@
   "walk": 1.1,
   "trot": 2.8,
   "run": 7.6
+ },
+ "sheep": {
+  "walk": 0.9,
+  "trot": 2.4,
+  "run": 5.2
+ },
+ "skogselg": {
+  "walk": 1.2,
+  "trot": 2.598,
+  "run": 9.581
+ },
+ "squirrel": {
+  "walk": 0.167,
+  "trot": 0.494,
+  "run": 1.371
  },
  "stoat": {
   "walk": 0.158,

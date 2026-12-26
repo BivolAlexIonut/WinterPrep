@@ -46,7 +46,7 @@ struct Flat { struct V { float p[3]; float c[4]; }; std::vector<V> v; void tri(V
 
 /** footprints: 1024 dots over 64 m, wrapped around the player */
 class Tracks { public: Tracks(); ~Tracks() { gl.DeleteTextures(1, &tex); } void center(double x, double z); void stamp(double x, double z, double rx, double rz, double a, double v = 255); void tread(double x, double z, int n = 26); double packed(double x, double z) const; void update(double dt, double snow); GLuint tex = 0; double cxw = 0, czw = 0; private: uint8_t fill(int px, int pz) const; std::vector<uint8_t> data, pack; int cx = 1000000000, cz = 1000000000; bool dirty = true; double acc = 0, up = 0; Rng R{5}; };
-class Terrain { public: Terrain(const World& w, const WorldState& st, bool fine); ~Terrain(); void update(double x, double z, bool all = false); void touch(double x, double z); void draw(const Program& p) const; GLuint ice = 0, cover = 0; private: struct Chunk { GLuint vao = 0, vbo = 0; }; Chunk build(int k); static void drop(Chunk& c); const World& w; const WorldState& st; double res; int n; GLuint ibo = 0; int count = 0; std::map<int, Chunk> chunks; };
+class Terrain { public: Terrain(const World& w, const WorldState& st, bool fine); ~Terrain(); void update(double x, double z, bool all = false); void touch(double x, double z); void draw(const Program& p) const; GLuint ice = 0, cover = 0, cover2 = 0, cover3 = 0; private: struct Chunk { GLuint vao = 0, vbo = 0; }; Chunk build(int k); static void drop(Chunk& c); const World& w; const WorldState& st; double res; int n; GLuint ibo = 0; int count = 0; std::map<int, Chunk> chunks; };
 
 /** a preview of what would be built */
 struct Ghost { bool on = false, ok = false; std::vector<std::pair<int, M4>> parts; };

@@ -22,7 +22,7 @@ template <class T> struct Table {
 enum Slot { HEAD, BODY, HANDS, FEET, OFF, NECK, SLOTS }; extern const char* const EQUIP[SLOTS]; int slotOf(const Str& s);
 struct ItemDef {
   Str name, icon, desc, tool, wearName, look; double kg = 0; int stack = 1; int wear = -1; double power = 0, dmg = 0, dur = 0, warm = 0, food = 0, water = 0, heat = 0, rest = 0, hp = 0, cozy = 0, risk = 0, fuel = 0, balm = 0;
-  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0; std::vector<Str> ammo;
+  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0, swim = 0, grease = 0; std::vector<Str> ammo;
 };
 struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; };
 enum class Kind : unsigned char { Cell, Edge, Free, Wall, Entity, Stair };
@@ -33,7 +33,7 @@ struct BuildDef {
   bool ice = false, hidden = false, noburn = false, paint = false, onice = false, window = false, high = false, ceiling = false, snowy = false; /** a roof of cloth: how far in from the middle it shelters, how far out its wall stands, how well it keeps heat */ double tent = 0, shell = 0, ins = 0;
 };
 struct NodeDef { Str name, tool, skill; double hp = 1, r = 0, respawn = 1; int logs = 0; bool tree = false, block = false; std::vector<Drop> drops; std::vector<Str> models; };
-struct MobDef { Str name, mood, brain, rig, tint; double size = 1; bool legend = false; double hp = 1, r = .3, walk = 0, trot = 0, run = 0, dmg = 0, reach = 0, sight = 0, nose = 0, wind = 0, cd = 0, xp = 0; bool herd = false, raid = false, sea = false; std::vector<Drop> drops; };
+struct MobDef { Str name, mood, brain, rig, tint; double size = 1; bool legend = false; double hp = 1, r = .3, walk = 0, trot = 0, run = 0, dmg = 0, reach = 0, sight = 0, nose = 0, wind = 0, cd = 0, xp = 0; bool herd = false, raid = false, sea = false, /** at home in open water, and never out of it */ swims = false, water = false; std::vector<Drop> drops; int feet() const { return sea ? 1 : water ? 3 : swims ? 2 : 0; } };
 struct Upg { Str name, desc, slot, need, model, kind; std::vector<Str> fits; Cost cost; double ins = 0, kos = 0, inv = 0, hp = 1, burn = 1, heat = 1, r = 1, max = 1, speed = 1, calm = 1; bool hasHeat = false; };
 struct Mod { Str name, desc, slot, at, up, need, glow, rune; int sock = 0; double crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0, regen = 0, dawn = 0, want = 0; std::vector<Str> on; Cost cost; double dmg = 0, power = 0, dur = 0, stam = 0, spd = 0, troll = 0, draw = 0, reach = 0, bleed = 0, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0; };
 /** one thing a great beast can do. What the numbers mean depends on `k`, see boss.cpp */
@@ -49,7 +49,7 @@ struct CrewDef { Str id, name, job, look, at, lost, work; Cost need; std::vector
 struct ErrandDef { Str kind, i, say; int n = 1; double xp = 0; Cost give; };
 
 // ---------------------------------------------------------------- survivors and skills
-#define FXS(X) X(hp) X(stam) X(speed) X(carry) X(chop) X(mine) X(melee) X(bow) X(log) X(ore) X(wear) X(fuel) X(hunger) X(tired) X(cold) X(food) X(extra) X(portion) X(fish) X(craft) X(bhp) X(cost) X(upg) X(refund) X(room) X(scent) X(sneak) X(loot) X(keep) X(trap) X(guard) X(heal) X(trade) X(kos) X(heavy) X(learn) X(deep) X(camp) X(far) X(ski) X(load) X(dodge) X(rough)
+#define FXS(X) X(hp) X(stam) X(speed) X(carry) X(chop) X(mine) X(melee) X(bow) X(log) X(ore) X(wear) X(fuel) X(hunger) X(tired) X(cold) X(food) X(extra) X(portion) X(fish) X(craft) X(bhp) X(cost) X(upg) X(refund) X(room) X(scent) X(sneak) X(loot) X(keep) X(trap) X(guard) X(heal) X(trade) X(kos) X(heavy) X(learn) X(deep) X(camp) X(far) X(ski) X(load) X(dodge) X(rough) X(swim)
 enum class Fx {
 #define X(n) n,
   FXS(X)
@@ -93,7 +93,7 @@ Dye cleanDye(const J& v);
 struct Stack { Str i; int n = 0; double d = -1; std::vector<Str> u; Dye c; explicit operator bool() const { return n > 0; } bool worn() const { return d >= 0; } void clear() { *this = Stack{}; } J json() const; static Stack from(const J& j); };
 using Inv = std::vector<Stack>;
 J invJson(const Inv& v); Inv invFrom(const J& j);
-struct Gear { const ItemDef* def = nullptr; double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0, crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0, regen = 0, dawn = 1, want = 0; explicit operator bool() const { return def; } };
+struct Gear { const ItemDef* def = nullptr; double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0, crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0, regen = 0, dawn = 1, want = 0, swim = 0; explicit operator bool() const { return def; } };
 /** what an item is worth once its improvements are counted */
 Gear gear(const Stack& s);
 /** how many runes fit, and how many are set */ int sockets(const Stack& s); int runesIn(const Stack& s); /** an item with its improvements in one word, and back */ Str tag(const Stack& s); Stack untag(const Str& t); Str classOf(const Str& i); std::vector<Str> modsFor(const Stack& s);
