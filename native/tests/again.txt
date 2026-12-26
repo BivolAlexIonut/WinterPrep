@@ -1,0 +1,10 @@
+# after smoke.txt, in the same folder: the save is there
+wait 1
+want title
+shot 9-title.bmp
+click 150 344
+wait 1.5
+want play
+have compass 1
+state
+quit

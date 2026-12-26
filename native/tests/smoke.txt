@@ -1,0 +1,83 @@
+# The finished program, played from start to finish: title, a new winter, a house, every window, a camp for friends, a save that comes back.
+wait 1
+want title
+shot 1-title.bmp
+new 7
+wait 0.3
+want dialog
+key Return
+wait 0.2
+want play
+time 0.5
+full
+key 1
+node spruce
+wait 0.3
+press 640 360
+look
+wait 6
+release 640 360
+wait 2.2
+shot 2-tree.bmp
+tp farm
+house
+full
+give compass 1
+give log 30
+give hidecoat 1
+wait 0.8
+shot 3-house.bmp
+key Tab
+wait 0.2
+want pack
+shot 4-pack.bmp
+key Tab
+key B
+wait 0.2
+want build
+key B
+key M
+wait 0.2
+want map
+shot 5-map.bmp
+key M
+key K
+wait 0.2
+want skills
+key K
+key J
+wait 0.2
+want journal
+key J
+key O
+wait 1
+want wear
+shot 6-clothes.bmp
+key O
+near chest
+key E
+wait 0.4
+want pack
+key E
+time 0.9
+near bed
+key E
+wait 1.5
+shot 7-asleep.bmp
+key E
+wait 0.4
+want play
+time 5.9
+tp lavvu
+sky clear
+full
+wait 0.5
+shot 8-night.bmp
+camp
+wait 0.3
+want dialog
+key Return
+wait 0.2
+want play
+state
+quit

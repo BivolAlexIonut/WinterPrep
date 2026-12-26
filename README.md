@@ -11,6 +11,10 @@ The file is not code-signed, so Windows SmartScreen warns the first time: choose
 
 **Any system:** `npm run package` makes `release/Morketid.zip` with a browser version and a co-op server.
 
+### C++ version
+
+`native/` holds the same game written in C++ (SDL3 and OpenGL, no browser inside): a 25 MB program that starts faster and uses less memory. It is built by the *C++ version* workflow, see [native/README.md](native/README.md). It keeps its own saves, so both versions can be installed side by side.
+
 ## Play from source
 
 You need [Node.js](https://nodejs.org) 20 or newer.

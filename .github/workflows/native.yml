@@ -1,0 +1,58 @@
+name: C++ version
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['native/**', 'src/shared/**', 'assets/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: 'native-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  rules:
+    name: Same rules as the TypeScript version
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node native/tools/export.mjs && git diff --exit-code native/data/game.json
+      - run: cmake -B build -DGAME=OFF native && cmake --build build -j4
+      - run: node native/tests/parity.mjs build 24 48
+  exe:
+    name: Windows program
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build g++-mingw-w64-x86-64-posix
+      - run: node native/tools/pack.mjs
+      - run: cmake -G Ninja -B build -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake native && cmake --build build
+      - uses: actions/upload-artifact@v4
+        with: { name: Morketid-Cpp-Windows, path: build/Morketid.exe, compression-level: 0 }
+  play:
+    name: Play it on Windows
+    needs: exe
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Morketid-Cpp-Windows, path: game }
+      - name: A graphics driver made of software, build machines have no card
+        shell: pwsh
+        run: |
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed mingw-w64-x86_64-mesa"
+          Copy-Item C:\msys64\mingw64\bin\opengl32.dll game
+      - name: A winter from start to finish
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\msys64\mingw64\bin;$env:PATH"; $env:GALLIUM_DRIVER = "llvmpipe"; $env:SDL_AUDIO_DRIVER = "dummy"; New-Item -ItemType Directory shots | Out-Null; Set-Location shots
+          foreach ($s in 'smoke', 'again') { $p = Start-Process ..\game\Morketid.exe -ArgumentList "--script ..\native\tests\$s.txt --size 1280x720 --dir profile" -PassThru -RedirectStandardOutput "$s.out" -RedirectStandardError "$s.err"; if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "$s did not finish" }; Get-Content "$s.out", "$s.err", profile\log.txt; if ($p.ExitCode -ne 0) { throw "$s ended with $($p.ExitCode)" } }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cpp-screenshots, path: shots, if-no-files-found: ignore }
