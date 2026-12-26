@@ -46,12 +46,12 @@ jobs:
       - name: A graphics driver made of software, build machines have no card
         shell: pwsh
         run: |
-          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed mingw-w64-x86_64-mesa"
-          Copy-Item C:\msys64\mingw64\bin\opengl32.dll game
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa"
+          Copy-Item C:\msys64\ucrt64\bin\opengl32.dll game
       - name: A winter from start to finish
         shell: pwsh
         run: |
-          $env:PATH = "C:\msys64\mingw64\bin;$env:PATH"; $env:GALLIUM_DRIVER = "llvmpipe"; $env:SDL_AUDIO_DRIVER = "dummy"; New-Item -ItemType Directory shots | Out-Null; Set-Location shots
+          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"; $env:GALLIUM_DRIVER = "llvmpipe"; $env:SDL_AUDIO_DRIVER = "dummy"; New-Item -ItemType Directory shots | Out-Null; Set-Location shots
           foreach ($s in 'smoke', 'again') { $p = Start-Process ..\game\Morketid.exe -ArgumentList "--script ..\native\tests\$s.txt --size 1280x720 --dir profile" -PassThru -RedirectStandardOutput "$s.out" -RedirectStandardError "$s.err"; if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "$s did not finish" }; Get-Content "$s.out", "$s.err", profile\log.txt; if ($p.ExitCode -ne 0) { throw "$s ended with $($p.ExitCode)" } }
       - uses: actions/upload-artifact@v4
         if: always()
