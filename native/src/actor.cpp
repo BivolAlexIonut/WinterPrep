@@ -92,5 +92,5 @@ M4 Actor::grab() const {
 V3 Actor::tip(double y) const { return held.empty() || nHandR < 0 ? pos : grab().at({0, y, 0}); }
 M4 Actor::skin(const char* n) const { const int i = rig.node(n); return i < 0 ? world() : world() * node[i] * rig.nodes[i].unrest; }
 V3 Actor::at(const char* n) const { const int i = rig.node(n); return i < 0 ? pos : world().at(place(node[i])); }
-M4 Actor::world() const { if (limp) return M4::move({0, -sink, 0}); const double s = scale * (1 + flash * .04); return M4::trs(pos, yxz(pitch, yaw, 0), {wide * s, tall * s, wide * s}); }
+M4 Actor::world() const { if (limp) return M4::move({0, -sink, 0}); const double s = scale * (1 + flash * .04); return M4::trs(pos - V3(0, (float)sink, 0), yxz(pitch, yaw, 0), {wide * s, tall * s, wide * s}); }
 void Actor::submit(Pools& p) const { if (!visible) return; if (!held.empty() && nHandR >= 0) { showGear(p, gearS, grab(), 0, 0, "", 0, true); } if (!shield.empty()) { const int m = A.model(ITEM(shield).icon); if (m >= 0) p.once(m, world() * node[nForeL] * M4::trs({.1, -.12, .02}, axis({0, 1, 0}, 1.25), V3(1))); } }

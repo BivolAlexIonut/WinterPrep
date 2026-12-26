@@ -164,5 +164,46 @@ want dialog
 key Return
 wait 0.2
 want play
+# 2.3: open water, the new ground, beasts as big as hills
+safe
+pond 0
+run .3
+swim
+run 1
+want play
+state
+up W
+shot 9-water.bmp
+soil bog
+run .3
+shot 9b-bog.bmp
+beast reddeer 4 -3
+beast boar -4 -3
+safe
+beast frostspider 9 9
+run .6
+safe
+boss jutul 11 -11
+sim 2
+safe
+run .8
+nointro
+run .4
+shot 9c-jutul.bmp
+bosshp .01
+safe
+bossmove slam
+sim 1
+safe
+beaten jutul
+safe
+boss hraesvelg 9 -9
+sim 2
+safe
+nointro
+bossmove dive
+run .6
+beaten hraesvelg
+want play
 state
 quit

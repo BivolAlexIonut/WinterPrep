@@ -13,7 +13,7 @@ The file is not code-signed, so Windows SmartScreen warns the first time: choose
 
 ### C++ version
 
-`native/` is where the game is developed now (2.2): C++ with SDL3, OpenGL and Jolt Physics, no browser inside, one program of about 30 MB. On top of the 1.3 game it has expeditions with tents and camp stoves, more weapons, a crew to rescue, errands, events, fifteen great beasts called by ritual and seven that roam, a saga book, runes and tempering at the forge, a skill web, several saves and an interactive tutorial. It is built by the *C++ version* workflow, see [native/README.md](native/README.md). It keeps its own saves, so both versions can be installed side by side.
+`native/` is where the game is developed now (2.3): C++ with SDL3, OpenGL and Jolt Physics, no browser inside, one program of about 30 MB. On top of the 1.3 game it has expeditions with tents and camp stoves, more weapons, a crew to rescue, errands, events, eighteen great beasts called by ritual and nine that roam, some of them as big as hills, lakes one can swim in for as long as one stands the cold, mires, rock, old pasture and burnt forest under the snow, thirteen more kinds of animal whose tracks can be followed, a saga book, runes and tempering at the forge, a skill web, several saves and an interactive tutorial. It is built by the *C++ version* workflow, see [native/README.md](native/README.md). It keeps its own saves, so both versions can be installed side by side.
 
 ## Play from source
 
