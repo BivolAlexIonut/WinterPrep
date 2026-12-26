@@ -10,7 +10,7 @@ struct Script;
 struct App {
   friend struct Script;
   enum Screen { Front, Shelf, Who, Make }; Screen titleAt = Front; std::vector<Winter> slots; Str slotId, worldF, renaming, renameF; bool shelfOld = true; GLuint shelfTex = 0; Winter* slotOf(const Str& id); void loadSlots(); void keepSlots(); Str freshId() const; void dropSlot(const Str& id); void copySlot(const Str& id); void photograph(); void hangPictures(); void sheet(double w, double solid, const std::function<double(double)>& body); void turnTo(Screen p); void drawFront(); void drawShelf(); void drawWho(); void drawMake(); void play(const Str& id); Str mapFile() const;
-  SDL_Window* win = nullptr; Store store; Audio audio; Renderer pictures; Canvas canvas; Kit kit{canvas}; double now = 0; int W = 1280, H = 720; bool quit = false;
+  SDL_Window* win = nullptr; Store store; /** steps heard so far, for the scripts */ int footsteps = 0; Str lastStep; Audio audio; Renderer pictures; Canvas canvas; Kit kit{canvas}; double now = 0; int W = 1280, H = 720; bool quit = false;
   // sessions: destroyed in the reverse order they are listed
   std::shared_ptr<World> valley; std::unique_ptr<Game> game; std::unique_ptr<Host> host; std::unique_ptr<Alone> alone; std::unique_ptr<Door> door; std::unique_ptr<Away> away; std::unique_ptr<View> view; std::unique_ptr<Ui> ui; std::unique_ptr<Scout> scout; bool demo = true, choosing = false;
   bool start(SDL_Window* w, const Str& dir, Str& why); void event(const SDL_Event& e); void frame(double raw); void leave(); double frameLimit() const; /** match the screen's own rhythm */ void pace(); void fullScreen(bool on); void splash(const Str& what, double k);
