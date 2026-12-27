@@ -27,7 +27,7 @@ void App::photograph() {
 /** all pictures of the shelf in one texture, one below the other */
 void App::hangPictures() {
   shelfOld = false; const int n = std::max(1, (int)slots.size()); std::vector<uint8_t> px((size_t)320 * 180 * 3 * n, 24); for (size_t i = 0; i < slots.size(); i++) { slots[i].pic = false; SDL_Surface* s = SDL_LoadBMP((store.dir + "w-" + slots[i].id + ".bmp").c_str()); if (!s) continue; SDL_Surface* q = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGB24); SDL_DestroySurface(s); if (!q) continue; if (q->w == 320 && q->h == 180) { for (int y = 0; y < 180; y++) memcpy(&px[(i * 180 + y) * 320 * 3], (const uint8_t*)q->pixels + y * q->pitch, 320 * 3); slots[i].pic = true; } SDL_DestroySurface(q); }
-  if (shelfTex) gl.DeleteTextures(1, &shelfTex); gl.PixelStorei(GL_UNPACK_ALIGNMENT, 1); shelfTex = texture(320, 180 * n, GL_RGBA8, GL_RGB, GL_UNSIGNED_BYTE, px.data());
+  if (shelfTex) { canvas.unhang(shelfTex); gl.DeleteTextures(1, &shelfTex); } gl.PixelStorei(GL_UNPACK_ALIGNMENT, 1); shelfTex = texture(320, 180 * n, GL_RGBA8, GL_RGB, GL_UNSIGNED_BYTE, px.data());
 }
 static Str ago(double at) { const double d = (double)std::time(nullptr) - at; if (d < 3600) return "just now"; if (d < 86400) return S((int)(d / 3600)) + " h ago"; const int n = (int)(d / 86400); return n == 1 ? "yesterday" : S(n) + " days ago"; }
 static Str spell(double sec) { const int m = (int)(sec / 60); return m < 60 ? S(m) + " min" : S(m / 60) + " h " + S(m % 60) + " min"; }

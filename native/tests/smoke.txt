@@ -296,7 +296,7 @@ usenear campfire
 run .4
 tend
 run 1
-want play
+want fire
 ck put 0 cmeat
 ck put 1 cmeat
 ck put 3 tea
