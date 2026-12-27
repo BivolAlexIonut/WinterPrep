@@ -1,0 +1,60 @@
+new 7
+wait .3
+key Return
+time 2.6
+sky clear
+full
+tp 66 236
+give hide 5
+give iron 1
+run .3
+sources
+key Tab
+run .4
+field seek
+text gloves
+run .3
+field -
+run .2
+shot 11c-search.bmp
+clicktext Rucksack
+run .4
+key Escape
+run .3
+bag 4
+give bow 1
+worn 0
+origin steel
+run .4
+shot 11d-origin.bmp
+key Escape
+run .3
+want play
+key B
+run .3
+field seekB
+text chest
+run .3
+field -
+key Escape
+run .3
+want play
+give stone 40
+give log 9
+give hide 6
+place forge 2 1
+run .4
+give stick 6
+give rope 3
+give iron 9
+worn 0
+usenear forge
+run 1
+want forge
+shot 11e-renew.bmp
+clicktext Renew them all
+run .5
+key Escape
+run .3
+state
+quit
