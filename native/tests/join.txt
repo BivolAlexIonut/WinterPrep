@@ -1,6 +1,8 @@
 wait .3
 join 127.0.0.1
-wait 4
+wait 3
+key Return
+wait 1
 want play
 state
 shot friend.bmp
