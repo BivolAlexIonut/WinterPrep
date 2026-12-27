@@ -49,7 +49,7 @@ void Wild::wound(Mob& m, double n) { if (!flesh(m) || m.st == "dead") return; m.
 bool Wild::ooze(Mob& m, double dt) {
   if (m.wound <= 0) return false; const MobDef& d = *m.d; const bool fierce = d.dmg > 0; m.hp -= d.hp * (.0032 + .015 * m.wound) * dt; if (fierce) { if (m.wound < .35) m.wound -= dt * .02; } else if (m.wound < .2) m.wound -= dt * .004; if (m.wound <= 0) { m.wound = 0; return false; }
   m.drip -= dt * (.6 + m.v * .35) * (.5 + m.wound); if (m.drip < 0) { m.drip = .5 + s.R() * .3; s.fx("blood", m.x, m.z, J::obj({{"n", r2(m.wound)}, {"s", 1}})); if (bloods.empty() || dist(bloods.back().x, bloods.back().z, m.x, m.z) > 2.2 || bloods.back().t < s.clock - 8) { bloods.push_back({m.x, m.z, s.clock}); if (bloods.size() > 140) bloods.erase(bloods.begin()); } }
-  if (m.hp <= 0) { m.hp = .5; s.fx("bled", m.x, m.z, J::obj({{"k", m.k}})); s.hurtMob(m, 1, s.player(m.tgt)); return m.st == "dead"; } return false;
+  if (m.hp <= 0) { m.hp = .5; s.hurtMob(m, 1, s.player(m.tgt)); return m.st == "dead"; } return false;
 }
 /** an animal that has lost too much: stumbles, rests, lies down. true when that is all it does */
 bool Wild::faint(Mob& m, double dt) {

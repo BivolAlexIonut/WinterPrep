@@ -795,6 +795,7 @@
   {"id": "hunt", "title": "Bring down game or land a fish", "hint": "Hares and reindeer bolt when you run. Walk, or use a bow. Snares work while you sleep."},
   {"id": "golden", "title": "Cook something golden", "hint": "Press E at a burning fire, put meat over it, and turn it when the side below is brown. Take it off before it burns."},
   {"id": "clothes", "title": "Wear 12° of warm clothing", "hint": "Hides, cloth and pelts at the workbench. The dark time is far colder than today."},
+  {"id": "bag", "title": "Make your rucksack bigger", "hint": "Beside a workbench press Tab and choose Rucksack. Four hides and a rope make the first pockets."},
   {"id": "rite", "title": "Set up an offering stone", "hint": "Stone, bone and tallow at a workbench. Build, Camp to place it, well away from the house. The saga book is on L."},
   {"id": "hearth", "title": "Build a hearth indoors", "hint": "It warms the whole room and lasts until morning."},
   {"id": "kos", "title": "Reach 40 kos in one room", "hint": "Rugs, candles, painted cupboards. A cosy home makes you hardier outside it."},
@@ -1186,5 +1187,11 @@
   "ingwaz": [[0, 0.9, 0.35, 0.5, 0, 0.1, -0.35, 0.5, 0, 0.9]],
   "dagaz": [[-0.35, 0, -0.35, 1, 0.35, 0, 0.35, 1, -0.35, 0]],
   "othala": [[-0.35, 0, 0, 0.4, 0.32, 0.7, 0, 1, -0.32, 0.7, 0, 0.4, 0.35, 0]]
- }
+ },
+ "packs": [
+  {"name": "Side pockets", "desc": "Two hide pockets, one on each side. Room for what you keep reaching for.", "cost": {"hide": 4, "rope": 1}, "slots": 8, "kg": 12, "model": "pk_1"},
+  {"name": "Birch frame", "desc": "Bent birch and leather straps take the weight off your shoulders and put it on your hips.", "cost": {"plank": 6, "leather": 2, "rope": 2}, "slots": 8, "kg": 18, "model": "pk_2"},
+  {"name": "Canvas top", "desc": "A tall canvas collar with iron buckles, and a blanket roll strapped below.", "cost": {"canvas": 4, "leather": 3, "iron": 2}, "slots": 8, "kg": 20, "model": "pk_3"},
+  {"name": "Bearskin haversack", "desc": "A pelt over everything, steel hooks for what will not fit inside. The largest a grown person can carry.", "cost": {"pelt": 4, "steel": 2, "cloth": 5, "rope": 3}, "slots": 8, "kg": 30, "model": "pk_4"}
+ ]
 }

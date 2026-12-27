@@ -113,3 +113,21 @@ def i_goldfish(m): _gold(m, cod, .95, .09); m.ico(.03, (.16, .1, .055), 'yellow'
 def i_goldbird(m): _gold(m, fowl, 1.05, .13); [m.ico(.026, (-.18 + .02 * i, .07 - .06 * i, .05), 'berry') for i in range(3)]
 @model
 def i_burnt(m): m.push((0, 0, .07), (-90, 0, 0)); steak(m, 4); m.pop(); m.push((0, 0, .07), (90, 0, 0)); steak(m, 4); m.pop(); [m.ico(.018, (S(i * 2) * .2, Co(i * 2) * .18, .01), '1a1513', jitter=.2) for i in range(5)]
+# ---------------------------------------------------------------- what is strapped to a rucksack as it grows; drawn where it sits on a standing body
+@model
+def pk_1(m):
+    for s in (-1, 1): m.box((.105, .17, .25), (s * .225, .235, 1.0), 'hide', (0, s * 3, 0), bevel=.035, mat='leather'); m.box((.115, .18, .09), (s * .227, .235, 1.105), 'leather', (0, s * 3, 0), bevel=.03); m.box((.02, .03, .12), (s * .284, .235, 1.03), 'leather2', bevel=.005); m.ico(.013, (s * .296, .235, 1.0), 'gold', mat='metal')
+    return NG
+@model
+def pk_2(m):
+    for s in (-1, 1): p = [(s * .165, .33, .76), (s * .172, .375, 1.0), (s * .165, .375, 1.3), (s * .13, .35, 1.5)]; [m.rod(a, b, .016, 'birch', seg=8, mat='wood') for a, b in zip(p, p[1:])]
+    [m.rod((-x, y, z), (x, y, z), .012, 'wood3', seg=7) for x, y, z in ((.166, .342, .81), (.17, .38, 1.12), (.13, .35, 1.5))]; [m.ico(.022, (s * x, y, z), 'rope', (1, 1, .8)) for s in (-1, 1) for x, y, z in ((.166, .342, .81), (.17, .38, 1.12), (.13, .35, 1.5))]; return NG
+@model
+def pk_3(m):
+    m.box((.33, .21, .24), (0, .24, 1.37), 'cream', bevel=.055, mat='weave'); m.box((.35, .23, .05), (0, .24, 1.475), 'leather', bevel=.02); [(m.box((.025, .235, .2), (s * .09, .242, 1.38), 'leather2', bevel=.005), m.box((.04, .012, .045), (s * .09, .362, 1.4), 'steel', bevel=.004, mat='metal')) for s in (-1, 1)]
+    m.cyl(.075, .075, .5, (-.25, .28, .79), 'red', (0, 90, 0), seg=14, mat='knit'); [m.cyl(.08, .08, .028, (x - .014, .28, .79), 'leather2', (0, 90, 0), seg=14) for x in (-.14, .14)]; [m.cyl(.045, .045, .01, (x, .28, .79), 'cream', (0, 90, 0), seg=12, mat='knit') for x in (-.258, .249)]; return NG
+@model
+def pk_4(m):
+    m.ico(.2, (0, .25, 1.5), 'furdk', (1.05, .78, .5), sub=2, jitter=.05, mat='fur'); m.ico(.16, (0, .36, 1.34), 'fur', (1.1, .4, .95), sub=2, jitter=.06, mat='fur'); [m.ico(.08, (s * .19, .25, 1.4), 'furdk', (.6, 1.1, 1.3), jitter=.06, mat='fur') for s in (-1, 1)]
+    for s in (-1, 1): m.rod((s * .17, .37, 1.1), (s * .2, .41, 1.06), .009, 'steel', seg=6, mat='metal'); m.rod((s * .2, .41, 1.06), (s * .2, .42, 1.1), .009, 'steel', seg=6, mat='metal')
+    q = [(.2 + .06 * S(a), .43, .97 + .085 * Co(a)) for a in [i * PI / 6 for i in range(13)]]; [m.rod(a, b, .015, 'rope', seg=6) for a, b in zip(q, q[1:])]; m.rod((-.2, .425, 1.08), (-.2, .425, .9), .012, 'iron', seg=6, mat='metal'); m.cyl(.07, .075, .02, (-.2, .415, .83), 'irondk', (90, 0, 0), seg=14, mat='metal'); return NG

@@ -45,6 +45,7 @@ struct Page { Str title, text; };
 struct Goal { Str id, title, hint; };
 struct Habitat { Str k; int count, n; double r; Str where; double from; Str hours; };
 struct Named { Str name, hex; };
+/** one step in the making of a better rucksack */ struct PackDef { Str name, desc, model; Cost cost; int slots = 0; double kg = 0; };
 struct CrewDef { Str id, name, job, look, at, lost, work; Cost need; std::vector<Str> lines; std::vector<Drop> make; };
 struct ErrandDef { Str kind, i, say; int n = 1; double xp = 0; Cost give; };
 
@@ -72,7 +73,7 @@ struct Dye { int main = 0, trim = 0, pat = 0; bool any() const { return main || 
 enum Worn { W_HEAD, W_BODY, W_HANDS, W_FEET, W_SCARF, W_PACK, WORN }; extern const char* const WARDROBE[WORN];
 
 struct Data {
-  Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades, wares; std::vector<CrewDef> crew; std::vector<ErrandDef> errands; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
+  Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades, wares; std::vector<PackDef> packs; std::vector<CrewDef> crew; std::vector<ErrandDef> errands; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
   Table<BossDef> bosses; /** how each rune is drawn: strokes of x, y pairs in a box one high */ std::unordered_map<Str, std::vector<std::vector<float>>> strokes; Table<Upg> upg; Table<Mod> mods; std::vector<Named> paints; std::vector<Habitat> habitats; Table<Hero> heroes; Hero plain; Table<Branch> branches; Table<Perk> perks; std::vector<Named> dyes, hairs; std::vector<Str> patterns;
   const Recipe* recipe(const Str& id) const { for (const auto& r : recipes) if (r.id == id) return &r; return nullptr; }
 };
@@ -96,4 +97,5 @@ J invJson(const Inv& v); Inv invFrom(const J& j);
 struct Gear { const ItemDef* def = nullptr; double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0, crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0, regen = 0, dawn = 1, want = 0, swim = 0; explicit operator bool() const { return def; } };
 /** what an item is worth once its improvements are counted */
 Gear gear(const Stack& s);
+/** it wears out, and it has worn out: still there, and good for nothing until a forge sees to it */ bool wears(const Stack& s); bool broken(const Stack& s); /** things worth keeping when they break: anything improved, anything made at a bench or a forge, anything no recipe gives back */ bool keeps(const Stack& s); /** what a forge asks to make it new again, by how worn it is */ Cost renewCost(const Stack& s);
 /** how many runes fit, and how many are set */ int sockets(const Stack& s); int runesIn(const Stack& s); /** an item with its improvements in one word, and back */ Str tag(const Stack& s); Stack untag(const Str& t); Str classOf(const Str& i); std::vector<Str> modsFor(const Stack& s);

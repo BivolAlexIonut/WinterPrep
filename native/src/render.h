@@ -29,7 +29,7 @@ private:
 
 /** what one garment looks like on one body */
 struct Wear { bool on = false, furry = false; V3 tint{1}; V4 d1{1, 1, 1, 0}, d2{1, 1, 1, 0}; int pat = 0; };
-struct Outfit { Str ch; Str eq[SLOTS]; Dye dy[WORN]; int color = 0, hair = 0; bool operator==(const Outfit& o) const { if (ch != o.ch || color != o.color || hair != o.hair) return false; for (int i = 0; i < SLOTS; i++) if (eq[i] != o.eq[i]) return false; for (int i = 0; i < WORN; i++) if (!(dy[i] == o.dy[i])) return false; return true; } };
+struct Outfit { Str ch; Str eq[SLOTS]; Dye dy[WORN]; int color = 0, hair = 0, pack = 0; bool operator==(const Outfit& o) const { if (ch != o.ch || color != o.color || hair != o.hair || pack != o.pack) return false; for (int i = 0; i < SLOTS; i++) if (eq[i] != o.eq[i]) return false; for (int i = 0; i < WORN; i++) if (!(dy[i] == o.dy[i])) return false; return true; } };
 class Actor;
 /** an item with everything that has been done to it: wraps, rivets, runes. `heat` 0..1 is red-hot; `look` is the part to make pulse, `k` how much */
 void showGear(Pools& p, const Stack& s, const M4& at, double flash = 0, double heat = 0, const Str& look = "", double k = 0, bool held = false);

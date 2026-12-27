@@ -50,7 +50,7 @@ bool Wire::connect(Wire& w, const std::string& a, std::string& why) {
 }
 // ---------------------------------------------------------------- hosting
 bool Door::open(Str& why) {
-  netStart(); for (int p = PORT; p < PORT + 8; p++) { ear = (Sock)::socket(AF_INET, SOCK_STREAM, 0); if (ear == NOSOCK) break;
+  netStart(); const int first = port; for (int p = first; p < first + 8 && p < 65536; p++) { ear = (Sock)::socket(AF_INET, SOCK_STREAM, 0); if (ear == NOSOCK) break;
 #ifndef _WIN32
     yes(ear, SOL_SOCKET, SO_REUSEADDR);
 #endif

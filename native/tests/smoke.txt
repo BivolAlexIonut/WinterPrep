@@ -333,5 +333,36 @@ rewind 0
 run 1.5
 want play
 shot 11b-back.bmp
+sources
+key Tab
+run .4
+field seek
+text gloves
+run .3
+field -
+run .2
+shot 11c-search.bmp
+clicktext Rucksack
+run .4
+key Escape
+run .3
+bag 4
+give bow 1
+worn 0
+origin steel
+run .4
+shot 11d-origin.bmp
+key Escape
+run .3
+want play
+key B
+run .3
+field seekB
+text chest
+run .3
+field -
+key Escape
+run .3
+want play
 state
 quit

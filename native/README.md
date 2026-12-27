@@ -30,9 +30,10 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 | `src/snow`, `winter` | How deep the snow lies, digging, melting, breaking ice, wounds, and who comes for them. |
 | `src/hearth`, `viewfire`, `ui_fire` | Cooking by hand: how food browns and pots stick, what hangs over a fire, the close look with its little signs. |
 | `src/viewland`, `legs` | Rings on water, tracks in the snow, what lies on each kind of ground; beasts that walk on many legs. |
+| `src/ui_need` | Search, what is still missing for a thing, where it comes from (read from the same tables the rules use), the rucksack page. |
 | `src/ui_saga`, `gear`, `viewboss` | The saga book and the forge; parts and runes seen on every weapon; beasts, warnings on the snow and the anvil close-up. |
 | `src/foley`, `audio` | Every sound is worked out by the program: throats, blows, hooves, drums; then the mix, the battle music and what one hears in the woods. |
-| `src/app`, `title`, `main`, `net`, `store` | Sessions, input, title and saves, co-op over TCP, settings. |
+| `src/app`, `title`, `main`, `net`, `serve`, `store` | Sessions, input, title and saves, co-op over TCP, the server without a window, settings. |
 | `data/game.json` | All content: items, recipes, buildings, animals, skills, crew, errands. Edit it by hand. |
 | `assets` | Models only this version has: people and animals on new skeletons, camping, new weapons. Made by `tools/rig` with Blender's Python module, packed by `tools/assets.mjs`. |
 | `data/assets.bin` | Everything from `assets` and `../assets` in one file, packed by `tools/pack.mjs`. Not kept in git. |
@@ -45,4 +46,4 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 
 Saves, settings, maps and `log.txt` are in `%APPDATA%\Morketid-cpp` on Windows and `~/.local/share/Morketid-cpp` on Linux. Each winter is `w-<id>.json` with its map and picture beside it, and up to six autosaves `w-<id>.a0.json`…; `worlds.json` is the list. A winter from version 2.0 is taken over at the first start. Saves from the browser and Electron versions cannot be opened here.
 
-Co-op: Esc, *Open the camp to friends*. Friends on the same network see the camp on their title screen; others type the address. The port is TCP 24816.
+Co-op: Esc, *Open the camp to friends*. Friends on the same network see the camp on their title screen; others type the address. The port is TCP 24816. `Morketid.exe --serve "Our winter" [--port n] [--seed n] [--diff cosy|normal|fimbul]` keeps a camp open without a window (`src/serve`). The whole guide is in the [main README](../README.md#playing-together-co-op).
