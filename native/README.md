@@ -27,6 +27,7 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 | `src/actor` | Bodies: gaits that follow the speed, arms in layers, feet on the real ground, hair and tails that trail. |
 | `src/game`, `view`, `render`, `shaders.h`, `gl`, `assets` | What the player's side knows and how it is drawn. |
 | `src/draw2d`, `kit`, `ui`, `guide` | The interface: one draw call, buttons and windows, the game's own windows, the lessons. |
+| `src/snow`, `winter` | How deep the snow lies, digging, melting, breaking ice, wounds, and who comes for them. |
 | `src/viewland`, `legs` | Rings on water, tracks in the snow, what lies on each kind of ground; beasts that walk on many legs. |
 | `src/ui_saga`, `gear`, `viewboss` | The saga book and the forge; parts and runes seen on every weapon; beasts, warnings on the snow and the anvil close-up. |
 | `src/app`, `title`, `main`, `audio`, `net`, `store` | Sessions, input, title and saves, synthesised sound, co-op over TCP, settings. |

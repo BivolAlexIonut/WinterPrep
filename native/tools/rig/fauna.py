@@ -31,6 +31,28 @@ def badger():
 def squirrel():
     def ex(s, m, y, z, h, c, c2, c3, b, H, K, q0): _face(s, m, y, z, h, c, 'white', q0, .6, .36); _ear(s, y, z, h, c, 1.0, .2, .3, .05, c); s.cap((0, b + K * .7, H + K * .3), (0, b + K * 1.9, H + K * 2.2), K * .7, K * .95, c, 'tail', k=K * .3, **q0); s.cap((0, b + K * 1.9, H + K * 2.2), (0, b + K * 1.4, H + K * 3.6), K * .95, K * .4, c3, 'tail', k=K * .3, **q0)
     return quad('squirrel', .14, .09, .05, .011, (.06, .05), .045, ('puff', 0, .03, 'a4532a'), ('a4532a', 'white', '7c3a1c'), ex, .03, .24, .36)
+def marten():
+    def ex(s, m, y, z, h, c, c2, c3, b, H, K, q0): _face(s, m, y, z, h, c, 'a88a64', q0, .95, .34); [s.ell((q * h * .56, y + h * .25, z + h * .72), (h * .3, h * .14, h * .34), 'e8cf9a', 'head', k=h * .08, **q0) for _, q in SIDES]; s.ell((0, y + h * 1.3, z - h * .9), (h * .7, h * .8, h * .8), 'f0d489', 'neck', k=h * .4, **q0)
+    return quad('marten', .235, .235, .082, .02, (.06, .12), .064, ('bushy', .26, .042, '3a2416'), ('6a4226', '7c5230', '3a2416'), ex, .045, .34, .55)
+def goat():
+    def ex(s, m, y, z, h, c, c2, c3, b, H, K, q0):
+        _face(s, m, y, z, h, c, 'cream', q0, 1.15, .4, 'black'); _ear(s, y, z - h * .1, h, c, .8, .2, 1.5, .15); _hooves(m, .74, .6, .034, .1); m.bone = 'head'
+        for _, q in SIDES: horn(m, [(q * h * .3, y + h * .05, z + h * .8), (q * h * .5, y + h * .5, z + h * 1.6), (q * h * .75, y + h * 1.3, z + h * 2.0), (q * h * 1.0, y + h * 2.1, z + h * 1.8)], h * .2, '8a7a62')
+        for i in range(5): m.rod(((i - 2) * h * .1, y - h * .9, z - h * .55), ((i - 2) * h * .06, y - h * .8, z - h * (1.5 + .2 * (i % 2))), h * .07, 'cream', r2=h * .015, seg=4, mat='fur')
+        for i in range(14): a = i * 2.4; s.ell((S(a) * K * .75, -.3 + .6 * (i % 7) / 6, H - K * (.35 + .3 * abs(Co(a)))), (K * .34, K * .3, K * .55), c, 'body', k=K * .14, rough=K * .05, freq=26, ts=2.2)
+    return quad('goat', .74, .6, .235, .03, (.13, .28), .115, ('puff', 0, .05, 'cream'), ('d9d2c4', 'cream', '7d7466'), ex, .115, .42, .74)
+def fjordhorse():
+    def ex(s, m, y, z, h, c, c2, c3, b, H, K, q0):
+        _face(s, m, y, z, h, c, 'e6d6b4', q0, 1.6, .48, 'black'); _ear(s, y, z, h, c, .7, .2, .35, .05, '3a3028'); s.cap((0, y + h * .5, z - h * .3), (0, -.42, H + K * .45), h * 1.0, K * .85, c, 'neck', k=h * .4, **q0); _hooves(m, 1.1, 1.12, .058, .16, '3a3430'); m.bone = 'head'
+        for i in range(34): # the clipped mane: cream outside, black down the middle
+            t = i / 33; p = Vector((0, y + h * .35, z + h * .95)).lerp(Vector((0, -.42, H + K * 1.02)), t); m.bone = 'head' if t < .12 else 'neck' if t < .8 else 'chest' if False else 'neck'
+            for x, col, u in ((-.03, 'f2e6c8', .10), (0, '2a2420', .14), (.03, 'f2e6c8', .10)): m.rod(p + Vector((x, 0, -.05)), p + Vector((x * 1.4, -.03, u * (.7 + .5 * S(PI * t)))), .021, col, r2=.012, seg=5, mat='fur')
+        m.bone = 'tail'; [m.rod((.03 * S(i * 2), b + K * .75, H + K * .35), (.10 * S(i * 2.4), b + K * 1.05 + .08 * Co(i), .42 + .1 * S(i * 1.3)), .034, '2a2420' if i % 3 == 0 else 'efe0bd', r2=.01, seg=5, mat='fur') for i in range(13)]
+        s.cap((0, -.55, H + K * .96), (0, .5, H + K * .93), .03, .03, '4a3c30', 'body', k=.03, **q0)
+    return quad('fjordhorse', 1.1, 1.12, .385, .056, (.44, .44), .185, ('puff', 0, .08, 'efe0bd'), ('d2b184', 'e6d6b4', '5a4a3a'), ex, .15, .5, .95)
+def lemming():
+    def ex(s, m, y, z, h, c, c2, c3, b, H, K, q0): _face(s, m, y, z, h, c, 'e8c890', q0, .42, .5); s.ell((0, -.01, H + K * .55), (K * .55, K * 1.5, K * .5), '241c18', 'body', k=K * .25, **q0); s.ell((0, y + h * .5, z + h * .45), (h * .75, h * .7, h * .6), '241c18', 'head', k=h * .2, **q0)
+    return quad('lemming', .075, .062, .048, .0085, (.012, .018), .036, ('puff', 0, .012, 'c08a4a'), ('c98f45', 'f0d9a6', '241c18'), ex, .026, .24, .4)
 # ---------------------------------------------------------------- the horse in the lake, the elk with a forest on it, the burning ox
 def nokk():
     def ex(s, m, y, z, h, c, c2, c3, b, H, K, q0):
@@ -75,6 +97,7 @@ def duck(): return _bird('duck', (.15, ('b4aa9c', '6a4028', '7c7266'), .5, .32, 
 def swan(): return _bird('swan', (.25, ('white', 'white', 'white'), .42, .28, 'black'), 'white', 1.75, "m.bone = 'head'; m.rod((0, -R * 1.34, H + R * 2.93), (0, -R * 1.62, H + R * 2.88), R * .14, 'yellow', r2=R * .11, seg=7)")
 def grouse(): return _bird('grouse', (.22, ('23282a', '1f4038', '4a382a'), .24, .75), '1c2022', more="m.bone = 'head'; [m.box((R * .05, R * .22, R * .1), (q * R * .32, -R * 1.17, H + R * 1.45), 'red', bevel=.002) for _, q in SIDES]")
 def eagle(): return _bird('eagle', (.26, ('5c4632', '6e5640', '3a2d22'), .42, .62, 'gold'), 'd8ccb4', more="m.bone = 'head'; m.rod((0, -R * 1.36, H + R * 1.2), (0, -R * 1.78, H + R * 1.12), R * .17, 'yellow', r2=R * .08, seg=8); m.rod((0, -R * 1.78, H + R * 1.12), (0, -R * 1.86, H + R * .92), R * .08, 'yellow', r2=R * .01, seg=7); m.bone = 'tail'; [m.box((R * .28, R * .7, R * .06), (R * .2 * i, R * 1.75, H - R * .16), 'white', (-6, 0, -9 * i), bevel=.002, mat='fur') for i in (-2, -1, 0, 1, 2)]")
+def snowyowl(): return _bird('snowyowl', (.23, ('white', 'white', 'd8d6d0'), .16, .62, 'black'), 'white', more="m.bone = 'head'; [(m.ico(R * .13, (q * R * .2, -R * 1.4, H + R * 1.28), 'yellow', glow=.35), m.ico(R * .07, (q * R * .2, -R * 1.5, H + R * 1.28), 'black')) for _, q in SIDES]; m.bone = 'body'; [m.box((R * .16, R * .03, R * .05), (R * .62 * S(i * 2.4), R * (-.42 + .09 * i), H + R * (.5 + .2 * Co(i * 2.4))), '3a3632', (0, 0, 40 * S(i)), bevel=.001, mat='fur') for i in range(14)]")
 # ---------------------------------------------------------------- hulks: the troll's bones under something else
 def _hulk(name, c, c2, g, mat, extra, eye):
     s = inspect.getsource(c_.troll).replace("Rig('troll', TB)", f"Rig('{name}', TB)").replace("Model('troll')", f"Model('{name}')").replace("s.mat = 'cliff'; c, c2, g = 'stone2', 'stonedk', 'turf'", f"s.mat = '{mat}'; c, c2, g = '{c}', '{c2}', '{g}'").replace("'flame', glow=.92", f"'{eye}', glow=.95").replace("mat='stone'", f"mat='{mat}'").replace("'stone3'", f"'{c2}'").replace("'stone'", f"'{c}'")
@@ -99,7 +122,7 @@ def myrdraug():
         for i in range(26): b = ['spine', 'foreL', 'foreR', 'head', 'armL', 'armR'][i % 6]; m.bone = b; x = dict(spine=S(i) * .65, foreL=.88 + .12 * S(i), foreR=-.88 - .12 * S(i), head=S(i * 2) * .3, armL=.8, armR=-.8)[b]; y = -.35 if b == 'spine' else -.66 if b == 'head' else .15 * Co(i); z = dict(spine=1.9, foreL=1.4, foreR=1.4, head=2.2, armL=1.95, armR=1.95)[b]; m.rod((x, y, z), (x + .05 * S(i * 3), y - .06, z - .55 - .25 * S(i * 1.7)), .04, ['5a6a2a', '6a5a2a', '3f4a22'][i % 3], r2=.008, seg=4, mat='moss')
         m.bone = 'spine'; m.rod((-.35, -.5, 2.0), (.35, -.55, 1.7), .03, 'rope', seg=5); [m.card(6, (S(i * 2.4) * .6, .2 + .25 * Co(i * 2.4), 2.45), (S(i) * .3, Co(i) * .3, 1), .55, W=.7, droop=.1, fold=.05, shade=(.5, .95), rows=2, crop=.08) for i in range(8)]
     return _hulk('myrdraug', '40382a', '2a2419', '5a6a2a', 'moss', ex, 'a0e060')
-QUADS = dict(reddeer=reddeer, sheep=sheep, boar=boar, beaver=beaver, badger=badger, squirrel=squirrel, nokk=nokk, skogselg=skogselg, eldokse=eldokse); OTHERS = dict(duck=duck, swan=swan, grouse=grouse, eagle=eagle, draugen=draugen, myrdraug=myrdraug); c_.ALL.update(QUADS); c_.ALL.update(OTHERS)
+QUADS = dict(reddeer=reddeer, sheep=sheep, boar=boar, beaver=beaver, badger=badger, squirrel=squirrel, marten=marten, goat=goat, fjordhorse=fjordhorse, lemming=lemming, nokk=nokk, skogselg=skogselg, eldokse=eldokse); OTHERS = dict(duck=duck, swan=swan, grouse=grouse, eagle=eagle, snowyowl=snowyowl, draugen=draugen, myrdraug=myrdraug); c_.ALL.update(QUADS); c_.ALL.update(OTHERS)
 if __name__ == '__main__':
     import bpy, lib
     if sys.argv[1] == 'look': # out.png name angle: one creature as it stands

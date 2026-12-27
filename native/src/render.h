@@ -2,15 +2,17 @@
 #pragma once
 #include "assets.h"
 #include "state.h"
-struct Quality { const char* id; double px; int shadow; bool bloom; double range; int flakes, lights, msaa; bool rich, ao; double clutter; int shadowEvery; };
+/** a preset, and the ten things that can be switched one by one on top of it */
+struct Quality { const char* id; double px; int shadow; bool bloom; double range; int flakes, lights, msaa; bool rich, ao; double clutter; int shadowEvery; bool hipoly, pbr, ibl, soft, mirror, rough, fog, gpu, aces; bool same(const Quality& o) const { return Str(id) == o.id && bloom == o.bloom && ao == o.ao && hipoly == o.hipoly && pbr == o.pbr && ibl == o.ibl && soft == o.soft && mirror == o.mirror && rough == o.rough && fog == o.fog && gpu == o.gpu && aces == o.aces; } };
+struct Switch { const char *key, *name, *tip; bool Quality::*on; }; extern const std::vector<Switch> SWITCHES;
 const Quality& qualityOf(const Str& id);
 constexpr int LAMPS = 6;
 /** what every shader knows; the same layout as the Frame block */
-struct FrameData { M4 vp, shadow; V4 eye, fwd, focus, sunDir, sunLight, sky, gnd, fog, wind, misc, right, up, lampAt[LAMPS], lampCol[LAMPS], paint[24]; };
+struct FrameData { M4 vp, shadow; V4 eye, fwd, focus, sunDir, sunLight, sky, gnd, fog, wind, misc, right, up, lampAt[LAMPS], lampCol[LAMPS], paint[24], more, mist; };
 struct Ray { V3 o, d; };
 
 /** Many copies of still models. Handles are stable; removal swaps the last copy in. */
-struct Look3 { double snow = 1, sway = 0; bool fade = false; double rx = 0, rz = 0, sy = 1; int p1 = 0, p2 = 0, lod = 0; };
+struct Look3 { double snow = 1, sway = 0; bool fade = false; double rx = 0, rz = 0, sy = 1; int p1 = 0, p2 = 0, lod = 0; /** lies on the snow, however deep it gets */ bool floats = false; };
 class Pools {
 public:
   ~Pools(); int add(const Str& model, double x, double y, double z, double r = 0, double s = 1, const Look3& o = {}); void put(int id, double x, double y, double z, double r = 0, double s = 1, const Look3& o = {}); void matrix(int id, const M4& m, V4 a); void flash(int id, double v); void del(int id);
@@ -36,17 +38,20 @@ struct Spark { double v = .5, vy = 1, s = .1, s1 = -1, life = 1; uint32_t c = 0x
 /** particles, falling snow and flames */
 class Fx3 {
 public:
-  enum Layer { Soft, Chip, Glow }; explicit Fx3(int flakes); void emit(Layer l, double x, double y, double z, const Spark& o); void burst(Layer l, int n, double x, double y, double z, const Spark& o); void flame(double x, double y, double z, double k, double seed, double tall = 1.45) { if (fl.size() < 288) for (float f : {(float)x, (float)y, (float)z, (float)k, (float)seed, (float)tall}) fl.push_back(f); }
+  enum Layer { Soft, Chip, Glow }; explicit Fx3(int flakes, bool gpu = false); ~Fx3(); /** fires near enough to throw sparks */ std::vector<V4> embers; double gale = 0; void emit(Layer l, double x, double y, double z, const Spark& o); void burst(Layer l, int n, double x, double y, double z, const Spark& o); void flame(double x, double y, double z, double k, double seed, double tall = 1.45) { if (fl.size() < 288) for (float f : {(float)x, (float)y, (float)z, (float)k, (float)seed, (float)tall}) fl.push_back(f); }
   void begin() { fl.clear(); } void update(double dt, V3 focus, double wx, double wz, double amt, V3 tint, double inside); void draw(); double rnd() { return R(); }
 private:
-  struct P { V3 p, v; float s, s1, l, L, a, g, d; V3 c; }; std::vector<P> p[3]; std::vector<float> out[3], fl; GLuint vao[3] = {}, vbo[3] = {}, svao = 0, svbo = 0, fvao = 0, fvbo = 0; int flakes; Program dot, snow, flameP; V3 off, focus, tint; double amt = 0, inside = 0; Rng R{77};
+  struct P { V3 p, v; float s, s1, l, L, a, g, d; V3 c; }; std::vector<P> p[3]; std::vector<float> out[3], fl; GLuint vao[3] = {}, vbo[3] = {}, svao = 0, svbo = 0, fvao = 0, fvbo = 0; int flakes; Program dot, snow, flameP; V3 off, focus, tint; double amt = 0, inside = 0, wx = 0, wz = 0, dt = 0; Rng R{77}; bool gpu; Program stormP, stormDraw; GLuint tb[2] = {}, ta[2] = {}, td[2] = {}; int cur = 0;
 };
 /** loose triangles for ropes, lines, cracks and marks on the ground */
 struct Flat { struct V { float p[3]; float c[4]; }; std::vector<V> v; void tri(V3 a, V3 b, V3 c, V3 col, double al); void line(V3 a, V3 b, double w, V3 col, double al, V3 eye); void quad(V3 a, V3 b, V3 c, V3 d, V3 col, double al) { tri(a, b, c, col, al); tri(a, c, d, col, al); } };
 
 /** footprints: 1024 dots over 64 m, wrapped around the player */
-class Tracks { public: Tracks(); ~Tracks() { gl.DeleteTextures(1, &tex); } void center(double x, double z); void stamp(double x, double z, double rx, double rz, double a, double v = 255); void tread(double x, double z, int n = 26); double packed(double x, double z) const; void update(double dt, double snow); GLuint tex = 0; double cxw = 0, czw = 0; private: uint8_t fill(int px, int pz) const; std::vector<uint8_t> data, pack; int cx = 1000000000, cz = 1000000000; bool dirty = true; double acc = 0, up = 0; Rng R{5}; };
-class Terrain { public: Terrain(const World& w, const WorldState& st, bool fine); ~Terrain(); void update(double x, double z, bool all = false); void touch(double x, double z); void draw(const Program& p) const; GLuint ice = 0, cover = 0, cover2 = 0, cover3 = 0; private: struct Chunk { GLuint vao = 0, vbo = 0; }; Chunk build(int k); static void drop(Chunk& c); const World& w; const WorldState& st; double res; int n; GLuint ibo = 0; int count = 0; std::map<int, Chunk> chunks; };
+class Tracks { public: Tracks(); ~Tracks() { gl.DeleteTextures(1, &tex); } void center(double x, double z); void stamp(double x, double z, double rx, double rz, double a, double v = 255); /** a drop of blood in the snow */ void bleed(double x, double z, double r, double v); void tread(double x, double z, int n = 26); double packed(double x, double z) const; void update(double dt, double snow); GLuint tex = 0; double cxw = 0, czw = 0; private: uint8_t fill(int px, int pz) const; std::vector<uint8_t> data, pack; int cx = 1000000000, cz = 1000000000; bool dirty = true; double acc = 0, up = 0; Rng R{5}; };
+class Terrain { public: Terrain(const World& w, const WorldState& st, double res); ~Terrain(); void update(double x, double z, bool all = false); void touch(double x, double z); void draw(const Program& p) const; GLuint ice = 0, cover = 0, cover2 = 0, cover3 = 0, high = 0; private: struct Chunk { GLuint vao = 0, vbo = 0; }; Chunk build(int k); static void drop(Chunk& c); const World& w; const WorldState& st; double res; int n; GLuint ibo = 0; int count = 0; std::map<int, Chunk> chunks; };
+
+/** the snow field as a picture: 128 m round the player, half a metre a dot, always a little behind the truth */
+class Drifts { public: Drifts(); ~Drifts() { gl.DeleteTextures(1, &tex); } void follow(WorldState& st, double x, double z, double dt); /** something was built or taken down */ void hurry() { rush = 1.2; } GLuint tex = 0; private: uint16_t look(const WorldState& st, int i, int j) const; std::vector<uint16_t> data; int cx = 1000000000, cz = 1000000000, row = 0; bool dirty = true; double acc = 0, up = 0, rush = 0; };
 
 /** a preview of what would be built */
 struct Ghost { bool on = false, ok = false; std::vector<std::pair<int, M4>> parts; };
@@ -56,8 +61,8 @@ public:
   FrameData f; Post post; Quality q; Ghost ghost; Flat flat, under; bool ready = false; int calls = 0;
   bool init(const Quality& q, Str& why); void resize(int w, int h, double scale); ~Renderer();
   /** draws the whole picture into the window; `out` is a framebuffer of the window's size */
-  void draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, const Terrain& ground, const Tracks& tracks, bool shadows, int winW, int winH, GLuint out = 0); int width() const { return hdr.w; } int height() const { return hdr.h; } double nearZ = .5, farZ = 260, tanX = 1, tanY = 1;
+  void draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, const Terrain& ground, const Tracks& tracks, bool shadows, int winW, int winH, GLuint out = 0); int width() const { return hdr.w; } int height() const { return hdr.h; } /** what the view decides for each picture: the snow map, and whether water is near enough to mirror */ GLuint deepTex = 0; bool water_ = false; double snowy = 0; double nearZ = .5, farZ = 260, tanX = 1, tanY = 1;
 private:
   void people(const Program& p, const std::vector<Actor*>& a, bool fur, bool shadow); void full() { gl.DrawArrays(GL_TRIANGLES, 0, 3); } void flush(Flat& f);
-  Program still, leaf, skin, fur, depth, depthLeaf, depthSkin, land, water, flatP, ghostP, ghostLeaf, aoP, aoBlur, bright, blur, final; Target sm, ms, hdr, aoA, aoB, bl[5], bt[5]; GLuint ubo = 0, empty = 0, fvao = 0, fvbo = 0, wvao = 0, wvbo = 0, gvao = 0, gvbo = 0;
+  Program still, leaf, skin, fur, depth, depthLeaf, depthSkin, land, water, flatP, ghostP, ghostLeaf, aoP, aoBlur, bright, blur, final; Program envP; Target mir; GLuint env = 0, envFbo = 0, rawShadow = 0; int envAt = 0; void surroundings(int steps); void scenery(Pools& pools, const std::vector<Actor*>& actors, const Terrain& ground, bool mirrored); Target sm, ms, hdr, aoA, aoB, bl[5], bt[5]; GLuint ubo = 0, empty = 0, fvao = 0, fvbo = 0, wvao = 0, wvbo = 0, gvao = 0, gvbo = 0;
 };

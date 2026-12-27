@@ -5,7 +5,7 @@
 #include "render.h"
 class Actor {
 public:
-  Rig& rig; Str kind, cur, held; Stack gearS; V3 pos; double yaw = 0, pitch = 0, scale = 1; bool visible = true, seen = false; double flash = 0, tall = 1, wide = 1; V3 tint{1}; /** seen better than the night would allow */ double lift = 1; /** so large that it must not hide the player */ bool see = false;
+  Rig& rig; Str kind, cur, held; Stack gearS; V3 pos; double yaw = 0, pitch = 0, scale = 1; bool visible = true, seen = false; double flash = 0, tall = 1, wide = 1; V3 tint{1}; /** seen better than the night would allow */ double lift = 1; /** how much snow lies on hat and shoulders */ double snowy = 0; /** so large that it must not hide the player */ bool see = false;
   explicit Actor(const Str& kind, const Str& npc = "");
   /** bent under too much: slower, longer steps */ double burden = 0; /** which foot is down, counted up through the stride */ int footfall() const { return (int)(phase * 2 + .15) % 2; } bool stepping() const { return legsW > .4; }
   /** whole-body clip. "walk", "trot", "run", "wade" and "sneak" are one thing: gaits, mixed by speed and always in step */

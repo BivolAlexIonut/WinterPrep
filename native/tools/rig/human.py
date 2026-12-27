@@ -209,6 +209,27 @@ def moves(old):
     clip('swim', 1.45, keys([(0, s0_), (.2, s0_), (.42, s1_), (.6, s2_), (.78, s3_, fast), (1, s0_)]), 34)
     def tread(t): a, b = loop(t), Co(2 * PI * t); return P(hips=(0, 0, .02 * loop(t, 2)), hr=(10, 0, 3 * a), spine=(4, 0, 0), chest=(2, 0, 0), head=(-14, 0, 4 * a), arm=dict(armL=(-42 + 10 * a, -44 - 14 * b, 0), foreL=(-52, 0, -18 * b), armR=(-42 - 10 * a, 44 + 14 * b, 0), foreR=(-52, 0, 18 * b), legL=(-30 + 24 * a, -8, 0), shinL=(46 - 26 * b, 0, 0), legR=(-30 - 24 * a, 8, 0), shinR=(46 + 26 * b, 0, 0)))
     clip('tread', 1.5, tread, 30)
+    # ---- snow: with a shovel, with bare hands
+    d0 = lambda: P(hips=(-.02, .06, -.05), hr=(4, 0, -14), spine=(8, 0, -10), chest=(8, 0, -14), two=((-.26, .02, 1.0), (.22, -.86, -.46), (0, -.47, .88), .46, None, (-1, .5, -.2), (.3, -.6, -.9)), FL=(.02, -.16, 0, 0, 6), FR=(-.05, .16, 0, 6, -30))
+    d1 = lambda: P(hips=(0, -.10, -.20), hr=(16, 0, -4), spine=(20, 0, -2), chest=(14, 0, -4), head=(-14, 0, 0), two=((-.17, -.20, .80), (.10, -.90, -.42), (0, -.42, .90), .46, None, (-1, .4, 0), (.6, -.3, -.9)), FL=(.02, -.26, 0, 0, 5), FR=(-.05, .18, .04, 28, -24))
+    d2 = lambda: P(hips=(.02, .02, -.06), hr=(2, 0, 20), spine=(4, 0, 18), chest=(2, 0, 24), two=((-.02, -.24, 1.02), (.80, -.52, .30), (-.25, .16, .95), .46, None, (-1, .1, -.5), (.8, .3, -.8)), FL=(.03, -.17, 0, 0, 14), FR=(-.05, .16, .02, 16, -20))
+    clip('dig', .74, keys([(0, d0), (.12, d0), (.36, d1, slow), (.46, d1), (.70, d2, fast), (.80, d2), (1, d0)]), 30)
+    sc = lambda k: (lambda: P(hips=(0, .02, -.36), hr=(24, 0, 0), spine=(24, 0, 0), chest=(18, 0, 0), head=(-26, 0, 0), R=((-.14, -.52 + .24 * k, .36 + .12 * k), (1, .1, 0), (0, -.6, -.8)), L=((.14, -.52 + .24 * k, .36 + .12 * k), (1, -.1, 0), (0, -.6, -.8)), FL=(.05, -.14, 0, 0, 14), FR=(-.07, .16, .05, 34, -16)))
+    clip('scoop', .62, keys([(0, sc(1)), (.36, sc(0), slow), (.72, sc(1.2), fast), (1, sc(1))]), 24)
+    # ---- through the ice: down, up again, arms over the edge, and out on the belly
+    kick = lambda t, k=1: dict(legL=(-24 + 26 * k * loop(t), -7, 0), shinL=(40 - 24 * k * Co(2 * PI * t), 0, 0), legR=(-24 - 26 * k * loop(t), 7, 0), shinR=(40 + 24 * k * Co(2 * PI * t), 0, 0))
+    def hang(t): a, b = loop(t), loop(t, 3); return P(hips=(.02 * a, -.05, .02 * b), hr=(16, 2 * a, 3 * a), spine=(12, 0, 0), chest=(10 + 2 * b, 0, 3 * a), head=(-24 + 3 * b, 0, 7 * a), root=(0, 0, 0, 0, 0, 0), R=((-.24, -.54 - .03 * a, 1.20), (-1, -.3, 0), (0, -.25, -1), (-1, .1, .2)), L=((.24, -.54 + .03 * a, 1.20), (1, -.3, 0), (0, -.25, -1), (1, .1, .2)), arm=kick(t))
+    clip('hang', 1.5, hang, 36)
+    p0 = lambda: P(hips=(0, 0, -.05), chest=(-6, 0, 0), arm=dict(armL=(-30, -60, 0), foreL=(-30, 0, 0), armR=(-30, 60, 0), foreR=(-30, 0, 0)), root=(0, 0, 0, 0, 0, 0)); p1 = lambda: P(hips=(0, .02, .04), hr=(-8, 0, 0), spine=(-6, 0, 0), chest=(-8, 0, 0), head=(-20, 0, 0), arm=dict(armL=(-150, -34, 0), foreL=(-16, 0, 0), armR=(-150, 34, 0), foreR=(-16, 0, 0), legL=(-30, -6, 0), shinL=(50, 0, 0), legR=(-6, 6, 0), shinR=(30, 0, 0)), root=(0, 0, 0, 0, 0, 0)); p2 = lambda: P(hips=(0, 0, 0), hr=(20, 0, 0), spine=(16, 0, 0), chest=(12, 0, 0), head=(-10, 0, 0), arm=dict(armL=(-90, -50, 0), foreL=(-60, 0, 0), armR=(-90, 50, 0), foreR=(-60, 0, 0), legL=(-60, -8, 0), shinL=(90, 0, 0), legR=(-40, 8, 0), shinR=(80, 0, 0)), root=(0, 0, 0, 0, 0, 0))
+    clip('plunge', .9, keys([(0, p0), (.2, p1, slow), (.5, p2), (.72, p1), (1, lambda: hang(0))]), 26)
+    def flat(a, y, z): c = V(0, 0, .96); return (a, 0, 0, *(V(0, y, z) - rx(a) @ c))
+    c1 = lambda: P(hips=(0, -.08, .05), hr=(20, 0, 0), spine=(14, 0, 0), chest=(6, 0, 0), head=(-28, 0, 0), root=(6, 0, 0, 0, 0, 0), R=((-.27, -.44, .86), (-1, -.2, 0), (0, -.25, -1), (-1, .6, .2)), L=((.27, -.44, .86), (1, -.2, 0), (0, -.25, -1), (1, .6, .2)), arm=kick(.25))
+    c2 = lambda: P(root=flat(78, .10, .19), spine=(-10, 0, 0), chest=(-14, 0, 0), head=(-46, 0, 0), arm=dict(armL=(-128, -30, 0), foreL=(-52, 0, -10), armR=(-150, 26, 0), foreR=(-20, 0, 8), legL=(-46, -30, 0), shinL=(80, 0, 0), legR=(4, 6, 0), shinR=(8, 0, 0)))
+    c3 = lambda: P(root=flat(80, -.02, .17), spine=(-8, 0, 0), chest=(-12, 0, 0), head=(-44, 0, 0), arm=dict(armL=(-152, -24, 0), foreL=(-18, 0, -8), armR=(-124, 30, 0), foreR=(-54, 0, 10), legL=(4, -6, 0), shinL=(8, 0, 0), legR=(-50, 32, 0), shinR=(84, 0, 0)))
+    c4 = lambda: P(root=flat(62, .0, .42), spine=(6, 0, 0), chest=(4, 0, 0), head=(-40, 0, 0), arm=dict(armL=(-70, -8, 0), foreL=(-8, 0, 0), armR=(-70, 8, 0), foreR=(-8, 0, 0), legL=(-66, -6, 0), shinL=(92, 0, 0), legR=(-58, 6, 0), shinR=(88, 0, 0)))
+    clip('climbout', 1.7, keys([(0, lambda: hang(0)), (.20, c1, slow), (.42, c2), (.60, c3), (.76, c4), (1, lambda: kneel(0))]), 46)
+    # too much on one's back to roll: the knees give a little, that is all
+    clip('slump', .55, keys([(0, lambda: P(**hips, **low)), (.32, lambda: P(hips=(.03, -.03, -.17), hr=(9, 4, 6), spine=(13, 3, 4), chest=(11, 2, 4), head=(-6, 0, 0), arm=dict(armL=(12, -20, 0), foreL=(-34, 0, 0), armR=(-6, 20, 0), foreR=(-34, 0, 0)), **low), slow), (1, lambda: P(**hips, **low))]), 20)
     # ---- the rest as it was, on the new skeleton
     for n in ('sit', 'sitback', 'sitlow', 'sleep', 'fall', 'downed', 'eat', 'fish', 'reel', 'ski', 'wave', 'play', 'roar'):
         d, fr = old[n]; m = len(fr) - 1; ps = [was(p, **({'footL': (-8, 0, 0), 'footR': (-8, 0, 0)} if n == 'sitlow' else {'footL': (28, 0, 0), 'footR': (28, 0, 0)} if n in ('sleep', 'downed') else {'footL': tuple(-(p['legL'][0] + p['shinL'][0] + p['hips'][0]) if i == 0 else 0 for i in range(3)), 'footR': tuple(-(p['legR'][0] + p['shinR'][0] + p['hips'][0]) if i == 0 else 0 for i in range(3))} if n == 'ski' else {})) for p in fr]
@@ -235,7 +256,7 @@ def opened(cache):
     bpy.ops.wm.open_mainfile(filepath=f'{cache}/human.blend'); bpy.context.scene.render.fps = 24; ob = bpy.data.objects['human_rig']; moves(json.load(open(f'{cache}/old.json'))); return ob, [o for o in bpy.data.objects if o.type == 'MESH']
 def out(cache, path):
     import lib; ob, ms = opened(cache); bake(ob); lib.export(path, [ob] + ms, anim=True); json.dump(dict(walk=1.25, jog=3.4, run=5.7, sneak=1.7, wade=2.7), open(path[:-3] + 'gait', 'w')); print('OK', path, len(ms), 'parts', len(CL), 'clips')
-GEAR = dict(chop='i_ironaxe', mine='i_ironpick', hammer='i_hammer', slash='i_sword', slash2='i_sword', sweep='i_battleaxe', thrust='i_ironspear', thrust2='i_ironspear', stab='i_ironknife', throw='i_throwaxe', hurl='i_harpoon', draw='i_bow', loose='i_bow', aim='i_crossbow', fire='i_crossbow', load='i_crossbow', h_spear='i_ironspear', h_two='i_battleaxe', h_bow='i_bow', h_xbow='i_crossbow', h_torch='i_torch', h_lamp='i_lantern', h_tool='i_ironaxe')
+GEAR = dict(dig='i_ironspear', chop='i_ironaxe', mine='i_ironpick', hammer='i_hammer', slash='i_sword', slash2='i_sword', sweep='i_battleaxe', thrust='i_ironspear', thrust2='i_ironspear', stab='i_ironknife', throw='i_throwaxe', hurl='i_harpoon', draw='i_bow', loose='i_bow', aim='i_crossbow', fire='i_crossbow', load='i_crossbow', h_spear='i_ironspear', h_two='i_battleaxe', h_bow='i_bow', h_xbow='i_crossbow', h_torch='i_torch', h_lamp='i_lantern', h_tool='i_ironaxe')
 def sheet(cache, png, specs):
     import bpy, lib
     from mathutils import Matrix, Vector

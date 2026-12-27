@@ -8,6 +8,8 @@ S, Co, PI = math.sin, math.cos, math.pi; MOBS = json.load(open(os.path.join(HERE
 def st(a, b, x): t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 SIDES = (('L', 1), ('R', -1)); LEGS = {'fL': ('fL', 'FL', 'pfL', -1), 'fR': ('fR', 'FR', 'pfR', -1), 'bL': ('bL', 'HL', 'pbL', 1), 'bR': ('bR', 'HR', 'pbR', 1)}
 
+HOPPERS = {'hare', 'squirrel', 'stoat', 'marten', 'lemming'}; HEAVY = {'bear', 'polarbear', 'moose', 'muskox', 'boar', 'badger', 'wolverine', 'eldokse', 'skogselg'}
+def m_(n): return MOBS.get(n, {})
 class Beast:
     def __init__(self, B):
         H = B['body'][1][2]; f = B['fL'][1][1]; b = B['bL'][1][1]; J = dict(B); J['chest'] = ('body', (0, f * .25, H)); self.H, self.f, self.b, self.L = H, f, b, b - f
@@ -53,6 +55,17 @@ def gaits(q, name):
     add('walk', m.get('walk', 1.2), lh * .40, .62, H * .12, dict(bL=0, fL=.76, bR=.5, fR=.26), 38, lambda t: ((.012 * L * w(t + .1), 0, -.025 * H + .012 * H * w(t, 2)), dict(body=(.8 * w(t, 2), 1.6 * w(t + .1), 2.6 * w(t)), chest=(-.8 * w(t, 2), -1.4 * w(t + .1), -4 * w(t)), neck=(3.4 * w(t + .12, 2), 0, 2 * w(t)), head=(-2.6 * w(t + .16, 2), 0, 0), tail=(2, 0, 7 * w(t - .1)), tail2=(3 * w(t, 2), 0, 9 * w(t - .25)))), .5, 1.5)
     add('trot', m.get('trot', m.get('walk', 1.2) * 2), lh * .48, .42, H * .2, dict(bL=0, fR=.04, bR=.5, fL=.54), 60, lambda t: ((0, 0, -.045 * H + .035 * H * w(t + .02, 2)), dict(body=(1.6 * w(t + .1, 2), 0, 2.4 * w(t)), chest=(-2.2 * w(t + .12, 2), 0, -4 * w(t)), neck=(5 - 3.2 * w(t + .1, 2), 0, 2 * w(t)), head=(-5 + 2.4 * w(t + .14, 2), 0, 0), tail=(-14 + 3 * w(t, 2), 0, 5 * w(t)), tail2=(-6 + 6 * w(t - .12, 2), 0, 6 * w(t - .2)))), .3, .95)
     add('run', m.get('run', 4), lh * .66, .24, H * .30, dict(bL=0, bR=.90, fL=.52, fR=.40), 78, lambda t: ((0, -.03 * L * w(t + .3), -.10 * H + .085 * H * w(t + .56)), dict(body=(13 * sq * w(t + .02), 0, 1.5 * w(t)), chest=(-19 * sq * w(t - .02), 0, -2 * w(t)), neck=(9 + 11 * sq * w(t - .06), 0, 0), head=(-8 - 6 * w(t - .08), 0, 0), tail=(-30 + 14 * w(t - .1), 0, 0), tail2=(-10 + 20 * w(t - .25), 0, 0))), .26, .62)
+    if name in HOPPERS: # small ones do not trot, they bound: hind feet land together, ahead of the fore feet
+        def bound(k): return lambda t: ((0, 0, -.05 * H + H * k * max(0, w(t + .30)) + .02 * H * w(t, 2)), dict(body=(17 * w(t + .06), 0, 0), chest=(-27 * w(t + .02), 0, 0), neck=(8 + 13 * w(t - .04), 0, 0), head=(-9 - 7 * w(t - .06), 0, 0), tail=(-8 + 22 * w(t - .12), 0, 0), tail2=(18 * w(t - .28), 0, 0)))
+        add('trot', m.get('trot', 2.4), lh * .62, .34, H * .34, dict(bL=0, bR=.04, fL=.44, fR=.52), 62, bound(.16), .26, .7); add('run', m.get('run', 6), lh * .85, .22, H * .44, dict(bL=0, bR=.03, fL=.46, fR=.52), 80, bound(.30), .2, .5)
+    if name in HEAVY: # weight rolls from shoulder to shoulder
+        add('walk', m.get('walk', 1.2), lh * .40, .66, H * .10, dict(bL=0, fL=.72, bR=.5, fR=.22), 34, lambda t: ((.026 * L * w(t + .1), 0, -.03 * H + .010 * H * w(t, 2)), dict(body=(.8 * w(t, 2), 3.6 * w(t + .1), 4.2 * w(t)), chest=(-1.6 * w(t + .1, 2), -4.4 * w(t + .18), -6.5 * w(t)), neck=(4 + 3 * w(t + .12, 2), 2.4 * w(t), 4.5 * w(t)), head=(-3 - 2.6 * w(t + .16, 2), 0, 2 * w(t + .1)), tail=(2, 0, 6 * w(t - .1)), tail2=(3 * w(t, 2), 0, 8 * w(t - .25)))), .7, 1.9)
+    # a wounded animal: one fore leg barely touches, the head drops with every step on it
+    def hurt(t):
+        l = {}
+        for k in LEGS: y, z, a = paw((t + dict(bL=0, fL=.76, bR=.5, fR=.26)[k]) % 1, lh * .28 * (.55 if k == 'fR' else 1), .62 if k != 'fR' else .34, H * (.10 if k != 'fR' else .19), 34); l[k] = (0, y, z, a)
+        d = max(0, w(t + .52)); return q.stand(l, (.02 * L * w(t + .1), .02 * L * w(t, 2), -.07 * H - .05 * H * d), body=(2 + 2 * d, 3 * w(t + .1), 5 * w(t)), chest=(4 + 7 * d, -3 * w(t + .1), -5 * w(t)), neck=(16 + 15 * d, 3 * w(t), 6 * w(t)), head=(-6 - 6 * d, 5 * w(t + .1), 0), tail=(12, 0, 4 * w(t)), tail2=(8, 0, 5 * w(t - .1)))
+    T = min(1.7, max(.7, 2 * lh * .28 / (m.get('walk', 1.2) * .8 * .62))); vs['limp'] = 2 * lh * .28 / (T * .62); out['limp'] = (T, hurt, max(18, round(T * 30)))
     return out, vs
 def moves(q, name, old):
     H, L = q.H, q.L; w = lambda t, k=1: S(2 * PI * t * k); CL, vs = gaits(q, name); G = q.stand; long_ = q.J['neck'][1][2] + 0 < q.J['head'][1][2] + 9
@@ -63,6 +76,21 @@ def moves(q, name, old):
     CL['sniff'] = (1.8, lambda t: G(dict(fL=(0, -.05 * L, 0, 0), fR=(0, .05 * L, 0, 0)), (0, -.02 * L, -.12 * H), body=(4, 0, 0), chest=(11, 0, 3 * w(t)), neck=(38 * deep, 0, 9 * w(t)), head=(-20 + 5 * w(t, 4), 0, 8 * w(t)), tail=(-6, 0, 9 * w(t)), tail2=(0, 0, 10 * w(t - .1))), 32)
     crouch = lambda: G(shift=(0, .10 * L, -.17 * H), body=(-4, 0, 0), chest=(9, 0, 0), neck=(10, 0, 0), head=(-10, 0, 0), tail=(-16, 0, 0), tail2=(-10, 0, 0)); leap = lambda: G(dict(fL=(0, -.42 * L, .34 * H, 40), fR=(0, -.36 * L, .26 * H, 40), bL=(0, -.02 * L, 0, 20), bR=(0, .05 * L, 0, 20)), (0, -.36 * L, .10 * H), body=(-15, 0, 0), chest=(-9, 0, 0), neck=(16, 0, 0), head=(-12, 0, 0), tail=(24, 0, 0), tail2=(16, 0, 0)); bite = lambda: G(dict(fL=(0, -.36 * L, 0, 0), fR=(0, -.28 * L, 0, 0), bL=(0, -.08 * L, 0, 10), bR=(0, -.02 * L, 0, 10)), (0, -.38 * L, -.10 * H), body=(5, 0, 0), chest=(6, 0, 0), neck=(24, 0, 0), head=(14, 0, 8), tail=(-10, 0, 0), tail2=(-16, 0, 0)); rest = lambda: G()
     d = old.get('attack', [.7])[0]; CL['attack'] = (d, keys([(0, rest), (.3, crouch), (.44, crouch), (.6, leap, slow), (.74, bite, fast), (.84, bite), (1, rest)]), max(18, round(d * 30)))
+    K = getattr(q, 'K', H * .3); low = -(H - K * .92); wide = .05 * H; bl = lambda s, a=1: (s * wide * a, 0, 0, 0)
+    # spent: legs apart, head hanging, flanks heaving
+    CL['weak'] = (1.5, lambda t: G(dict(fL=(wide, -.05 * L, 0, 0), fR=(-wide, .03 * L, 0, 0), bL=(wide, .05 * L, 0, 0), bR=(-wide, -.04 * L, 0, 0)), (.03 * H * w(t * .5), 0, -.09 * H + .012 * H * w(t)), body=(1, 2.5 * w(t * .5), 0), chest=(5 + 2.6 * w(t), -1.5 * w(t * .5), 2 * w(t * .5)), neck=(33 * deep + 3 * w(t), 0, 5 * w(t * .5)), head=(-6 - 3 * w(t), 4 * w(t * .5), 0), tail=(14, 0, 2 * w(t)), tail2=(10, 0, 0)), 30)
+    # down on its folded legs, then only the breath moves
+    CL['down'] = (2.2, lambda t: G(dict(fL=(wide * .6, -.30 * L, .02 * H, 70), fR=(-wide * .4, -.20 * L, .02 * H, 80), bL=(wide * 1.5, -.18 * L, .02 * H, 30), bR=(-wide * .2, -.30 * L, .02 * H, 30)), (.05 * H, 0, low), body=(0, 11, 0), chest=(2 + 1.8 * w(t), 5, 4), neck=((46 if q.J['head'][1][2] > H * 1.05 else 20) + 2.4 * w(t), 10, 12), head=(-24 + 1.5 * w(t), 12, 6), tail=(20, 0, 6), tail2=(12, 0, 4)), 36)
+    # lying at rest, head up, chewing or watching
+    CL['bed'] = (5, lambda t: G(dict(fL=(wide * .4, -.26 * L, .02 * H, 75), fR=(-wide * .4, -.22 * L, .02 * H, 80), bL=(wide * 1.3, -.22 * L, .02 * H, 30), bR=(-wide * .1, -.30 * L, .02 * H, 30)), (.03 * H, 0, low), body=(0, 6, 0), chest=(1.2 * w(t, 2), 2, 0), neck=(-4 + 2 * w(t), 0, 12 * w(t)), head=(4 + 1.6 * w(t, 6), 0, 14 * w(t) * abs(w(t))), tail=(18, 0, 6 * w(t, 2)), tail2=(8, 0, 8 * w(t - .06, 2))), 50)
+    def env(t, a, b): return st(0, a, t) * (1 - st(b, 1, t))
+    # snow out of the fur, from the nose to the tail
+    CL['shake'] = (1.25, lambda t: (lambda h, c, b, e: G(dict(fL=(wide, 0, 0, 0), fR=(-wide, 0, 0, 0), bL=(wide, 0, 0, 0), bR=(-wide, 0, 0, 0)), (0, 0, -.06 * H * e), body=(0, 9 * b * S(2 * PI * 7 * (t - .12)), 0), chest=(4 * e, 13 * c * S(2 * PI * 7 * (t - .06)), 0), neck=(12 * e, 20 * h * S(2 * PI * 7 * t), 0), head=(4 * e, 24 * h * S(2 * PI * 7 * (t + .03)), 0), tail=(0, 0, 26 * b * S(2 * PI * 7 * (t - .18))), tail2=(0, 0, 30 * b * S(2 * PI * 7 * (t - .24)))))(env(t, .12, .55), env(t, .22, .68), env(t, .34, .82), env(t, .15, .8)), 44)
+    if m_(name).get('dmg') or name in ('fox', 'arcticfox', 'dog', 'marten', 'stoat', 'otter'): # a hind foot behind the ear
+        CL['scratch'] = (2.0, lambda t: (lambda e: G(dict(bL=(.10 * H * e, -.62 * L * e, .52 * H * e + .07 * H * e * S(2 * PI * 9 * t), 60 * e), bR=(-.02 * H, -.10 * L * e, 0, 0)), (-.05 * H * e, .04 * L * e, -.13 * H * e), body=(-13 * e, -6 * e, 0), chest=(2 * e, 5 * e, 14 * e), neck=(12 * e, 16 * e, 26 * e), head=(6 * e, 22 * e + 3 * e * S(2 * PI * 9 * t), 10 * e), tail=(14 * e, 0, 0), tail2=(8 * e, 0, 0)))(env(t, .22, .78)), 60)
+        CL['stretch'] = (2.4, lambda t: (lambda e: G(dict(fL=(0, -.30 * L * e, 0, 0), fR=(0, -.26 * L * e, 0, 0)), (0, .07 * L * e, -.18 * H * e), body=(17 * e, 0, 0), chest=(5 * e, 0, 0), neck=(-20 * e, 0, 0), head=(-6 * e, 0, 0), tail=(-20 * e, 0, 0), tail2=(-16 * e, 0, 0)))(env(t, .35, .7)), 46)
+    else: # pawing the snow away from the moss
+        CL['scrape'] = (1.5, lambda t: (lambda u: G(dict(fL=(0, -.20 * L + .34 * L * st(.35, .8, u) * (1 - st(.86, 1, u)), .20 * H * S(PI * min(1, u / .4)) if u < .4 else 0, 40 * S(PI * min(1, u / .5)))), (-.03 * H, .02 * L, -.05 * H), body=(2, 0, 0), chest=(6 + 3 * w(t, 2), 3, -4), neck=(34 * deep, 0, 4 * w(t)), head=(-8, 0, 0), tail=(2, 0, 9 * w(t)), tail2=(0, 0, 10 * w(t - .1))))((t * 2) % 1), 40)
     for n, (d, fr) in old.items():
         if n in CL: continue
         k = len(fr) - 1; ps = [q.was(p) for p in fr]; CL[n] = (d, (lambda ps, k: lambda t: blend(ps[min(int(t * k), k - 1)], ps[min(int(t * k), k - 1) + 1], t * k - min(int(t * k), k - 1)))(ps, k), max(k, round(d * 15)))
@@ -76,7 +104,7 @@ def make(name):
             W = {}
             for f in m.f:
                 for i in f[0]: W.setdefault(i, m.w.get(i) or {f[3] or 'root': 1.0})
-            m.w = {i: box['q'].share(w, m.v[i]) for i, w in W.items()}; return super().skin(m, **kw)
+            zs = [m.v[i][2] for i, w in W.items() if w.get('body', 0) > .9 and abs(m.v[i][1]) < box['q'].L * .3]; box['q'].K = max(getattr(box['q'], 'K', 0), box['q'].H - min(zs)) if zs else getattr(box['q'], 'K', box['q'].H * .3); m.w = {i: box['q'].share(w, m.v[i]) for i, w in W.items()}; return super().skin(m, **kw)
         def anim(self, n_, dur, fn, n=None): n = n or max(2, round(dur * 14)); old[n_] = [dur, [{k: list(v) for k, v in fn(i / n).items()} for i in range(n + 1)]]
     chars.Rig = R; lib.reset(); bpy.context.scene.render.fps = 24; r = chars.ALL[name](); chars.Rig = R0; CL, vs = moves(box['q'], name, old); return r, box['q'], CL, vs
 if __name__ == '__main__':

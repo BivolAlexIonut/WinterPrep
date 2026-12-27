@@ -1,7 +1,7 @@
 #include "actor.h"
 static bool in(const Str& s, std::initializer_list<const char*> l) { for (const char* q : l) if (s == q) return true; return false; }
 static bool gait(const Str& n) { return in(n, {"walk", "wade", "trot", "run", "sneak"}); }
-static bool once(const Str& n) { return in(n, {"pick", "fall", "attack", "die", "roar", "smash", "reel", "roll"}); }
+static bool once(const Str& n) { return in(n, {"pick", "fall", "attack", "die", "roar", "smash", "reel", "roll", "plunge", "climbout", "shake", "scratch", "stretch", "slump"}); }
 static Qt conj(Qt q) { return {-q.x, -q.y, -q.z, q.w}; }
 static V3 turn(Qt q, V3 v) { const V3 u(q.x, q.y, q.z), t = cross(u, v) * 2.f; return v + t * q.w + cross(u, t); }
 static Qt unit(Qt q) { const float l = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w); return l > 1e-9f ? Qt{q.x / l, q.y / l, q.z / l, q.w / l} : Qt{}; }
@@ -22,7 +22,7 @@ Actor::Actor(const Str& k, const Str& npc) : rig(A.rig(k)), kind(k), parts(rig.p
   play("idle", 0); update(0);
 }
 void Actor::play(const Str& n, double fade, double sp0, bool restart) {
-  rate = 1 / std::max(fade, 1e-3); if (gait(n)) { cur = n; return; } const int c = rig.clip(n); if (c < 0) return; Act* a = act(c); if (cur == n && !restart) { if (a) a->speed = sp0; return; } if (!a) { live.push_back({c}); a = &live.back(); } else if (restart || once(n)) a->t = 0; a->speed = sp0; a->once = once(n); cur = n; if (fade <= 0) for (Act& q : live) q.w = q.clip == c ? 1 : 0;
+  rate = 1 / std::max(fade, 1e-3); if (gait(n)) { cur = n; return; } int c = rig.clip(n); if (c < 0) { static const std::unordered_map<Str, std::vector<const char*>> ELSE{{"weak", {"idle"}}, {"down", {"sleep", "die", "idle"}}, {"limp", {"walk"}}, {"look", {"idle"}}, {"sniff", {"look", "eat", "idle"}}}; if (auto e = ELSE.find(n); e != ELSE.end()) for (const char* q : e->second) { if (gait(q)) { cur = q; return; } if ((c = rig.clip(q)) >= 0) break; } if (c < 0) return; } Act* a = act(c); if (cur == n && !restart) { if (a) a->speed = sp0; return; } if (!a) { live.push_back({c}); a = &live.back(); } else if (restart || once(n)) a->t = 0; a->speed = sp0; a->once = once(n); cur = n; if (fade <= 0) for (Act& q : live) q.w = q.clip == c ? 1 : 0;
 }
 void Actor::carry(const Str& n, bool shield) { const int c = n.empty() ? -1 : rig.clip(n); shieldOn = shield; armed = c >= 0; if (c < 0) return; bool found = false; for (Act& a : arms) { a.to = a.clip == c; found |= a.clip == c; } if (!found) { Act a{c}; a.to = 1; arms.push_back(a); } }
 void Actor::strike(const Str& n, double secs) { const int c = rig.clip(n); if (c < 0) return; sk.on = true; sk.clip = c; sk.t = 0; sk.d = std::max(.1, secs); drawK = -1; }

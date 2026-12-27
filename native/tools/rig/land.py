@@ -17,6 +17,31 @@ def cottongrass(m):
     for i in range(6): a = i * 1.05; m.card(6, (Co(a) * .07, S(a) * .07, -.02), (Co(a) * .24, S(a) * .24, 1), R.uniform(.4, .55), W=.6, droop=.08, fold=.05, shade=(.6, 1), rows=2, crop=.08)
     for i in range(9): a = i * 2.4; r = .06 + .16 * math.sqrt(i / 9); h = .42 + .16 * S(i * 1.7); m.rod((Co(a) * r * .4, S(a) * r * .4, 0), (Co(a) * r, S(a) * r, h), .006, 'straw', seg=4); m.ico(.042, (Co(a) * r * 1.03, S(a) * r * 1.03, h + .02), 'white', (1, 1, 1.25), jitter=.14, mat='fur')
 @model
+def i_shovel(m): m.rod((0, 0, -.42), (0, 0, .56), .019, 'wood2', seg=8); m.rod((-.075, 0, -.42), (.075, 0, -.42), .017, 'wood', seg=7); m.extrude([(-.13, .52), (.13, .52), (.15, .60), (.145, .92), (.11, .97), (-.11, .97), (-.145, .92), (-.15, .60)], .018, (0, .02, 0), 'wood3', bevel=.006, mat='wood'); [m.rod((s * .14, 0, .56), (s * .145, -.02, .93), .014, 'wood', seg=5) for s in (-1, 1)]; [_bind(m, z, 'leather') for z in (.50, .57)]; m.box((.27, .03, .035), (0, .012, .955), 'bone', bevel=.006)
+@model
+def i_ironshovel(m): m.rod((0, 0, -.42), (0, 0, .60), .019, 'wooddark', seg=8); m.rod((-.075, 0, -.42), (.075, 0, -.42), .017, 'wood2', seg=7); m.extrude([(-.14, .56), (.14, .56), (.155, .64), (.145, .90), (.07, 1.0), (-.07, 1.0), (-.145, .90), (-.155, .64)], .012, (0, .02, 0), 'steel', bevel=.004, mat='metal'); m.rod((0, 0, .5), (0, .01, .74), .03, 'iron', r2=.012, seg=8, mat='metal'); [m.ico(.012, (x, 0, .6), 'gold') for x in (-.05, .05)]; _bind(m, .46, 'leather')
+@model
+def snowfence(m):
+    for x in (-.95, 0, .95): m.rod((x, 0, -.35), (x * 1.01, .06 * S(x * 3), 1.28), .042, 'wood2', r2=.034, seg=7, rough=.08, mat='bark')
+    for i in range(6): z = .22 + .19 * i; m.box((2.06, .028, .105), (.02 * S(i * 3), -.05 if i % 2 else .05, z), ['wood', 'wood3', 'wood2'][i % 3], (0, 1.2 * S(i * 2.3), .6 * S(i)), bevel=.008, mat='wood')
+    for x in (-.95, .95): m.rod((x, .02, .9), (x, .62, -.05), .03, 'wood2', seg=6, mat='bark')
+@model
+def snowcave(m):
+    m.caps = False; m.ico(1.75, (0, .36, -.05), 'white', (1, 1.08, .86), sub=3, jitter=.05, mat='snow')
+    a = [(S(t) * .62, Co(t) * .62) for t in [(-1.45 + 2.9 * i / 10) for i in range(11)]]; [m.box((.24, .5, .22), (x, -1.62, .22 + max(0, z)), 'eef4fb', (0, math.degrees(math.atan2(x, max(.01, z))), 0), bevel=.05, mat='snow') for x, z in a]; m.extrude([(-.5, -.1), (-.5, .3), (-.36, .58), (0, .72), (.36, .58), (.5, .3), (.5, -.1)], .1, (0, -1.68, .02), '0e1626', bevel=.01)
+    for i, (x, y) in enumerate([(-1.1, -1.7), (1.15, -1.6), (.95, -2.0), (-1.3, -1.35)]): m.ico(.3 + .06 * S(i * 3), (x, y, .02), 'f2f6fb', (1.2, 1, .6), jitter=.08, mat='snow')
+    m.rod((1.2, -1.25, 0), (1.05, -1.1, 1.5), .02, 'wood2', seg=6); m.box((.26, .02, .34), (1.03, -1.09, 1.66), 'wood3', (6, 0, 0), bevel=.01, mat='wood')
+def i_snowcave_(m): REG['snowcave'](m.push((0, 0, 0), (0, 0, 24), .2)); m.pop()
+@model
+def i_snowcave(m): i_snowcave_(m)
+@model
+def icebreak(m):
+    m.caps = False; R = m.rng; n = 13; rim = [(1.02 + .17 * S(i * 2.7) + .1 * S(i * 5.1)) for i in range(n)]; p = [(S(i / n * 2 * PI) * r, Co(i / n * 2 * PI) * r) for i, r in enumerate(rim)]
+    m.extrude(p[::-1], .02, (0, 0, .035), '0a2030', (-90, 0, 0), bevel=0, mat='plain')
+    for i in range(n): # the broken edge stands up a little, blue in the cut
+        (x0, y0), (x1, y1) = p[i], p[(i + 1) % n]; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; l = math.hypot(x1 - x0, y1 - y0); q = 1.13; m.box((l * 1.05, .2, .09), (cx * q, cy * q, .03 + .02 * S(i * 3)), 'a8d4ea' if i % 3 else 'd6ecf6', (6 * S(i * 1.7), 5 * S(i * 2.3), math.degrees(math.atan2(y1 - y0, x1 - x0))), bevel=.02, mat='plain')
+    for i, (x, y, s, a) in enumerate([(.55, .35, .30, 20), (-.5, .5, .26, 70), (-.35, -.62, .28, 130), (.62, -.45, .2, 10)]): m.extrude([(-s, -s * .5), (s * .2, -s * .8), (s, 0), (s * .3, s * .7), (-s * .7, s * .55)], .06, (x, y, .065), 'c4e2f0', (-90 + 5 * S(i * 2), 6 * Co(i * 3), a), bevel=.012, mat='plain')
+@model
 def cattail(m):
     R = m.rng
     for i in range(12): a = i * 2.4; r = .3 * math.sqrt(i / 12); m.card(6, (Co(a) * r, S(a) * r, -.6), (Co(a) * .16, S(a) * .16, 1), R.uniform(1.5, 2.0), up=(Co(a), S(a), 0), W=.55, droop=.06, fold=.05, shade=(.5, 1), rows=3, crop=.05)

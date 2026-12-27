@@ -223,7 +223,7 @@ def lifeboat(m):
 
 sys.modules.setdefault('things', sys.modules[__name__]); import saga, land
 NEW = [n for n in REG if n not in OLD]; HOLD = {n for n in REG if n.endswith('_held')}; SKIP = HOLD | {'tent', 'bigtent', 'bigtent_floor', 'bigtent_open', 'beartrap_shut', 'whale_cut', 'whale_bones', 'tracks', 'i_rimemaul', 'i_embersword', 'i_kingsword'} | {n for n in NEW if n.startswith(('gp_', 'rg_', 'bt_', 'bo_', 'lindorm', 'kraken', 'bench'))}
-TOOLS = {'i_' + t for t in 'machete cutlass halberd warhammer handbow arbalest steelbolt firebolt throwknife javelin starblade staraxe icefang fangblade bearpaw drownblade jarlaxe huldrabow moonbow wyrmpick wyrmaxe fossebow dovrehammer krakenspear rimeblade emberaxe fenriclaw dawnblade'.split()}
+TOOLS = {'i_' + t for t in 'shovel ironshovel machete cutlass halberd warhammer handbow arbalest steelbolt firebolt throwknife javelin starblade staraxe icefang fangblade bearpaw drownblade jarlaxe huldrabow moonbow wyrmpick wyrmaxe fossebow dovrehammer krakenspear rimeblade emberaxe fenriclaw dawnblade'.split()}
 for n in ('tent', 'bigtent', 'bigtent_open', 'windbreak', 'board'): lib.PAINT[n] = (('cream', 'hide', 'green') if n != 'board' else ('red',), ())
 def icons(o, px=128):
     from sheet import setup_render

@@ -2,47 +2,68 @@
  "arcticfox": {
   "walk": 0.557,
   "trot": 1.646,
-  "run": 4.569
+  "run": 4.569,
+  "limp": 0.279
  },
  "badger": {
-  "walk": 0.437,
+  "walk": 0.293,
   "trot": 1.289,
-  "run": 3.579
+  "run": 3.579,
+  "limp": 0.218
  },
  "bear": {
-  "walk": 1.2,
+  "walk": 1.097,
   "trot": 2.8,
-  "run": 5.9
+  "run": 5.9,
+  "limp": 0.818
  },
  "beaver": {
   "walk": 0.353,
   "trot": 1.042,
-  "run": 2.894
+  "run": 2.894,
+  "limp": 0.177
  },
  "boar": {
-  "walk": 1.078,
+  "walk": 0.723,
   "trot": 3,
-  "run": 6.4
+  "run": 6.4,
+  "limp": 0.539
  },
  "dog": {
   "walk": 0.966,
   "trot": 2.853,
-  "run": 7.4
+  "run": 7.4,
+  "limp": 0.483
  },
  "eldokse": {
-  "walk": 1.2,
+  "walk": 1.147,
   "trot": 2.4,
-  "run": 5.876
+  "run": 5.876,
+  "limp": 0.855
+ },
+ "fjordhorse": {
+  "walk": 1.4,
+  "trot": 3.6,
+  "run": 8.4,
+  "limp": 1.041
  },
  "fox": {
   "walk": 0.669,
   "trot": 1.975,
-  "run": 5.483
+  "run": 5.483,
+  "limp": 0.334
+ },
+ "goat": {
+  "walk": 1.1,
+  "trot": 2.8,
+  "run": 6,
+  "limp": 0.557
  },
  "hare": {
   "walk": 0.372,
-  "trot": 1.097,
-  "run": 3.046
+  "trot": 2.02,
+  "run": 5.564,
+  "limp": 0.186
  },
  "human": {
   "walk": 1.25,
@@ -51,79 +72,106 @@
   "sneak": 1.7,
   "wade": 2.7
  },
+ "lemming": {
+  "walk": 0.115,
+  "trot": 0.626,
+  "run": 1.725,
+  "limp": 0.058
+ },
  "lynx": {
   "walk": 1.078,
   "trot": 3.182,
-  "run": 7.4
+  "run": 7.4,
+  "limp": 0.539
+ },
+ "marten": {
+  "walk": 0.437,
+  "trot": 2.373,
+  "run": 6.537,
+  "limp": 0.218
  },
  "moose": {
   "walk": 1.1,
   "trot": 2.8,
-  "run": 9.07
+  "run": 9.07,
+  "limp": 0.88
  },
  "muskox": {
   "walk": 1,
   "trot": 2.6,
-  "run": 5.8
+  "run": 5.8,
+  "limp": 0.8
  },
  "nokk": {
   "walk": 1.2,
   "trot": 2.4,
-  "run": 7.984
+  "run": 7.984,
+  "limp": 0.96
  },
  "otter": {
   "walk": 0.316,
   "trot": 0.933,
-  "run": 2.589
+  "run": 2.589,
+  "limp": 0.158
  },
  "polarbear": {
-  "walk": 1.3,
+  "walk": 1.222,
   "trot": 2.9,
-  "run": 6.259
+  "run": 6.259,
+  "limp": 0.91
  },
  "reddeer": {
   "walk": 1.2,
   "trot": 3,
-  "run": 7.2
+  "run": 7.2,
+  "limp": 0.96
  },
  "reindeer": {
   "walk": 1.2,
   "trot": 3,
-  "run": 7
+  "run": 7,
+  "limp": 0.855
  },
  "roedeer": {
   "walk": 1.1,
   "trot": 2.8,
-  "run": 7.6
+  "run": 7.6,
+  "limp": 0.632
  },
  "sheep": {
   "walk": 0.9,
   "trot": 2.4,
-  "run": 5.2
+  "run": 5.2,
+  "limp": 0.52
  },
  "skogselg": {
   "walk": 1.2,
   "trot": 2.598,
-  "run": 9.581
+  "run": 9.581,
+  "limp": 0.96
  },
  "squirrel": {
   "walk": 0.167,
-  "trot": 0.494,
-  "run": 1.371
+  "trot": 0.909,
+  "run": 2.504,
+  "limp": 0.084
  },
  "stoat": {
   "walk": 0.158,
-  "trot": 0.466,
-  "run": 1.295
+  "trot": 0.858,
+  "run": 2.365,
+  "limp": 0.079
  },
  "wolf": {
   "walk": 1.226,
   "trot": 3.6,
-  "run": 6.3
+  "run": 6.3,
+  "limp": 0.613
  },
  "wolverine": {
-  "walk": 0.669,
+  "walk": 0.449,
   "trot": 1.975,
-  "run": 5.483
+  "run": 5.483,
+  "limp": 0.334
  }
 }
