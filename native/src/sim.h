@@ -5,10 +5,11 @@
 #include "camp.h"
 #include "state.h"
 constexpr int INV = 24, HOT = 8; /** how fast arrows drop, m/s² */ constexpr double FALL = 9; /** stamina for one roll */ /** places in a rucksack of this make */ inline int packSlots(int k) { int n = INV; for (int i = 0; i < k && i < (int)D.packs.size(); i++) n += D.packs[i].slots; return n; } inline double packKg(int k) { double n = 0; for (int i = 0; i < k && i < (int)D.packs.size(); i++) n += D.packs[i].kg; return n; } inline double rollCost(double skill) { return std::max(6., 18 - skill); } /** weapons that take both hands: the shield hangs on the back meanwhile */ inline bool slung(const Str& i) { if (i.empty()) return false; const ItemDef& d = ITEM(i); return (d.tool == "bow" && i != "sling") || d.tool == "crossbow" || d.tool == "maul" || (d.tool == "axe" && d.sweep); }
-enum { F_RUN = 1, F_SKI = 2, F_DODGE = 4, F_AIM = 8, F_SNEAK = 16 };
+enum { F_RIDE = 32, F_RUN = 1, F_SKI = 2, F_DODGE = 4, F_AIM = 8, F_SNEAK = 16 };
 struct Job { Str r; double t = 0; int n = 0; double sp = 1, fine = 1; };
 struct Fishing { int id = 0; double at = 0, t = 0, x = 0, z = 0; };
 struct Bed { double x = 0, z = 0, y = 0; };
+double hashId(const Str& id); int take(Inv& v, const Str& i, int n);
 struct Player {
   Str id, name; int color = 0, hair = 0; double x = 0, z = 0, y = 0, vx = 0, vz = 0, seen = -9, balm = 0, r = 0; Str a = "idle"; int h = 0, f = 0; bool on = true;
   double hp = 100, warm = 88, food = 78, water = 72, rest = 96, stam = 100, wet = 0, kos = 0, heat = 0; Inv inv; Stack eq[SLOTS]; Str ch; double xp = 0; Perks perks; Dye own[WORN]; double foe = 0; int windDay = -1; double drop = 0; bool hasBed = false; Bed bed; int sleep = 0, lie = 0; double down = 0; bool dead = false;
@@ -16,7 +17,7 @@ struct Player {
   bool sitting() const { return starts(a, "sit"); } J json() const; static Player from(const J& j);
 };
 struct Mob {
-  int id = 0; Str k; const MobDef* d = nullptr; double x = 0, z = 0, r = 0, hp = 1; Str st = "idle"; double tm = 0, tx = 0, tz = 0; Str tgt; double cd = 0; Str an = "idle"; int pack = 0; double hx = 0, hz = 0; bool keep = false, hasInv = false; Inv inv; Str own; double n = 0; bool hit = false;
+  int id = 0; Str k; const MobDef* d = nullptr; double x = 0, z = 0, r = 0, hp = 1; Str st = "idle"; double tm = 0, tx = 0, tz = 0; Str tgt; double cd = 0; Str an = "idle"; int pack = 0; double hx = 0, hz = 0; bool keep = false, hasInv = false; Inv inv; Str own; double n = 0; bool hit = false; /** when it last ate from a hand, and the sled it pulls */ double fed = -9; int hitch = 0;
   /** steering: speed, turning speed, feeler timer, preferred side, bend, time spent stuck */
   double v = 0, w = 0, probe = 0, side = 0, bend = 0, stuck = 0, hits = 0; bool move = false, rest = false, slotted = false; double slot = 0, nt = 0;
   /** last change of clip, alertness, what it eats, how full it is, home range, height in the air, seconds of bleeding */
@@ -52,7 +53,8 @@ struct Sim {
   const Powers& powers(const Player& p) const; double fxOf(const Player& p, Fx k) const { return powers(p)[k]; } bool can(const Player& p, Flag f) const { return powers(p)[f]; } double top(const Player& p) const { return 100 + fxOf(p, Fx::hp); } bool kin(const Player& p) const { return can(p, Flag::kin) && !(p.foe > clock); } void relearn(const Player& p) { pw.erase(p.id); }
   void xp(Player& p, double n); bool rune(const char* id) const; double cap(const Player& p) const; double worn(const Player& p, double Gear::*k) const; double maxStam(const Player& p) const; void give(Player& p, const Str& i, int n, double d = -1, bool force = false); void bump(const Str& k, double n = 1) { stats[k] += n; } double stat(const char* k) const { auto i = stats.find(k); return i == stats.end() ? 0 : i->second; }
   friend struct Saga; friend struct Court; /** bring a tree down */ void fell(int node, double a, const Str& by = ""); bool owns(const Player& p, const Cost& c) { return has(p, c); } void spend(Player& p, const Cost& c) { pay(p, c); } void takeAway(int id) { removeStruct(id); } void refresh(const Player& p) { dirty.insert(p.id); }
-  /** one more use of what is held */ void wear(Player& p, double n = 1); /** show everybody how one looks now */ void changed(Player& p); void hurt(Player& p, double n, const Str& why, bool quiet = false, const Mob* m = nullptr); void hurtMob(Mob& m, double n, Player* p = nullptr, double a = 0, double knock = 0); bool batter(int sid, double n, Mob& m); void wake(Player& p); Player* target(const Mob& m, double r) const; double noise(const Player& p) const; void smash(Mob& m); double heatAt(double x, double z, double y); Struct* seatOf(const Player& p) const;
+  /** one more use of what is held */ void wear(Player& p, double n = 1); /** show everybody how one looks now */ void changed(Player& p); /** the homestead and the dog sled, see home.cpp */ void homeUse(Player& p, Struct& s, bool alt); Str idle(const Struct& s); bool boilerNear(const Struct& s); double growth(const Struct& s); void stepHome(double days); void feed(Struct& s); void steam(Player& p, Struct& s); void spill(Player& p, const Struct& s); std::vector<Mob*> team(const Player& p); void mount(Player& p, Mob& m); void dismount(Mob& m); double pull(const Mob& m); void stepSled(Mob& m); bool harness(Mob& d, double dt); void befriend(Player& p, Mob& m); void troughs(); void wash(Player& p); double homeT = 0; int pupDay = -1;
+  void hurt(Player& p, double n, const Str& why, bool quiet = false, const Mob* m = nullptr); void hurtMob(Mob& m, double n, Player* p = nullptr, double a = 0, double knock = 0); bool batter(int sid, double n, Mob& m); void wake(Player& p); Player* target(const Mob& m, double r) const; double noise(const Player& p) const; void smash(Mob& m); double heatAt(double x, double z, double y); Struct* seatOf(const Player& p) const;
 private:
   struct Falling { int id; double a, at, x, z; Str by; }; struct Arrow { double x, z, vx, vz, life, dmg, y; /** height above the sea, and how fast that changes */ double h, vy; Str by, i; double burn, troll, bleed; Gear g; }; struct Store { Inv* inv; Struct* s; Mob* m; };
   std::vector<J> out; std::vector<Falling> falling; std::vector<Arrow> arrows; std::set<Str> dirty; double slow = 0, xpAcc = 0; int stormTold = -1; mutable std::map<Str, Powers> pw;

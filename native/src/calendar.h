@@ -14,6 +14,8 @@ const char* skyName(Sky k); Sky skyFrom(const std::string& s);
 struct Weather { Sky kind = Sky::Clear; double snow = 0, wind = 0, cloud = 0, fog = 0, aurora = 0, windDir = 0; };
 Sky kindAt(int seed, int seg);
 Weather weatherAt(int seed, double t, Sky force = Sky::None);
+/** 0..1: a mild wind from the sea. It comes after the storms, and what has fallen sinks and runs away */
+double thawAt(int seed, double t);
 /** hours until the next blizzard, or -1 when none is due within a day */
 double stormIn(int seed, double t);
 double airTemp(int seed, double t, const Weather& w, int vardes = 0);

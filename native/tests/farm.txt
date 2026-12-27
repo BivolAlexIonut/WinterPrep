@@ -1,0 +1,53 @@
+new 7
+wait .3
+key Return
+time 2.6
+sky clear
+full
+tp 66 236
+soil meadow
+safe
+put coldframe -2 0 0
+put well 3 2 0
+put henhouse 4 -2 0
+put windmill -3 -6 0
+put kiln -5 2 0
+put saunastove 1 3 0
+put kakkel 6 1 0
+give seed_kale 3
+give hen 2
+give barley 4
+give coldwater 2
+run .4
+usenear coldframe
+run .4
+usenear henhouse
+run .3
+stock
+run .5
+usenear coldframe
+run .3
+shot 12-farm.bmp
+key B
+run .3
+want build
+clicktext Homestead
+run .3
+shot 12b-build.bmp
+key Escape
+rider 2
+run .5
+down D
+run 2
+up D
+shot 12c-sled.bmp
+key E
+run .5
+sources
+boss nidhogg 9 0
+run 4
+safe
+nointro
+shot 12d-nidhogg.bmp
+state
+quit

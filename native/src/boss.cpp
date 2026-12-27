@@ -48,7 +48,7 @@ double Court::soften(Mob& m, double n, double knock) {
 }
 bool Court::hidden(const Mob& m) const { return m.alt < -.9; }
 double Court::gap(const Mob& m, double x, double z, double& hx, double& hz) const {
-  hx = m.x; hz = m.z; double b = dist(x, z, m.x, m.z) - m.d->r; if (m.d->brain != "boss") return b; const Fight* f = of(m.id); if (!f || f->d->body != "lindorm") return b; for (size_t i = 2; i < f->trail.size(); i++) { const double d = dist(x, z, f->trail[i].x, f->trail[i].z) - .62; if (d < b) { b = d; hx = f->trail[i].x; hz = f->trail[i].z; } } return b;
+  hx = m.x; hz = m.z; double b = dist(x, z, m.x, m.z) - m.d->r; if (m.d->brain != "boss") return b; const Fight* f = of(m.id); if (!f || f->d->body != "lindorm") return b; for (size_t i = 2; i < f->trail.size(); i++) { const double d = dist(x, z, f->trail[i].x, f->trail[i].z) - .62 * f->d->scale; if (d < b) { b = d; hx = f->trail[i].x; hz = f->trail[i].z; } } return b;
 }
 
 // ---------------------------------------------------------------- one mind
@@ -92,7 +92,7 @@ void Court::act(Fight& f, Mob& m, Player* p, double dt) {
 Mob* Court::helper(Fight& f, const Str& k, double x, double z) { Mob& m = s.spawn(k, x, z); m.keep = false; m.hx = x; m.hz = z; f.crew.push_back(m.id); if (k != "wolf" && k != "wolverine") m.own = "boss"; s.fx(k == "krakenarm" ? "dig" : "poof", x, z); return &m; }
 void Court::mind(Mob& m, double dt) {
   const Str& br = m.d->brain; if (br == "minion") return minion(m, dt); if (br == "arm") return arm(m, dt); if (br == "shade") return shade(m, dt); Fight* fp = of(m.id); if (!fp) { s.mobs.erase(m.id); return; } Fight& f = *fp; const MobDef& d = *m.d; Player* p = prey(f, m);
-  if (f.d->body == "lindorm") { if (f.trail.empty()) f.trail.assign(SEGS, {m.x, m.z}); f.trail[0] = {m.x, m.z}; for (int i = 1; i < SEGS; i++) { Vec2d &a = f.trail[i - 1], &b = f.trail[i]; const double l = dist(a.x, a.z, b.x, b.z); if (l > SEG) { b.x = a.x + (b.x - a.x) / l * SEG; b.z = a.z + (b.z - a.z) / l * SEG; } } }
+  if (f.d->body == "lindorm") { if (f.trail.empty()) f.trail.assign(SEGS, {m.x, m.z}); f.trail[0] = {m.x, m.z}; for (int i = 1; i < SEGS; i++) { Vec2d &a = f.trail[i - 1], &b = f.trail[i]; const double l = dist(a.x, a.z, b.x, b.z); if (const double L = SEG * f.d->scale; l > L) { b.x = a.x + (b.x - a.x) / l * L; b.z = a.z + (b.z - a.z) / l * L; } } }
   if (f.st == "prowl") { // not yet interested
     m.hp = std::min(d.hp, m.hp + d.hp * .02 * dt); Player* n = s.target(m, 14); if (n && !(n->f & F_SNEAK && dist(n->x, n->z, m.x, m.z) > 6)) { f.st = "come"; f.t = 1.6; f.woke = true; f.hx = m.x; f.hz = m.z; m.tgt = n->id; s.send(J::obj({{"m", "boss"}, {"on", 1}, {"id", m.id}, {"k", m.k}, {"name", d.name}, {"title", f.d->title}, {"side", true}})); s.flags["bs_" + m.k] = 1; tell(); s.fx("roar", m.x, m.z, J::obj({{"k", m.k}, {"big", 1}})); return; } if (m.tm < 0) { m.tm = 5 + s.R() * 6; const double a = s.R() * 6.283, q = s.R() * 13; m.tx = m.hx + m::sin(a) * q; m.tz = m.hz + m::cos(a) * q; } if (dist(m.x, m.z, m.tx, m.tz) > 1.2) s.wild.drive(m, m.tx, m.tz, d.walk, dt); else { m.v = 0; m.an = "idle"; } return; }
   // nobody left, or everybody ran

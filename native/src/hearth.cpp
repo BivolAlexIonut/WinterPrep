@@ -4,7 +4,7 @@
 double fierce(const Str& i) { static const std::unordered_map<Str, double> K{{"stick", 1.18}, {"firewood", 1}, {"log", .9}, {"plank", 1.02}, {"coal", 1.3}, {"peat", .72}, {"resin", 1.5}, {"tallow", 1.25}, {"blubber", 1.35}, {"bark", 1.4}, {"burnt", .9}}; const auto k = K.find(i); return k == K.end() ? 1 : k->second; }
 /** what can be done at this fire, place by place: food on sticks or pans, one pot, and an oven where one is built */
 std::vector<Str> places(const Struct& s) {
-  std::vector<Str> l; if (!s.d || s.d->station != "fire") return l; const int n = s.t == "hearth" ? 4 : s.t == "campstove" || s.t == "brazier" ? 2 : 3; for (int i = 0; i < n; i++) l.push_back("spit"); l.push_back("pot"); if (s.has("oven")) l.push_back("oven"); return l;
+  std::vector<Str> l; if (!s.d || s.d->station != "fire") return l; const int n = s.t == "hearth" ? 4 : s.t == "campstove" || s.t == "brazier" || s.t == "kakkel" ? 2 : 3; for (int i = 0; i < n; i++) l.push_back("spit"); l.push_back("pot"); if (s.has("oven")) l.push_back("oven"); return l;
 }
 bool suits(const Str& place, const Str& how) { return !how.empty() && (place == how || (place == "spit" && how == "pan")); }
 /** 0 raw, 1 pale, 2 golden, 3 dark, 4 burnt */
@@ -44,5 +44,5 @@ void Sim::stepCook(Struct& s, double g) {
 void Sim::horn(Player& p) {
   double& w = p.warned["horn"]; if (w > clock) return toast(fmt("Get your breath back first. %d seconds", iceil(w - clock)), p.id, "info"); w = clock + 45; fx("warhorn", p.x, p.z, J::obj({{"p", p.id}}));
   for (Player* q : online()) if (!q->dead && dist(q->x, q->z, p.x, p.z) < 34) { q->stam = std::max(q->stam, maxStam(*q)); if (q != &p) toast(p.name + " blows the horn. Your blood is up", q->id, "good"); }
-  for (auto& [id, m] : mobs) { const double d = dist(m->x, m->z, p.x, p.z); if (d > 34 || m->st == "dead" || m->st == "sleep" || m->d->mood == "boss" || m->d->legend || m->d->mood == "none") continue; if (m->k == "dog" && m->own == p.id) { m->st = "follow"; continue; } if (m->k == "wolf") wild.shaken(*m, .5); else if (m->k != "troll" && m->k != "dog" && d < 26 && m->d->dmg < 30) { m->st = m->d->brain == "bird" ? "fly" : "flee"; m->tm = 6; m->tgt = p.id; } }
+  for (auto& [id, m] : mobs) { const double d = dist(m->x, m->z, p.x, p.z); if (d > 34 || m->st == "dead" || m->st == "sleep" || m->d->mood == "boss" || m->d->legend || m->d->mood == "none") continue; if (m->k == "dog" && m->own == p.id) { m->st = "follow"; continue; } if (m->k == "wolf") wild.shaken(*m, .5); else if (m->k != "troll" && m->k != "dog" && m->k != "cat" && d < 26 && m->d->dmg < 30) { m->st = m->d->brain == "bird" ? "fly" : "flee"; m->tm = 6; m->tgt = p.id; } }
 }

@@ -5,9 +5,9 @@ static bool one(const Str& s, std::initializer_list<const char*> l) { for (const
 
 // ---------------------------------------------------------------- snow
 void Sim::stepSnow(double g) {
-  SnowField& F = st.snow; F.step(g / day, w.snow > .06 ? w.snow : 0, w.wind, w.kind == Sky::Blizzard);
+  SnowField& F = st.snow; F.step(g / day, w.snow > .06 ? w.snow : 0, w.wind, w.kind == Sky::Blizzard, thawAt(seed, t));
   // fires and warm walls keep their surroundings clear
-  meltT -= g; if (meltT < 0) { const double T = 1.5; meltT = T; const double sp = std::min(20., (double)speed); for (const auto& [id, q] : st.structs) { const Struct& s = *q; if (!s.lit || s.l) continue; const bool in = s.t == "hearth" || s.t == "stove"; const double r = in ? 4.2 : s.t == "varde" ? 9 : s.t == "flarefire" ? 5 : s.d->hasFire ? 1.1 + s.d->fire.r * .42 : 0; if (r <= 0 || s.t == "campstove") continue; bool by = false; for (Player* p : online()) if (dist(p->x, p->z, s.x, s.z) < 90) by = true; if (!by) continue; for (double v = -r; v <= r; v += .5) for (double u = -r; u <= r; u += .5) { const double d = m::hypot(u, v); if (d > r) continue; const int k = SnowField::key(s.x + u, s.z + v); const double c = F.cell(st, k); if (c > .015) F.press(st, k, std::max(0., c - T * sp * .05 * (1 - d / (r + .6)))); } } }
+  meltT -= g; if (meltT < 0) { const double T = 1.5; meltT = T; const double sp = std::min(20., (double)speed); for (const auto& [id, q] : st.structs) { const Struct& s = *q; if (!s.lit || s.l) continue; const bool in = s.t == "hearth" || s.t == "stove" || s.t == "kakkel" || s.t == "saunastove"; const double r = in ? 4.2 : s.t == "varde" ? 9 : s.t == "flarefire" ? 5 : s.d->hasFire ? 1.1 + s.d->fire.r * .42 : 0; if (r <= 0 || s.t == "campstove") continue; bool by = false; for (Player* p : online()) if (dist(p->x, p->z, s.x, s.z) < 90) by = true; if (!by) continue; for (double v = -r; v <= r; v += .5) for (double u = -r; u <= r; u += .5) { const double d = m::hypot(u, v); if (d > r) continue; const int k = SnowField::key(s.x + u, s.z + v); const double c = F.cell(st, k); if (c > .015) F.press(st, k, std::max(0., c - T * sp * .05 * (1 - d / (r + .6)))); } } }
   if (tick % 5 == 0 && !F.changed.empty()) { J d = J::arr(); size_t n = 0; for (auto i = F.changed.begin(); i != F.changed.end() && n < 900; n++) { d.push(i->first); d.push((int)m::round(F.cell(st, i->first) * 100)); i = F.changed.erase(i); } send(J::obj({{"m", "snow"}, {"c", d}})); } if (tick % 600 == 0) F.prune(st);
 }
 /** a shovel, or bare hands in need. `a` is where one faces */
@@ -41,7 +41,7 @@ void Sim::stepSunk(Player& p, double dt) {
 void Sim::struggle(Player& p) { if (!p.sunk || p.sunk < .8 || p.climb > 0 || clock < p.tug) return; p.tug = clock + .16; const double k = p.stam > 4 ? 1 : .45; p.stam = std::max(0., p.stam - 3.2); p.grip = std::min(1., p.grip + .135 * k * (countItem(p.inv, "iceaxe") ? 2 : 1) * (1 - .35 * std::min(1., p.dip)) * (weight(p.inv) > cap(p) ? .7 : 1)); fx("tug", p.x, p.z, J::obj({{"p", p.id}})); }
 
 // ---------------------------------------------------------------- blood
-bool Wild::flesh(const Mob& m) { return m.d->mood != "boss" && m.d->mood != "none" && m.k != "troll" && !one(m.k, {"gjenganger", "frostspider", "krabbunge", "drowned", "haugling", "huldraskygge", "tusse", "ulvunge", "krakenarm", "dog", "ghostwolf", "nisse", "sled"}); }
+bool Wild::flesh(const Mob& m) { return m.d->mood != "boss" && m.d->mood != "none" && m.k != "troll" && !one(m.k, {"gjenganger", "frostspider", "krabbunge", "drowned", "haugling", "huldraskygge", "tusse", "ulvunge", "krakenarm", "dog", "cat", "ghostwolf", "nisse", "sled", "dogsled"}); }
 /** how much of its strength a bleeding animal has left, 1 .. .3 */
 double Wild::vigour(const Mob& m) { if (m.wound <= 0) return 1; const double f = clamp(m.hp / std::max(1., m.d->hp)); return lrp(.3, 1, smooth(.08, .92, f)); }
 void Wild::wound(Mob& m, double n) { if (!flesh(m) || m.st == "dead") return; m.wound = std::min(1.3, m.wound + .10 + n / m.d->hp * 1.1); }

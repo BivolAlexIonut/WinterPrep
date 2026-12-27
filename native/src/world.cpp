@@ -142,7 +142,7 @@ void World::generate(int attempt) {
   if (attempt < 8 && !sound()) return generate(attempt + 1);
   seaF = std::move(SEA); rivF = std::move(RIV); trailF = std::move(tw); rockF = std::move(MT); openF = std::move(OPEN);
   if (g3) { for (int j = 0; j < GRID; j++) for (int i = 0; i < GRID; i++) { const double x = i - HALF, z = j - HALF; float& v = h[j * GRID + i]; if (v < 1) continue; const double t = field(trailF, x, z); if (t > .5) continue; const Soil q = soil(x, z, v, .1, .2); if (q.bog > .05) v += (float)((std::fabs(noise(x * .42, z * .42, seed + 92)) * .55 - .16) * q.bog * (1 - t * 2)); if (q.slab > .05) v += (float)(smooth(-.1, .25, noise(x * .16, z * .16, seed + 93)) * .5 * q.slab * (1 - t * 2)); } for (auto& p : pois) if (p.id != "ship" && p.id != "bridge") p.y = height(p.x, p.z); }
-  paint(); scatter(); if (gen >= 25 || g3) outcrops();
+  paint(); scatter(); if (gen >= 25 || g3) outcrops(); seam0 = (int)nodes.size(); if (g3) seams();
 }
 /** every landmark can be walked to from the beach, and no two stand in each other's yard */
 bool World::sound() const {
@@ -186,6 +186,11 @@ void World::scatter() {
     if (cd < 9) { if (q < .11) add("driftwood", x, z); else if (q < .135) add("amber", x, z); else if (q < .2) add("stones", x, z); else if (q < .24) add("rock", x, z, .6 + r3 * .4); continue; }
     if (q < .026) add("sticks", x, z); else if (q < .040) add("stones", x, z); else if (q < .050) add("rock", x, z, .7 + r3 * .4); else if (q < .055) add("boulder", x, z, .7 + r3 * .5); else if (q < .082 && f > .1) add("sapling", x, z, .7 + r3 * .5); else if (q < .106) add("juniper", x, z, .8 + r3 * .5); else if (q < .146 && f > .1) add("lingon", x, z, .9 + r3 * .3); else if (q < .165 && (wet > .15 || pd < 12)) add("cloud", x, z, .9 + r3 * .3); else if (q < .176 && f > .2) add("chaga", x, z); else if (pd < 0 && q < .21) add(r3 < .5 ? "scrub" : "reeds", x, z, .8); else if (wet > .4 && q < .24) add("reeds", x, z); else if (f > .4 && q < .196) add("moss", x, z); else if (f < .3 && q < .196) add(r3 < .5 ? "rosehip" : "scrub", x, z); else if (q > .994) add("windfall", x, z);
   }
+}
+/** black bands in the rock, spread over the whole valley. Planted after everything else, so an older winter keeps its trees where they were */
+void World::seams() {
+  Rng R(seed ^ 0x5ea115); std::vector<Vec2d> at_; const double F = 26; for (int n = 0; n < 34; n++) { Vec2d b; double bs = -1e9; const double far = n < 7 ? 46 + n * 13 : 0; for (int i = 0; i < 160; i++) { const double a = R() * 6.283, d = far ? far + R() * 22 : 0, x = far ? start.x + m::sin(a) * d : (R() - .5) * (SPAN - 40), z = far ? start.z + m::cos(a) * d : (R() - .5) * (SPAN - 40); if (std::fabs(x) > HALF - 14 || std::fabs(z) > HALF - 14 || height(x, z) < 1.4 || sea(x, z) < 8 || field(trailF, x, z) > .3 || isWater(x, z)) continue; const double sl = slope(x, z); if (sl > .8) continue; bool no = false; for (const Poi& p : pois) if (dist(p.x, p.z, x, z) < p.keep() + 4) no = true; for (const Vec2d& q : at_) if (dist(q.x, q.z, x, z) < F) no = true; if (no) continue; double v = R() * 1.4 + sl * 2.4 - forest(x, z) * 1.2; if (height(x, z) > 10) v += .4; for (int k = 0; k < 8 && far; k++) if (field(trailF, x + m::sin(k * .785) * 11, z + m::cos(k * .785) * 11) > .4) { v += 1.5; break; } if (v > bs) { bs = v; b = {x, z}; } } if (bs < -1e8) continue; at_.push_back(b);
+    const int k = 2 + (R() < .45); for (int i = 0; i < k; i++) { const double a = R() * 6.283, x = b.x + m::sin(a) * (i ? 1.7 + R() * 1.3 : 0), z = b.z + m::cos(a) * (i ? 1.7 + R() * 1.3 : 0); if (height(x, z) < .6 || isWater(x, z)) continue; bool no = false; near(x, z, 1.1, [&](const Node& q) { if (q.d->block) no = true; }); if (!no) plant("coal", x, z, .85 + R() * .35, R); } }
 }
 /** a few places with ore and coal within a morning's walk of the beach, so nobody has to find the old mine first */
 void World::outcrops() {

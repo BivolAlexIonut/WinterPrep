@@ -26,10 +26,14 @@ struct ItemDef {
 };
 struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; /** by hand over a fire: spit, pan, pot or oven; what it looks like there; what it becomes when done perfectly */ Str how, look, best; };
 enum class Kind : unsigned char { Cell, Edge, Free, Wall, Entity, Stair };
+/** something that makes something by itself: what goes in, what comes out, how long it takes and what it waits for */
+struct WorkDef { Cost in; std::vector<Str> any; int count = 1; Str out, need; int n = 1, most = 1, batch = 0; double days = 0; };
+/** animals in a shed */ struct HerdDef { Str beast, out, also; int most = 0; std::vector<Str> feed; double days = 1; };
+struct Crop { Str id, name, seed, out; double lo = 1, hi = 1, days = 1; };
 struct FireDef { double max = 0, heat = 0, r = 0, burn = 0; };
 struct SeatDef { double h = 0; std::vector<Vec2d> at; bool lean = false, bath = false, rock = false; };
 struct BuildDef {
-  Str name, cat, desc, station, use, icon, trim, acceptName, acceptKind; Kind kind = Kind::Free; Cost cost; double hp = 100, kos = 0, light = 0, lie = 0; bool hasBox = false, hasFire = false, hasSeat = false; double box[2] = {.4, .8}; FireDef fire; SeatDef seat; int inv = 0, rack = 0; std::vector<std::array<double, 3>> beds; std::vector<Str> accept;
+  Str name, cat, desc, station, use, icon, trim, acceptName, acceptKind; Kind kind = Kind::Free; Cost cost; double hp = 100, kos = 0, light = 0, lie = 0; bool hasBox = false, hasFire = false, hasSeat = false; double box[2] = {.4, .8}; FireDef fire; SeatDef seat; int inv = 0, rack = 0; WorkDef work; HerdDef herd; /** beds of earth, how fast they grow, whether they need a warm room */ int beds_ = 0; double rate = 1; bool indoor = false; std::vector<std::array<double, 3>> beds; std::vector<Str> accept;
   bool ice = false, hidden = false, noburn = false, paint = false, onice = false, window = false, high = false, ceiling = false, snowy = false; /** a roof of cloth: how far in from the middle it shelters, how far out its wall stands, how well it keeps heat */ double tent = 0, shell = 0, ins = 0;
 };
 struct NodeDef { Str name, tool, skill; double hp = 1, r = 0, respawn = 1; int logs = 0; bool tree = false, block = false; std::vector<Drop> drops; std::vector<Str> models; };
@@ -38,7 +42,7 @@ struct Upg { Str name, desc, slot, need, model, kind; std::vector<Str> fits; Cos
 struct Mod { Str name, desc, slot, at, up, need, glow, rune; int sock = 0; double crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0, regen = 0, dawn = 0, want = 0; std::vector<Str> on; Cost cost; double dmg = 0, power = 0, dur = 0, stam = 0, spd = 0, troll = 0, draw = 0, reach = 0, bleed = 0, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0; };
 /** one thing a great beast can do. What the numbers mean depends on `k`, see boss.cpp */
 struct BossMove { Str k, i, an, zone; double w = 1, dmg = 0, t = .6, r = 2, v = 8, len = 10, near = 0, far = 99, cd = 0, spread = 0, arc = 1, d = 0, gap = .3, turn = 0, life = 1.7; int n = 1, m = 1, p = 0, cap = 9; bool lunge = false, lead = false, away = false, hunt = false, wave = false, rear = false; };
-struct BossDef { Str id, title, when, place, where, lore, prep, rune; double from = 0; bool side = false, wreck = false, storm = false; Cost offer; std::vector<Str> how, gives; std::vector<double> phases; std::vector<BossMove> moves; Str npc, hold, body, glow; struct Trim { Str model, node; double x, y, z, rx, ry, rz, s; }; std::vector<Trim> trim; };
+struct BossDef { Str id, title, when, place, where, lore, prep, rune; double from = 0; bool side = false, wreck = false, storm = false; Cost offer; std::vector<Str> how, gives; std::vector<double> phases; std::vector<BossMove> moves; Str npc, hold, body, glow; double scale = 1; struct Trim { Str model, node; double x, y, z, rx, ry, rz, s; }; std::vector<Trim> trim; };
 struct Trade { Str give, get; int ng = 1, nt = 1; };
 struct RuneDef { Str id, glyph, name, fx; };
 struct Page { Str title, text; };
@@ -73,7 +77,7 @@ struct Dye { int main = 0, trim = 0, pat = 0; bool any() const { return main || 
 enum Worn { W_HEAD, W_BODY, W_HANDS, W_FEET, W_SCARF, W_PACK, WORN }; extern const char* const WARDROBE[WORN];
 
 struct Data {
-  Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades, wares; std::vector<PackDef> packs; std::vector<CrewDef> crew; std::vector<ErrandDef> errands; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
+  Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades, wares; std::vector<PackDef> packs; std::vector<Crop> crops; std::vector<CrewDef> crew; std::vector<ErrandDef> errands; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
   Table<BossDef> bosses; /** how each rune is drawn: strokes of x, y pairs in a box one high */ std::unordered_map<Str, std::vector<std::vector<float>>> strokes; Table<Upg> upg; Table<Mod> mods; std::vector<Named> paints; std::vector<Habitat> habitats; Table<Hero> heroes; Hero plain; Table<Branch> branches; Table<Perk> perks; std::vector<Named> dyes, hairs; std::vector<Str> patterns;
   const Recipe* recipe(const Str& id) const { for (const auto& r : recipes) if (r.id == id) return &r; return nullptr; }
 };

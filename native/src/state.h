@@ -63,6 +63,7 @@ private:
   void link(Struct* s); void unlink(Struct* s); bool aloft(double x, double z, double y) const; bool barred(double x, double z, double y, bool up) const; bool stands(const Struct& s) const; void buildRooms(); Room* room(double x, double z, int l); Struct* roofFrom(double x, double z, int l0) const;
   std::unordered_map<int, std::vector<Struct*>> sb; int roomV = -1; std::unordered_map<int, Room*> rooms; std::vector<std::unique_ptr<Room>> roomList;
 };
+/** the homestead, see home.cpp */ const Crop* cropOf(const Str& k); bool homeVerb(const Struct& s, const WorldState& st, const Inv& inv, int held, Str& a, Str& b);
 /** cooking, see hearth.cpp */ double fierce(const Str& i); double blaze(const Struct& s); std::vector<Str> places(const Struct& s); bool suits(const Str& place, const Str& how); int browned(double v, bool pan); void roast(Struct& s, double dt); int verdict(const Spit& q);
 /** which roof piece a tile needs: a tent over each run of roof */
 struct RoofPiece { const char* model; double x, y, z, r; };

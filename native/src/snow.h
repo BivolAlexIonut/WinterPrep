@@ -26,7 +26,7 @@ struct SnowField {
   /** feet: what is left after somebody of this width went over it, `k` how thoroughly */
   void tread(const WorldState& st, double x, double z, double r, double k, double floor = .1);
   /** weather for `days` of the game: `fall` 0..1 is how thickly it snows */
-  void step(double days, double fall, double wind, bool storm);
+  void step(double days, double fall, double wind, bool storm, double thaw = 0); /** lit homes: feet and warm walls keep the yard low, however much falls outside it */ std::vector<std::pair<int, Vec2d>> yards;
   /** forget dents that have filled */
   void prune(const WorldState& st); J json(const WorldState& st, size_t most) const; void load(const J& j);
 private:
