@@ -40,5 +40,9 @@ int serve(int argc, char** argv, const Str& dir) {
       if (now > saveAt) { saveAt = now + 60; if (!here.empty()) keep(false); } std::vector<Str> l; { std::lock_guard<std::mutex> g(*lock); l.swap(*typed); } for (Str t : l) { while (!t.empty() && (t.back() == '\r' || t.back() == ' ')) t.pop_back(); if (t == "stop" || t == "quit" || t == "exit") enough = true; else if (t == "save") keep(true); else if (t == "who") { Str o; for (const auto& [i, n] : here) o += (o.empty() ? "" : ", ") + n; say("Day " + std::to_string(dayOf(s.t)) + ", " + (o.empty() ? Str("nobody here") : o)); } else if (t.rfind("say ", 0) == 0) { s.toast(t.substr(4), "", "good"); host.flush(nullptr); } else if (!t.empty()) say("who, save, say <words>, stop"); }
       if (s.over) { say("Everyone has fallen, and in a Fimbulwinter that is the end. The last save is untouched"); enough = true; } if (quit && now - born > quit) enough = true; SDL_Delay(host.peers.empty() ? 30 : 8); }
     for (const Str& i : [&] { std::vector<Str> v; for (Peer* p : host.peers) v.push_back(p->id); return v; }()) s.toast("The camp closes. Everything is saved", i, "warn"); host.flush(nullptr); if (!keep(true)) code = 1; }
-  say("The camp is closed"); finished = true; return code;
+  say("The camp is closed"); finished = true;
+#ifdef _WIN32
+  TerminateProcess(GetCurrentProcess(), (UINT)code); // everything is written. An ordinary goodbye would wait for the thread that still listens to the keyboard
+#endif
+  return code;
 }

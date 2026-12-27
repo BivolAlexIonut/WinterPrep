@@ -53,10 +53,10 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"; $env:GALLIUM_DRIVER = "llvmpipe"; $env:SDL_AUDIO_DRIVER = "dummy"; Set-Location shots
-          cmd /c 'start "" ..\game\Morketid.exe --serve "Our winter" --seed 7 --dir server --stop-after 90'
+          cmd /c 'start "" ..\game\Morketid.exe --serve "Our winter" --seed 7 --dir server --stop-after 60'
           Start-Sleep 12; if (-not (Test-NetConnection 127.0.0.1 -Port 24816).TcpTestSucceeded) { throw "the server does not answer" }
           $p = Start-Process ..\game\Morketid.exe -ArgumentList "--script ..\native\tests\join.txt --size 1280x720 --dir friend" -PassThru -RedirectStandardOutput join.out -RedirectStandardError join.err; if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "the friend did not finish" }; Get-Content join.out, join.err; if ($p.ExitCode -ne 0) { throw "joining ended with $($p.ExitCode)" }
-          Get-Process Morketid | Wait-Process -Timeout 100; $w = Get-Content server\w-1.json -Raw | ConvertFrom-Json; if ($w.players.Count -ne 1) { throw "the friend was not saved" }; "one friend in the save, day $([math]::Floor($w.t) + 1)"
+          if ($q = Get-Process Morketid -ErrorAction SilentlyContinue) { if (-not $q.WaitForExit(100000)) { Get-Date; Get-ChildItem server | Format-Table Name, LastWriteTime; $q.Threads | Format-Table Id, ThreadState, WaitReason; $q.Kill(); throw "the server does not close" } }; $w = Get-Content server\w-1.json -Raw | ConvertFrom-Json; if ($w.players.Count -ne 1) { throw "the friend was not saved" }; "one friend in the save, day $([math]::Floor($w.t) + 1)"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: cpp-screenshots, path: shots, if-no-files-found: ignore }
