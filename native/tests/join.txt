@@ -1,0 +1,7 @@
+wait .3
+join 127.0.0.1
+wait 4
+want play
+state
+shot friend.bmp
+quit
