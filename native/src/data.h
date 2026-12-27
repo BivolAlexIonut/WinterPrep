@@ -22,9 +22,9 @@ template <class T> struct Table {
 enum Slot { HEAD, BODY, HANDS, FEET, OFF, NECK, SLOTS }; extern const char* const EQUIP[SLOTS]; int slotOf(const Str& s);
 struct ItemDef {
   Str name, icon, desc, tool, wearName, look; double kg = 0; int stack = 1; int wear = -1; double power = 0, dmg = 0, dur = 0, warm = 0, food = 0, water = 0, heat = 0, rest = 0, hp = 0, cozy = 0, risk = 0, fuel = 0, balm = 0;
-  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0, swim = 0, grease = 0; std::vector<Str> ammo;
+  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0, swim = 0, grease = 0, quick = 0; std::vector<Str> ammo;
 };
-struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; };
+struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; /** by hand over a fire: spit, pan, pot or oven; what it looks like there; what it becomes when done perfectly */ Str how, look, best; };
 enum class Kind : unsigned char { Cell, Edge, Free, Wall, Entity, Stair };
 struct FireDef { double max = 0, heat = 0, r = 0, burn = 0; };
 struct SeatDef { double h = 0; std::vector<Vec2d> at; bool lean = false, bath = false, rock = false; };

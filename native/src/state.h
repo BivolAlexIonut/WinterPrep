@@ -4,11 +4,13 @@
 #include "snow.h"
 constexpr double CELL = 2, FLOOR_TOP = .15, STOREY = 2.45, STEP = .65; constexpr int STOREYS = 3;
 struct Hang { Str i; double t = 0; };
+/** something over a fire: the recipe, how far each side is, which one is up, the worst it was left alone */
+struct Spit { Str r; double a = 0, b = 0, w = 0; bool s = false, pan = false, told = false; Str by; explicit operator bool() const { return !r.empty(); } J json() const { return r.empty() ? J(0) : J::arr({r, r3(a), r3(b), r3(w), s ? 1 : 0, pan ? 1 : 0, told ? 1 : 0, by}); } static Spit from(const J& j) { Spit q; if (j.isArr()) { q.r = j.at(0).str(); q.a = j.at(1).num(); q.b = j.at(2).num(); q.w = j.at(3).num(); q.s = j.at(4).i(); q.pan = j.at(5).i(); q.told = j.at(6).i(); q.by = j.at(7).str(); } return q; } static double r3(double v) { return std::round(v * 1000) / 1000; } };
 struct Struct {
   int id = 0; Str t; const BuildDef* d = nullptr; double x = 0, z = 0, y = 0, r = 0, hp = 0; int l = 0;
   /** improvements, paint for body and trim, what was saved on its price */
   std::vector<Str> up; int c = 0, c2 = 0; double cb = 0; bool hasInv = false; Inv inv;
-  bool lit = false, ever = false, open = false, full = false; double fuel = 0, emb = 0, res = 0, ket = -1, at = 0, die = 0, wood = 0, resin = 0; int n = 0; std::vector<Hang> h; Str rune, text, name;
+  bool lit = false, ever = false, open = false, full = false; std::vector<Spit> ck; double hot = 1, fuel = 0, emb = 0, res = 0, ket = -1, at = 0, die = 0, wood = 0, resin = 0; int n = 0; std::vector<Hang> h; Str rune, text, name;
   bool has(const char* u) const { for (const auto& q : up) if (q == u) return true; return false; }
   bool empty() const { for (const auto& q : inv) if (q) return false; return true; }
   J json() const; static Struct from(const J& j);
@@ -51,7 +53,7 @@ struct WorldState {
   Vec2d collide(double x, double z, double r, bool mob, double y) const; Vec2d collide(double x, double z, double r) const { return collide(x, z, r, false, ground(x, z)); }
   Pos move(double x, double z, double dx, double dz, double r, bool mob, double y0) const; Pos moveMob(double x, double z, double dx, double dz, double r) const { return move(x, z, dx, dz, r, true, ground(x, z)); }
   bool sight(double ax, double az, double bx, double bz, double y) const; bool sight(double ax, double az, double bx, double bz) const { return sight(ax, az, bx, bz, ground(ax, az)); }
-  Room* roomAt(double x, double z) { return room(x, z, 0); } Room* roomAt(double x, double z, double y) { return room(x, z, level(x, z, y)); } std::vector<std::unique_ptr<Room>>& allRooms() { if (roomV != version) buildRooms(); return roomList; }
+  Room* roomAt(double x, double z) { return room(x, z, 0); } Room* roomAt(double x, double z, double y) { return room(x, z, level(x, z, y)); } /** a wall or a closed room stands between someone and a thing: no reaching through it */ bool apart(double x, double z, double y, double bx, double bz, double by); bool apart(double x, double z, double y, const Struct& s) { return s.d->kind != Kind::Edge && s.d->kind != Kind::Cell && s.d->kind != Kind::Stair && apart(x, z, y, s.x, s.z, s.y); } std::vector<std::unique_ptr<Room>>& allRooms() { if (roomV != version) buildRooms(); return roomList; }
   /** 0 open air .. 1 closed room */
   double shelter(double x, double z, double y); /** the tent whose cloth is over this place */ const Struct* tentAt(double x, double z) const; bool supported(int cx, int cz, int l) const; std::vector<int> orphans(const Struct& gone);
   Placed place(const Str& t, double x, double z, double rot, int l = 0) const;
@@ -61,6 +63,7 @@ private:
   void link(Struct* s); void unlink(Struct* s); bool aloft(double x, double z, double y) const; bool barred(double x, double z, double y, bool up) const; bool stands(const Struct& s) const; void buildRooms(); Room* room(double x, double z, int l); Struct* roofFrom(double x, double z, int l0) const;
   std::unordered_map<int, std::vector<Struct*>> sb; int roomV = -1; std::unordered_map<int, Room*> rooms; std::vector<std::unique_ptr<Room>> roomList;
 };
+/** cooking, see hearth.cpp */ double fierce(const Str& i); double blaze(const Struct& s); std::vector<Str> places(const Struct& s); bool suits(const Str& place, const Str& how); int browned(double v, bool pan); void roast(Struct& s, double dt); int verdict(const Spit& q);
 /** which roof piece a tile needs: a tent over each run of roof */
 struct RoofPiece { const char* model; double x, y, z, r; };
 struct RoofTile { std::vector<RoofPiece> pieces; int key = 0, room = 0; };

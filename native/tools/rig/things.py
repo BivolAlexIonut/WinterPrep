@@ -222,8 +222,12 @@ def lifeboat(m):
     V = [p for r in R for p in r]; F = [(i * 7 + j, i * 7 + j + 1, i * 7 + j + 8, i * 7 + j + 7) for i in range(n) for j in range(6)]; m.push((0, 0, .02), (0, 13, 0)); m.poly(V, F, 'white', two=True, mat='paint'); [m.rod(R[i][k], R[i + 1][k], .032, 'red', mat='paint') for i in range(n) for k in (0, 6)]; [m.box((W * 1.7, .24, .04), (0, y, .42), 'wood3', bevel=.01) for y in (-.95, .1, 1.05)]; m.rod((.5, -1.4, .52), (.35, 1.5, .5), .026, 'wood2'); m.box((.12, .34, .02), (.33, 1.62, .5), 'wood2', bevel=.008); m.box((.5, .4, .34), (-.1, -.42, .26), 'wood2', (0, 0, 14), bevel=.02); m.cyl(.14, .14, .5, (.12, .4, .22), 'cream', (0, 90, 30), seg=10, mat='weave'); m.box((.5, .5, .1), (0, -1.2, .5), 'snow', bevel=.05); m.pop(); [m.ico(.32, (s * .95, y, .0), 'snow', (1, 1.8, .5)) for s, y in ((-1, -.6), (1, .3), (-1, .9))]; return NG
 
 sys.modules.setdefault('things', sys.modules[__name__]); import saga, land
-NEW = [n for n in REG if n not in OLD]; HOLD = {n for n in REG if n.endswith('_held')}; SKIP = HOLD | {'tent', 'bigtent', 'bigtent_floor', 'bigtent_open', 'beartrap_shut', 'whale_cut', 'whale_bones', 'tracks', 'i_rimemaul', 'i_embersword', 'i_kingsword'} | {n for n in NEW if n.startswith(('gp_', 'rg_', 'bt_', 'bo_', 'lindorm', 'kraken', 'bench'))}
-TOOLS = {'i_' + t for t in 'shovel ironshovel machete cutlass halberd warhammer handbow arbalest steelbolt firebolt throwknife javelin starblade staraxe icefang fangblade bearpaw drownblade jarlaxe huldrabow moonbow wyrmpick wyrmaxe fossebow dovrehammer krakenspear rimeblade emberaxe fenriclaw dawnblade'.split()}
+import hearth
+for n in ('chest_b', 'chest_l'): lib.PAINT[n] = lib.PAINT.get('chest', (('blue',), ()))
+for n in ('seachest', 'ironchest', 'dragonchest'):
+    for q in ('', '_b', '_l'): lib.PAINT[n + q] = ((dict(seachest='green', ironchest='wooddark', dragonchest='wood2')[n],), ())
+NEW = [n for n in REG if n not in OLD]; HOLD = {n for n in REG if n.endswith('_held')}; SKIP = HOLD | {'tent', 'bigtent', 'bigtent_floor', 'bigtent_open', 'beartrap_shut', 'whale_cut', 'whale_bones', 'tracks', 'i_rimemaul', 'i_embersword', 'i_kingsword'} | {n for n in NEW if n.endswith(('_b', '_l')) or n.startswith(('ck_', 'gp_', 'rg_', 'bt_', 'bo_', 'lindorm', 'kraken', 'bench'))}
+TOOLS = {'i_' + t for t in 'pan iceaxe shovel ironshovel machete cutlass halberd warhammer handbow arbalest steelbolt firebolt throwknife javelin starblade staraxe icefang fangblade bearpaw drownblade jarlaxe huldrabow moonbow wyrmpick wyrmaxe fossebow dovrehammer krakenspear rimeblade emberaxe fenriclaw dawnblade'.split()}
 for n in ('tent', 'bigtent', 'bigtent_open', 'windbreak', 'board'): lib.PAINT[n] = (('cream', 'hide', 'green') if n != 'board' else ('red',), ())
 def icons(o, px=128):
     from sheet import setup_render
