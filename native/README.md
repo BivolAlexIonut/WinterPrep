@@ -1,6 +1,6 @@
 # Mørketid in C++
 
-Mørketid as it is developed now, in C++20 with SDL3, OpenGL 3.3 and Jolt Physics. No browser inside: one Windows program of under 30 MB. It grew out of the TypeScript version in `../src`, which stays as it was at 1.3.
+Mørketid as it is developed now, in C++20 with SDL3, OpenGL 3.3 and Jolt Physics. No browser inside: one Windows program of about 40 MB. It grew out of the TypeScript version in `../src`, which stays as it was at 1.3.
 
 ## Build
 
