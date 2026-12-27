@@ -270,5 +270,68 @@ gfx fog
 gfx gpu
 run .3
 want play
+# 2.5: tend a fire, cook, burn something, open chests, shoot at a deer, go back to an autosave
+safe
+tp church
+walkto 4 6
+snow .3
+sky clear
+run .3
+give stick 20
+give stone 20
+give bark 6
+give coal 4
+give meat 6
+give lingon 6
+give plank 20
+give iron 6
+give rope 4
+give bow 1
+give arrow 12
+give horn 1
+give skis 1
+place campfire 1.6 1
+run .3
+usenear campfire
+run .4
+tend
+run 1
+want play
+ck put 0 cmeat
+ck put 1 cmeat
+ck put 3 tea
+run .4
+burn coal
+run .6
+browned 0 1 .95
+browned 1 2 .3
+run .2
+fires
+shot 11-fire.bmp
+ck turn 1
+run .4
+ck take 0
+run .3
+ck take 1
+run .3
+key Escape
+run .6
+place seachest -2 1.4
+run .3
+usenear seachest
+run .8
+closeui
+run .6
+beast reddeer 5 -8
+run .3
+aimat reddeer
+cmd {"c":"horn"}
+run .4
+autosave
+run .3
+rewind 0
+run 1.5
+want play
+shot 11b-back.bmp
 state
 quit
