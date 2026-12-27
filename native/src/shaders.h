@@ -166,7 +166,11 @@ float red_(vec2 p){ vec2 d=abs(p-uTrackC); float m=1.-smoothstep(29.,31.5,max(d.
 )";
 inline const char* const G_GROUND_FS = R"(
 in float vD;
-void main(){ vec3 wn=normalize(vN); vec2 p=vW.xz; float slope=1.-wn.y; float cv=0.,pit=0.; { vec2 fd=abs(p-uFocusV.xz); if(max(fd.x,fd.y)<58.&&vD>.004){ float a=deepAt(p+vec2(.3,0.)),b=deepAt(p-vec2(.3,0.)),c=deepAt(p+vec2(0.,.3)),d=deepAt(p-vec2(0.,.3)); wn=normalize(wn+vec3(b-a,0.,d-c)*1.6); float av=(deepAt(p+vec2(.8,.3))+deepAt(p-vec2(.8,.3))+deepAt(p+vec2(-.3,.8))+deepAt(p-vec2(-.3,.8)))*.25; pit=clamp((av-vD-.03)*1.15,0.,.62); } } vec4 s1=texture(uTex,vec3(p*.21,14.)),s2=texture(uTex,vec3(p*.73+.37,14.)),big=texture(uTex,vec3(p*.043,0.)); float nz=clamp((big.r-.5)*3.+.5,0.,1.);
+void main(){ vec3 wn=normalize(vN); vec2 p=vW.xz; float slope=1.-wn.y; float cv=0.,pit=0.; { vec2 fd=abs(p-uFocusV.xz); if(max(fd.x,fd.y)<58.&&vD>.004){ float a=deepAt(p+vec2(.3,0.)),b=deepAt(p-vec2(.3,0.)),c=deepAt(p+vec2(0.,.3)),d=deepAt(p-vec2(0.,.3)); wn=normalize(wn+vec3(b-a,0.,d-c)*1.6); 
+#if RICH
+ float av=(deepAt(p+vec2(.8,.3))+deepAt(p-vec2(.8,.3))+deepAt(p+vec2(-.3,.8))+deepAt(p-vec2(-.3,.8)))*.25; pit=clamp((av-vD-.03)*1.15,0.,.62);
+#endif
+ } } vec4 s1=texture(uTex,vec3(p*.21,14.)),s2=texture(uTex,vec3(p*.73+.37,14.)),big=texture(uTex,vec3(p*.043,0.)); float nz=clamp((big.r-.5)*3.+.5,0.,1.);
  cv=smoothstep(.05,.17,vD+(nz-.5)*.05); float rock=smoothstep(.19,.31,slope+(nz-.5)*.12)*(1.-smoothstep(.12,.45,vD)*.8); float t0=0.,edge=0.; vec2 g=vec2(0.); vec2 td=abs(p-uTrackC); if(max(td.x,td.y)<31.5){ t0=trk(p); float a=trk(p+vec2(.1,0.)),b=trk(p-vec2(.1,0.)),c=trk(p+vec2(0.,.1)),d=trk(p-vec2(0.,.1)); g=vec2(a-b,c-d); edge=clamp((a+b+c+d)*.25-t0,0.,1.); }
  vec2 drift=(texture(uTex,vec3(vec2(p.x*.05+p.y*.02,p.y*.16-p.x*.05),14.)).ba*2.-1.)*1.5; vec2 bump=((s1.ba*2.-1.)*.55+(s2.ba*2.-1.)*.4+drift*.55)*(1.-t0*.8);
  vec3 n2=normalize(wn+vec3(g.x,0.,g.y)*1.5*(1.-rock)+vec3(bump.x,0.,bump.y)*.85*(1.-rock));

@@ -6,7 +6,7 @@ static const Stops SUNC{{-4, 0xff7a5a}, {0, 0xff9468}, {3, 0xffbf8a}, {8, 0xffe2
 View::View(Game& g, Renderer& r) : g(g), q(r.q), r(r), fx(r.q.flakes, r.q.gpu) {}
 void View::init() {
   phys.enter(g.world.get(), g.st.get());
-  r.ghost.on = false; terrain = std::make_unique<Terrain>(*g.world, *g.st, q.hipoly ? .25 : q.ao || q.rich ? .5 : 1); for (const Poi& p : g.world->pois) if (!p.model.empty()) { Look3 o; o.fade = true; o.snow = p.id == "lavvu" ? .22 : p.id == "spring" ? .4 : 1; pools.add(p.model, p.x, p.y + (p.id == "rorbu" ? .3 : p.id == "ship" ? .1 : 0), p.z, p.rot, 1, o); }
+  r.ghost.on = false; terrain = std::make_unique<Terrain>(*g.world, *g.st, q.hipoly && Str(q.id) == "ultra" ? .25 : q.ao || q.rich ? .5 : 1); for (const Poi& p : g.world->pois) if (!p.model.empty()) { Look3 o; o.fade = true; o.snow = p.id == "lavvu" ? .22 : p.id == "spring" ? .4 : 1; pools.add(p.model, p.x, p.y + (p.id == "rorbu" ? .3 : p.id == "ship" ? .1 : 0), p.z, p.rot, 1, o); }
   for (const auto& [id, s] : g.st->structs) structure(*s); for (const auto& [id, i] : g.st->items) item(id); g.ears.push_back([this](const J& m) { hear(m); }); focus = {g.x, g.y, g.z}; terrain->update(g.x, g.z, true); tracks.center(g.x, g.z);
 }
 void View::resize(int w, int h, double density) { W = std::max(1, w); H = std::max(1, h); dens = density; const double k = std::min(1., q.px / std::max(1., density)) * scale; r.resize(W, H, k); fov = (W < H ? 50 : 36) * PI / 180; }

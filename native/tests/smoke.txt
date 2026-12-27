@@ -218,8 +218,10 @@ run 1.5
 up W
 cmd {"c":"dig","a":0}
 run .4
-place snowcave 5 5
-place snowfence -5 5
+walkto 0 -14
+run .3
+place snowcave 4 -4
+place snowfence -4 -4
 shot 10-snow.bmp
 beast reddeer 4 -3
 beast slagbjorn 12 -9
