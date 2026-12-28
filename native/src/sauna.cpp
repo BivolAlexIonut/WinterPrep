@@ -7,7 +7,7 @@ static bool kept(const Struct& s, WorldState& st) { if (!s.d->seat.low) return t
 double Sim::afterglow(const Player& p) const { return p.blissT > t ? p.bliss : 0; }
 /** stones warm up while it burns and give it back slowly; steam is gone in half a minute */
 void Sim::stepStones(Struct& s, double g) {
-  const SteamDef& d = s.d->steam; if (s.lit) { const double to = clamp(.72 + .3 * s.hot * std::min(1., .4 + s.fuel / 160)); s.res += (to - s.res) * (1 - std::exp(-g * d.quick / 34)); } else s.res = std::max(0., s.res - g / (210 * d.hold)); s.resin *= std::exp(-g / (kept(s, st) ? 13. : 3.));
+  const SteamDef& d = s.d->steam; if (s.lit) { const double to = clamp(.72 + .3 * s.hot * std::min(1., .4 + s.fuel / 160)); s.res += (to - s.res) * (1 - std::exp(-g * d.quick / 34)); } else s.res = std::max(0., s.res - g / (210 * d.hold)); s.resin *= std::exp(-g / (kept(s, st) ? 13. : 3.)); if (s.resin < .004) s.resin = 0;
 }
 /** step in and sit down, step out, a ladle of water, a stroke of the whisk */
 void Sim::sauna(Player& p, const J& c) {
@@ -15,7 +15,7 @@ void Sim::sauna(Player& p, const J& c) {
   if (k == "in") { Struct* s = st.get(c["id"].i()); if (!s || !s->d->seat.sauna || !near(p, s->x, s->z, 4) || std::fabs(s->y - p.y) > 2 || st.apart(p.x, p.z, p.y, *s)) return; if (court.busy()) return toast("Not with that thing out there", p.id, "warn"); int n = 0; for (Player* q : online()) if (q != &p && q->bath == s->id) n++; if (n >= (int)s->d->seat.at.size()) return toast("There is no room on the bench", p.id, "info"); if (p.bath != s->id) { p.bath = s->id; p.glow = 0; p.sweat = 0; p.beat = 0; p.settle = clock + 2; /* the walk to the bench */ } p.hasJob = p.fishing = false; if (!s->lit && s->res < .3) toast("The stones are cold. Lay a fire first", p.id, "info"); return; }
   Struct* s = p.bath ? st.get(p.bath) : nullptr; if (!s) return;
   if (k == "ladle") {
-    if (s->at > clock) return; s->at = clock + 1.1; if (s->res < .32) { fx("steam", s->x, s->z, J::obj({{"id", s->id}, {"n", .15}, {"y", r2(s->y)}})); return toast("The water only trickles down. The stones are not hot enough", p.id, "warn"); }
+    double& next = p.warned["ladle"]; if (next > clock) return; next = clock + 1.1; if (s->res < .32) { fx("steam", s->x, s->z, J::obj({{"id", s->id}, {"n", .15}, {"y", r2(s->y)}})); return toast("The water only trickles down. The stones are not hot enough", p.id, "warn"); }
     const double n = .32 * std::min(1., s->res * 1.15); s->resin = std::min(1.25, s->resin + n); s->res = std::max(0., s->res - .055); fx("steam", s->x, s->z, J::obj({{"id", s->id}, {"n", r2(n)}, {"y", r2(s->y)}})); if (!kept(*s, st)) { double& w = p.warned["leaky"]; if (w < clock) { w = clock + 40; toast("The steam is gone before you feel it. A sauna is a small closed room", p.id, "warn"); } } bump("ladles"); return;
   }
   if (k == "whisk") { if (p.beat > clock) return; p.beat = clock + 1.0; const double q = clamp(c["q"].num()), T = saunaHeat(s->res, s->resin); fx("whisk", p.x, p.z, J::obj({{"p", p.id}, {"q", r2(q)}})); if (T < 58) return; Stack* w = nullptr; for (Stack& i : p.inv) if (i && i.i == "birchwhisk") w = &i; if (q > .4) p.glow = std::min(s->d->steam.most, p.glow + .062 * q * (w ? 2 : 1) * (T > 108 ? .5 : 1)); }
