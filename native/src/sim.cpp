@@ -267,7 +267,7 @@ void Sim::bigger(Player& p) {
 
 // ---------------------------------------------------------------- moving things about
 bool Sim::container(Player& p, const Str& id, Store& o) { if (id == "i") { o = {&p.inv, nullptr, nullptr}; return true; } if (id.size() < 2) return false; const int n = atoi(id.c_str() + 1); if (id[0] == 's') { Struct* s = st.get(n); if (!s || !s->hasInv || !near(p, s->x, s->z, 5)) return false; o = {&s->inv, s, nullptr}; return true; } if (id[0] == 'e') { Mob* m = mob(n); if (!m || !m->hasInv || !near(p, m->x, m->z, 5)) return false; o = {&m->inv, nullptr, m}; return true; } return false; }
-bool Sim::mayHold(Player& p, const Store& c, const Str& i) { if (!c.s || fits(c.s->t, i)) return true; toast(c.s->d->acceptName + " only", p.id, "warn"); return false; }
+bool Sim::mayHold(Player& p, const Store& c, const Str& i) { if (!c.s || fits(c.s->t, i)) return true; { const BuildDef& d = *c.s->d; toast(d.name + ": " + (d.acceptName.empty() ? Str("it does not belong there") : lower(d.acceptName) + " only") + ". Not for " + lower(ITEM(i).name), p.id, "warn"); } return false; }
 void Sim::touched(Player& p, const Store& c) { if (c.s) { if (c.s->t == "backpack" && c.s->empty()) removeStruct(c.s->id); else upd(*c.s); } else if (c.m) send(J::obj({{"m", "cont"}, {"id", "e" + std::to_string(c.m->id)}, {"inv", invJson(c.m->inv)}})); dirty.insert(p.id); }
 /** drag one slot onto another */
 void Sim::moveSlot(Player& p, const J& c) {

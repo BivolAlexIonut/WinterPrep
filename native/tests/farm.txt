@@ -35,6 +35,14 @@ clicktext Homestead
 run .3
 shot 12b-build.bmp
 key Escape
+put rootcellar 0 3.4 0
+run .3
+usenear rootcellar
+run .5
+stow 0
+run .3
+shot 12e-cellar.bmp
+key Escape
 rider 2
 run .5
 down D

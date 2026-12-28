@@ -5,11 +5,11 @@ A co-op survival game set in a Norwegian winter. Fell trees, build and furnish a
 Top-down 3D in the browser: three.js and TypeScript, with every model, rig, animation and icon generated in Blender by the scripts in `tools/blender`.
 
 ## Download
-**The game as it is now (2.8, C++):** one program, `Morketid.exe`, for Windows 10 and 11 with a graphics card that knows OpenGL 3.3. Open the newest green run of [C++ version](https://github.com/BivolAlexIonut/WinterPrep/actions/workflows/native.yml?query=branch%3Amain+is%3Asuccess), scroll down to **Artifacts** and take **Morketid-Cpp-Windows** (GitHub asks you to be signed in). Unzip it and double-click.
+**The game as it is now (2.8.1, C++):** one program, `Morketid.exe`, for Windows 10 and 11 with a graphics card that knows OpenGL 3.3. Take it from the [releases page](https://github.com/BivolAlexIonut/WinterPrep/releases). For the very latest build, open the newest green run of [C++ version](https://github.com/BivolAlexIonut/WinterPrep/actions/workflows/native.yml?query=branch%3Amain+is%3Asuccess), scroll down to **Artifacts** and take **Morketid-Cpp-Windows** (GitHub asks you to be signed in). Unzip it and double-click.
 
 **The browser version (1.3):** the rest of this section.
 
-**Windows:** `Morketid.exe` is a single file. Double-click it, no install needed. It plays solo, hosts camps and joins friends by address. Look for it on the [releases page](https://github.com/BivolAlexIonut/WinterPrep/releases) once one is published, or build it with `npm run exe`.
+**Windows:** `Morketid.exe` is a single file. Double-click it, no install needed. It plays solo, hosts camps and joins friends by address. Build it with `npm run exe`.
 
 The file is not code-signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
 
