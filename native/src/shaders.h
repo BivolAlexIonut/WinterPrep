@@ -143,9 +143,9 @@ void main(){ cut(); vec4 m=texture(uFol,vT); vec2 dx=dFdx(vT)*vec2(2048.,1024.),
  vec3 V=normalize(uEye.xyz-vW); vec3 e=c*(aur_(vW.xz)*max(0.,N.y)*.75+uSunC*pow(max(0.,dot(-V,uSun)),3.)*.35); o=vec4(finish(light(c,N,V,vW,-1.)+e,vW).rgb,a); })";
 /** shell fur: the same skin drawn in thin layers, each keeping fewer, thinner strands */
 inline const char* const G_FUR_FS = R"(
-in vec3 vN; in vec4 vC; in vec2 vT,vP; in float vL,vM,vS; out vec4 o; uniform vec4 uDy1,uDy2;
+in vec3 vN; in vec4 vC; in vec2 vT,vP; in float vL,vM,vS; out vec4 o; uniform vec4 uDy1,uDy2; uniform float uFurA;
 void main(){ cut(); vec3 c=vC.rgb; { vec2 q=vT*vec2(52.,40.); vec2 k=floor(q); float r=h21(k),d=length(fract(q)-.5); float len=.35+.65*r; if(vS>len||d>.62*(1.-vS/len)+.10) discard; if(vM>.53&&uDy1.a>.5||vM<.47&&uDy2.a>.5){ bool a_=vM>.53; float l0=a_?(vM-.55)/.45:(vM-.05)/.4; c=(a_?uDy1.rgb:uDy2.rgb)*clamp(dot(vC.rgb,vec3(.3,.59,.11))/max(l0,.004),.12,1.2); } c*=.58+vS*.85+(r-.5)*.24; }
- vec3 N=normalize(vN),V=normalize(uEye.xyz-vW); float nv=clamp(dot(N,V),0.,1.); vec3 e=(uSky+.05)*pow(1.-nv,3.)*uRim*c*2.4+c*aur_(vW.xz)*.4; o=vec4(finish(light(c,N,V,vW,-1.)+e,vW).rgb,0.); })";
+ vec3 N=normalize(vN),V=normalize(uEye.xyz-vW); float nv=clamp(dot(N,V),0.,1.); vec3 e=(uSky+.05)*pow(1.-nv,3.)*uRim*c*2.4+c*aur_(vW.xz)*.4; o=vec4(finish(light(c,N,V,vW,-1.)+e,vW).rgb,uFurA); })";
 inline const char* const G_DEPTH_FS = R"(
 in vec2 vT; in vec4 vC;
 #if LEAFY
@@ -269,6 +269,12 @@ float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 vec3 tm(vec3 c){ float x=min(c.r,min(c.g,c.b)); float f=x<.08?x-6.25*x*x:.04; c-=f; float p=max(c.r,max(c.g,c.b)); if(p<.72) return c; float d=1.-.72; float n=1.-d*d/(p+d-.72); c*=n/p; float g=1.-1./(.15*(p-n)+1.); return mix(c,vec3(n),g); }
 void main(){ vec4 s=texture(uSrc,v); vec3 c=s.rgb; if(uAoK>0.) c*=mix(1.,texture(uAo,v).r,uAoK*clamp(s.a,0.,1.)); if(uBloom>0.) c+=uBloom*(texture(uB0,v).rgb*.44+texture(uB1,v).rgb*.52+texture(uB2,v).rgb*.60+texture(uB3,v).rgb*.68+texture(uB4,v).rgb*.76);
  c*=uV.x; c=uAces>.5?aces(c*uTint.rgb*1.62):tm(c*uTint.rgb); float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l)*vec3(.86,.97,1.12),uV.y); vec2 q=v-.5; float vg=1.-dot(q,q)*(.62+uV.z); c*=vg; c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),uAces>.5?.20:.22); c+=(h(v*900.+uT)-.5)*.016; c=mix(c,vec3(.72,.09,.07),uV.w*smoothstep(.12,.55,dot(q,q))); o=vec4(c,1.); })";
+
+/** a thing by itself, developed on nothing: what is not covered stays clear */
+inline const char* const G_STAND_FS = R"(
+in vec2 v; out vec4 o; uniform sampler2D uSrc;
+vec3 aces(vec3 c){ c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c; vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081; c=a/b; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); }
+void main(){ vec4 s=texture(uSrc,v); float a=clamp(s.a,0.,1.); vec3 c=max(s.rgb,0.)/max(a,.004); c=aces(c*1.9); c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.18); o=vec4(c,a); })";
 
 // ---------------------------------------------------------------- the surroundings as a cube: sky, glow, northern lights, snow below
 inline const char* const G_ENV_FS = R"(

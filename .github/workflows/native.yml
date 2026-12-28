@@ -48,7 +48,7 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"; $env:GALLIUM_DRIVER = "llvmpipe"; $env:SDL_AUDIO_DRIVER = "dummy"; New-Item -ItemType Directory shots | Out-Null; Set-Location shots
-          foreach ($s in 'smoke', 'again', 'crafts', 'farm') { $p = Start-Process ..\game\Morketid.exe -ArgumentList "--script ..\native\tests\$s.txt --size 1280x720 --dir profile" -PassThru -RedirectStandardOutput "$s.out" -RedirectStandardError "$s.err"; if (-not $p.WaitForExit(400000)) { $p.Kill(); Get-Content "$s.out", "$s.err"; Get-ChildItem *.bmp | Sort-Object LastWriteTime | Select-Object -Last 4 | Format-Table Name, LastWriteTime; throw "$s did not finish" }; Get-Content "$s.out", "$s.err", profile\log.txt; if ($p.ExitCode -ne 0) { throw "$s ended with $($p.ExitCode)" } }
+          foreach ($s in 'smoke', 'again', 'crafts', 'farm', 'book') { $p = Start-Process ..\game\Morketid.exe -ArgumentList "--script ..\native\tests\$s.txt --size 1280x720 --dir profile" -PassThru -RedirectStandardOutput "$s.out" -RedirectStandardError "$s.err"; if (-not $p.WaitForExit(400000)) { $p.Kill(); Get-Content "$s.out", "$s.err"; Get-ChildItem *.bmp | Sort-Object LastWriteTime | Select-Object -Last 4 | Format-Table Name, LastWriteTime; throw "$s did not finish" }; Get-Content "$s.out", "$s.err", profile\log.txt; if ($p.ExitCode -ne 0) { throw "$s ended with $($p.ExitCode)" } }
       - name: A server started from a black window, and a friend who joins it
         shell: pwsh
         run: |

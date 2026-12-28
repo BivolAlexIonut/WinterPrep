@@ -33,6 +33,10 @@ bool fits(const Str& t, const Str& i);
 inline double yawOf(const Struct& s) { return s.d->kind == Kind::Edge || s.d->kind == Kind::Stair ? s.r * PI / 2 : s.r; }
 struct Pos { double x, z, y; };
 
+/** steps that come down from a floor to the ground outside: laid by themselves before every door, or built on an open side */
+struct Stoop { int id = 0; double x = 0, z = 0, nx = 0, nz = 0, top = 0, lift = .2; int n = 0; }; constexpr double RUN = .3, WIDE = .74;
+/** a forge does whatever a smelting pit does */ inline bool serves(const Str& have, const Str& want) { return have == want || (want == "smelt" && have == "forge"); }
+/** how often one must bring an animal down to know it, and to know it by heart */ constexpr int KNOWN = 5, BY_HEART = 15;
 struct WorldState {
   const World* world; std::map<int, NodeState> nodes; std::map<int, std::unique_ptr<Struct>> structs; std::map<int, Ground> items; std::map<int, Struct*> floors, roofs, edges, stairs; int version = 0; SnowField snow; /** snow fences and tents standing */ int shields = 0; /** metres of snow under someone's feet, none on floors and ice */ double drift(double x, double z) const { return snow.at(*this, x, z); } /** doors do not count while someone plans a way through them */ mutable bool ajar = false;
   explicit WorldState(const World* w) : world(w) {}
@@ -48,6 +52,7 @@ struct WorldState {
   bool open(int cx, int cz, int l) const { return l > 0 && stairs.count(ck(cx, cz, l - 1)); }
   double ramp(const Struct& s, double x, double z) const; int level(double x, double z, double y) const;
   Struct* roofAt(double x, double z) const { return roofFrom(x, z, 0); } Struct* roofAt(double x, double z, double y) const { return roofFrom(x, z, level(x, z, y)); }
+  const std::vector<Stoop>& stoops() const; /** the height of such steps here, or far below everything */ double stoopAt(double x, double z) const;
   double stand(double x, double z, double y) const; bool decked(double x, double z, double y) const; bool climbing(double x, double z, double y) const;
   double ground(double x, double z) const; bool onIce(double x, double z) const { return world->isWater(x, z) && ground(x, z) < .05; }
   Vec2d collide(double x, double z, double r, bool mob, double y) const; Vec2d collide(double x, double z, double r) const { return collide(x, z, r, false, ground(x, z)); }
@@ -61,6 +66,7 @@ private:
   static Struct* at(const std::map<int, Struct*>& m, int k) { auto i = m.find(k); return i == m.end() ? nullptr : i->second; }
   static int key(double x, double z) { return (ifloor((x + HALF) / 4) << 9) | ifloor((z + HALF) / 4); } static int edgeKey(const Struct& s);
   void link(Struct* s); void unlink(Struct* s); bool aloft(double x, double z, double y) const; bool barred(double x, double z, double y, bool up) const; bool stands(const Struct& s) const; void buildRooms(); Room* room(double x, double z, int l); Struct* roofFrom(double x, double z, int l0) const;
+  mutable int stoopV = -1; mutable std::vector<Stoop> stoopL;
   std::unordered_map<int, std::vector<Struct*>> sb; int roomV = -1; std::unordered_map<int, Room*> rooms; std::vector<std::unique_ptr<Room>> roomList;
 };
 /** the homestead, see home.cpp */ const Crop* cropOf(const Str& k); bool homeVerb(const Struct& s, const WorldState& st, const Inv& inv, int held, Str& a, Str& b);

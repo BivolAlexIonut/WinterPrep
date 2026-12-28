@@ -15,7 +15,7 @@ void main(){ if(at.x<fcl.x||at.y<fcl.y||at.x>=fcl.z||at.y>=fcl.w) discard; int k
  if(k==1){ if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,sz))) discard; c.a*=texture(uFont,t).r; }
  else if(k==2){ if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,sz))) discard; vec4 q=texture(uIcons,t); q.rgb=mix(q.rgb,vec3(dot(q.rgb,vec3(.3,.59,.11)))*.8,fp.x); c=vec4(q.rgb,q.a*fa.a); }
  else if(k==3) { if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,sz))) discard; c.a*=texture(uSigns,t).a; }
- else if(k==4){ if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,sz))) discard; c=vec4(texture(uImg,t).rgb,1.); }
+ else if(k==4){ if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,sz))) discard; vec4 q=texture(uImg,t); c=fp.x>.5?vec4(mix(q.rgb,fb.rgb,fp.y),q.a*fa.a):vec4(q.rgb,1.); }
  else if(k==5){ vec2 q=p-h; float d=length(q),R=h.x; float an=atan(q.x,-q.y); an=an<0.?an+6.28318:an; c=an<=fp.y*6.28318?fa:fb; c.a*=clamp(R-d+.5,0.,1.)*clamp(d-(R-fp.x)+.5,0.,1.); }
  else if(k==6){ float d=rb(p-h,h-fp.y,fp.x); c.a*=pow(1.-smoothstep(-fp.y,fp.y,d),1.6); }
  else if(k==7){ vec2 q=floor(vec2(mod(p.x*14./sz.y,28.),p.y*14./sz.y)); if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,sz))) discard; bool w=q.y<1.||q.y>=13.; vec2 a=abs(q-vec2(6.5,6.5)); if(q.x<14.){ float s=a.x+a.y; w=w||(s>2.6&&s<4.6&&max(a.x,a.y)<4.); } else { a=abs(q-vec2(20.5,6.5)); w=w||(abs(a.x-a.y)<1.1&&a.x<4.); } c=w?fb:fa; }

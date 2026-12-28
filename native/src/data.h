@@ -22,9 +22,9 @@ template <class T> struct Table {
 enum Slot { HEAD, BODY, HANDS, FEET, OFF, NECK, SLOTS }; extern const char* const EQUIP[SLOTS]; int slotOf(const Str& s);
 struct ItemDef {
   Str name, icon, desc, tool, wearName, look; double kg = 0; int stack = 1; int wear = -1; double power = 0, dmg = 0, dur = 0, warm = 0, food = 0, water = 0, heat = 0, rest = 0, hp = 0, cozy = 0, risk = 0, fuel = 0, balm = 0;
-  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0, swim = 0, grease = 0, quick = 0; std::vector<Str> ammo;
+  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0, swim = 0, grease = 0, quick = 0; /** a cup makes hot drinks last, a bowl makes a meal count for more, a flask holds so many sips */ double cup = 0, bowl = 0; int sips = 0; bool pure = false; std::vector<Str> ammo;
 };
-struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; /** by hand over a fire: spit, pan, pot or oven; what it looks like there; what it becomes when done perfectly */ Str how, look, best; };
+struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; /** by hand over a fire: spit, pan, pot or oven; what it looks like there; what it becomes when done perfectly */ Str how, look, best; /** how people used to do it; and a thing that must be at hand but is not used up */ Str way, keep; };
 enum class Kind : unsigned char { Cell, Edge, Free, Wall, Entity, Stair };
 /** something that makes something by itself: what goes in, what comes out, how long it takes and what it waits for */
 struct WorkDef { Cost in; std::vector<Str> any; int count = 1; Str out, need; int n = 1, most = 1, batch = 0; double days = 0; };
@@ -43,6 +43,7 @@ struct Mod { Str name, desc, slot, at, up, need, glow, rune; int sock = 0; doubl
 /** one thing a great beast can do. What the numbers mean depends on `k`, see boss.cpp */
 struct BossMove { Str k, i, an, zone; double w = 1, dmg = 0, t = .6, r = 2, v = 8, len = 10, near = 0, far = 99, cd = 0, spread = 0, arc = 1, d = 0, gap = .3, turn = 0, life = 1.7; int n = 1, m = 1, p = 0, cap = 9; bool lunge = false, lead = false, away = false, hunt = false, wave = false, rear = false; };
 struct BossDef { Str id, title, when, place, where, lore, prep, rune; double from = 0; bool side = false, wreck = false, storm = false; Cost offer; std::vector<Str> how, gives; std::vector<double> phases; std::vector<BossMove> moves; Str npc, hold, body, glow; double scale = 1; struct Trim { Str model, node; double x, y, z, rx, ry, rz, s; }; std::vector<Trim> trim; };
+/** a page of the field book, written by whoever brought the animal down */ struct Beast { Str k, grp, la, life, food, signs, you, fact; };
 struct Trade { Str give, get; int ng = 1, nt = 1; };
 struct RuneDef { Str id, glyph, name, fx; };
 struct Page { Str title, text; };
@@ -78,7 +79,7 @@ enum Worn { W_HEAD, W_BODY, W_HANDS, W_FEET, W_SCARF, W_PACK, WORN }; extern con
 
 struct Data {
   Table<ItemDef> items; std::vector<Recipe> recipes; Table<BuildDef> build; std::vector<Str> cats; Table<NodeDef> nodes; Table<MobDef> mobs; double trollRage = 9; std::unordered_map<Str, std::vector<Drop>> loot; std::vector<Trade> trades, wares; std::vector<PackDef> packs; std::vector<Crop> crops; std::vector<CrewDef> crew; std::vector<ErrandDef> errands; std::vector<RuneDef> runes; std::vector<Page> pages; std::vector<Goal> goals; std::vector<Str> colors;
-  Table<BossDef> bosses; /** how each rune is drawn: strokes of x, y pairs in a box one high */ std::unordered_map<Str, std::vector<std::vector<float>>> strokes; Table<Upg> upg; Table<Mod> mods; std::vector<Named> paints; std::vector<Habitat> habitats; Table<Hero> heroes; Hero plain; Table<Branch> branches; Table<Perk> perks; std::vector<Named> dyes, hairs; std::vector<Str> patterns;
+  Table<BossDef> bosses; /** how each rune is drawn: strokes of x, y pairs in a box one high */ std::unordered_map<Str, std::vector<std::vector<float>>> strokes; Table<Upg> upg; Table<Mod> mods; std::vector<Named> paints; std::vector<Beast> beasts; const Beast* beast(const Str& k) const { for (const Beast& b : beasts) if (b.k == k) return &b; return nullptr; } std::vector<Habitat> habitats; Table<Hero> heroes; Hero plain; Table<Branch> branches; Table<Perk> perks; std::vector<Named> dyes, hairs; std::vector<Str> patterns;
   const Recipe* recipe(const Str& id) const { for (const auto& r : recipes) if (r.id == id) return &r; return nullptr; }
 };
 extern Data D; void loadData(std::string_view json);

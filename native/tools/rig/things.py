@@ -222,12 +222,12 @@ def lifeboat(m):
     V = [p for r in R for p in r]; F = [(i * 7 + j, i * 7 + j + 1, i * 7 + j + 8, i * 7 + j + 7) for i in range(n) for j in range(6)]; m.push((0, 0, .02), (0, 13, 0)); m.poly(V, F, 'white', two=True, mat='paint'); [m.rod(R[i][k], R[i + 1][k], .032, 'red', mat='paint') for i in range(n) for k in (0, 6)]; [m.box((W * 1.7, .24, .04), (0, y, .42), 'wood3', bevel=.01) for y in (-.95, .1, 1.05)]; m.rod((.5, -1.4, .52), (.35, 1.5, .5), .026, 'wood2'); m.box((.12, .34, .02), (.33, 1.62, .5), 'wood2', bevel=.008); m.box((.5, .4, .34), (-.1, -.42, .26), 'wood2', (0, 0, 14), bevel=.02); m.cyl(.14, .14, .5, (.12, .4, .22), 'cream', (0, 90, 30), seg=10, mat='weave'); m.box((.5, .5, .1), (0, -1.2, .5), 'snow', bevel=.05); m.pop(); [m.ico(.32, (s * .95, y, .0), 'snow', (1, 1.8, .5)) for s, y in ((-1, -.6), (1, .3), (-1, .9))]; return NG
 
 sys.modules.setdefault('things', sys.modules[__name__]); import saga, land
-import hearth, farm
+import hearth, farm, bronze
 for n in ('chest_b', 'chest_l'): lib.PAINT[n] = lib.PAINT.get('chest', (('blue',), ()))
 for n in ('seachest', 'ironchest', 'dragonchest'):
     for q in ('', '_b', '_l'): lib.PAINT[n + q] = ((dict(seachest='green', ironchest='wooddark', dragonchest='wood2')[n],), ())
-NEW = [n for n in REG if n not in OLD]; HOLD = {n for n in REG if n.endswith('_held')}; SKIP = HOLD | {'tent', 'bigtent', 'bigtent_floor', 'bigtent_open', 'beartrap_shut', 'whale_cut', 'whale_bones', 'tracks', 'i_rimemaul', 'i_embersword', 'i_kingsword'} | {n for n in NEW if n.endswith(('_b', '_l')) or n.startswith(('ck_', 'gp_', 'rg_', 'bt_', 'bo_', 'lindorm', 'kraken', 'bench', 'crop_', 'nid_', 'mid_')) or n in ('feeder_log', 'mush_on', 'hen', 'goatkid', 'mill_sails', 'saw_wheel', 'dogsled_load')}
-TOOLS = {'i_' + t for t in 'pan iceaxe shovel ironshovel machete cutlass halberd warhammer handbow arbalest steelbolt firebolt throwknife javelin starblade staraxe icefang fangblade bearpaw drownblade jarlaxe huldrabow moonbow wyrmpick wyrmaxe fossebow dovrehammer krakenspear rimeblade emberaxe fenriclaw dawnblade garmblade rootbow'.split()}
+NEW = [n for n in REG if n not in OLD]; HOLD = {n for n in REG if n.endswith('_held')}; SKIP = HOLD | {'tent', 'bigtent', 'bigtent_floor', 'bigtent_open', 'beartrap_shut', 'whale_cut', 'whale_bones', 'tracks', 'i_rimemaul', 'i_embersword', 'i_kingsword'} | {n for n in NEW if n.endswith(('_b', '_l')) or n.startswith(('ck_', 'gp_', 'rg_', 'bt_', 'bo_', 'lindorm', 'kraken', 'bench', 'crop_', 'nid_', 'mid_', 'rock_', 'found_', 'stoop_', 'vane_')) or n in ('feeder_log', 'mush_on', 'hen', 'goatkid', 'claybank', 'mill_sails', 'saw_wheel', 'dogsled_load')}
+TOOLS = {'i_' + t for t in 'pan iceaxe shovel ironshovel machete cutlass halberd warhammer handbow arbalest steelbolt firebolt throwknife javelin starblade staraxe icefang fangblade bearpaw drownblade jarlaxe huldrabow moonbow wyrmpick wyrmaxe fossebow dovrehammer krakenspear rimeblade emberaxe fenriclaw dawnblade garmblade rootbow copperaxe bronzeaxe copperpick bronzepick flintknife bronzeknife bronzesword bronzespear flintarrow bronzearrow silverarrow bronzelur bronzerod copperpan'.split()}
 for n in ('tent', 'bigtent', 'bigtent_open', 'windbreak', 'board'): lib.PAINT[n] = (('cream', 'hide', 'green') if n != 'board' else ('red',), ())
 def icons(o, px=128):
     from sheet import setup_render
@@ -237,17 +237,18 @@ def icons(o, px=128):
     for n, i in todo:
         ob = make(n); ob.rotation_euler = (0, math.radians(42), math.radians(-28)) if n in TOOLS else (math.radians(60), 0, math.radians(30)) if n == 'i_snowshoes' else ob.rotation_euler; bpy.context.view_layer.update(); pts = [q.matrix_world @ v.co for q in family(ob) for v in q.data.vertices]; xs = [p.dot(right) for p in pts]; ys = [p.dot(up) for p in pts]; cam.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * 1.1; co.location = right * (min(xs) + max(xs)) / 2 + up * (min(ys) + max(ys)) / 2 + d * 50; bpy.ops.render.render(write_still=True); at.paste(Image.open(tmp).convert('RGBA').resize((px, px), Image.LANCZOS), (i % cols * px, i // cols * px)); idx[n] = i; [bpy.data.objects.remove(q) for q in family(ob)]
     os.remove(tmp); at.save(f'{o}/icons.webp', quality=88, method=6); json.dump(dict(px=px, cols=cols, rows=rows, idx=idx), open(f'{o}/icons.json', 'w')); print('OK icons', len(todo))
-def portraits(o, px=128, only=None):
+def beasts(o): portraits(o, field=True)
+def portraits(o, px=128, only=None, field=False):
     """a likeness of every great beast for the saga book, added to the icon sheet already in the out folder"""
     from sheet import setup_render
     from PIL import Image
     import chars, fauna, kin, human, saga
-    J = json.load(open(f'{o}/icons.json')); idx = J['idx']; old = Image.open(f'{o}/icons.webp').convert('RGBA'); cols = J['cols']; B = saga.G['bosses']; M = saga.G['mobs']; todo = [k for k in B if not only or k in only]; used = {v for k, v in idx.items() if k not in {'b_' + t for t in todo}}; free = (i for i in range(9999) if i not in used); at = {k: next(free) for k in todo}; rows = math.ceil((max([*used, *at.values()]) + 1) / cols); im = Image.new('RGBA', (cols * px, rows * px)); im.paste(old, (0, 0))
+    J = json.load(open(f'{o}/icons.json')); idx = J['idx']; old = Image.open(f'{o}/icons.webp').convert('RGBA'); cols = J['cols']; M = saga.G['mobs']; B = {k: dict(look={}) for k in saga.G['lore'] if k != 'troll' or True} if field else saga.G['bosses']; pre = 'a_' if field else 'b_'; todo = [k for k in B if not only or k in only]; used = {v for k, v in idx.items() if k not in {pre + t for t in todo}}; free = (i for i in range(9999) if i not in used); at = {k: next(free) for k in todo}; rows = math.ceil((max([*used, *at.values()]) + 1) / cols); im = Image.new('RGBA', (cols * px, rows * px)); im.paste(old, (0, 0))
     lib.PREVIEW = True; reset(); s = setup_render(px * 2, px * 2, 24, True, 3.4); cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; co = bpy.data.objects.new('c', cam); s.collection.objects.link(co); s.camera = co; cam.clip_end = 300; tmp = f'{o}/_p.png'; s.render.filepath = tmp; chars.HB.clear(); chars.HB.update(human.J)
     def still(fn):
         name = 'zz_tmp'; REG[name] = lambda m: (fn(m), NG)[1]; ob = make(name); return family(ob)
     for k in todo:
-        b = B[k]['look']; before = set(bpy.data.objects); rig = M[k]['rig']; tint = [int(M[k]['tint'][i:i + 2], 16) / 255 for i in (0, 2, 4)] if M[k].get('tint') else None; d = Vector((-.62, -1, .32)); lo = -9
+        b = {'body': 'spider'} if k == 'frostspider' else B[k]['look']; before = set(bpy.data.objects); rig = M[k].get('rig') or k; tint = [int(M[k]['tint'][i:i + 2], 16) / 255 for i in (0, 2, 4)] if M[k].get('tint') else None; d = Vector((-.62, -1, .32)); lo = -9
         if b.get('npc'): obs = still(kin.KIN[b['npc']]); lo = .82 if k != 'huldra' else .7
         elif b.get('body') == 'lindorm': p_ = {'nidhogg': 'nid', 'midgardsorm': 'mid'}.get(k, 'lindorm'); obs = still(lambda m: ([(m.push((S(i * .8) * .5, .9 + i * .8, .55 + (.9 - i * .25 if i < 3 else 0)), (0, 0, 0), 1.2 - .07 * i), REG[p_ + '_seg'](m), m.pop()) for i in range(6)], m.push((0, 0, 1.55), scale=1.2), REG[p_ + '_head'](m), m.pop()))
         elif b.get('body') == 'crab': obs = still(lambda m: (REG['crab_body'](m), [(m.push((q * (1.2 + .25 * i), -.9 + .75 * i, .1), (0, q * (70 + 6 * i), 0), 1.0), REG['crab_leg'](m), m.pop()) for i in range(4) for q in (-1, 1)], [(m.push((q * 1.35, -1.5, -.1), (62, q * 22, 0), 1.15), REG['crab_claw'](m), m.push((0, -.1, .55)), REG['crab_pinch'](m), m.pop(), m.pop()) for q in (-1, 1)]))
@@ -262,7 +263,7 @@ def portraits(o, px=128, only=None):
         for q in bpy.data.objects: q.hide_render = q.type == 'MESH' and q not in obs
         bpy.ops.render.render(write_still=True); pic = Image.open(tmp).convert('RGBA').resize((px, px), Image.LANCZOS)
         if tint: f = [min(1.6, t * 1.45) for t in tint]; ch = pic.split(); pic = Image.merge('RGBA', [ch[i].point(lambda v, g=f[i]: min(255, int(v * g))) for i in range(3)] + [ch[3]])
-        im.paste(pic, (at[k] % cols * px, at[k] // cols * px)); idx['b_' + k] = at[k]; [bpy.data.objects.remove(q) for q in set(bpy.data.objects) - before]
+        im.paste(pic, (at[k] % cols * px, at[k] // cols * px)); idx[pre + k] = at[k]; [bpy.data.objects.remove(q) for q in set(bpy.data.objects) - before]
     os.remove(tmp); im.save(f'{o}/icons.webp', quality=88, method=6); json.dump(dict(px=px, cols=cols, rows=rows, idx=idx), open(f'{o}/icons.json', 'w')); print('OK portraits', len(todo))
 if __name__ == '__main__':
     if sys.argv[1] == 'sheet':
@@ -272,3 +273,4 @@ if __name__ == '__main__':
         if 'models' in what: lib.LODS = True; reset(); obs = [q for n in NEW for q in family(make(n))]; [setattr(q, 'parent', None) for q in obs]; export(f'{o}/models.glb', obs); print('OK models', len(obs), 'tris', sum(q['tris'] for q in obs))
         if 'icons' in what: icons(o)
         if 'portraits' in what: portraits(o)
+        if 'beasts' in what: beasts(o)

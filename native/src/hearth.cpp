@@ -4,7 +4,7 @@
 double fierce(const Str& i) { static const std::unordered_map<Str, double> K{{"stick", 1.18}, {"firewood", 1}, {"log", .9}, {"plank", 1.02}, {"coal", 1.3}, {"peat", .72}, {"resin", 1.5}, {"tallow", 1.25}, {"blubber", 1.35}, {"bark", 1.4}, {"burnt", .9}}; const auto k = K.find(i); return k == K.end() ? 1 : k->second; }
 /** what can be done at this fire, place by place: food on sticks or pans, one pot, and an oven where one is built */
 std::vector<Str> places(const Struct& s) {
-  std::vector<Str> l; if (!s.d || s.d->station != "fire") return l; const int n = s.t == "hearth" ? 4 : s.t == "campstove" || s.t == "brazier" || s.t == "kakkel" ? 2 : 3; for (int i = 0; i < n; i++) l.push_back("spit"); l.push_back("pot"); if (s.has("oven")) l.push_back("oven"); return l;
+  std::vector<Str> l; if (!s.d || s.d->station != "fire") return l; const int n = s.t == "hearth" ? 4 : s.t == "campstove" || s.t == "brazier" || s.t == "bronzebrazier" || s.t == "kakkel" ? 2 : 3; for (int i = 0; i < n; i++) l.push_back("spit"); l.push_back("pot"); if (s.has("oven")) l.push_back("oven"); return l;
 }
 bool suits(const Str& place, const Str& how) { return !how.empty() && (place == how || (place == "spit" && how == "pan")); }
 /** 0 raw, 1 pale, 2 golden, 3 dark, 4 burnt */
@@ -25,7 +25,7 @@ void Sim::cook(Player& p, const J& c) {
   Struct* s = st.get(c["id"].i()); if (!s || !near(p, s->x, s->z, 4.2) || std::fabs(s->y - p.y) > 2 || s->ever || st.apart(p.x, p.z, p.y, *s)) return; const std::vector<Str> l = places(*s); const int i = c["i"].i(-1); if (i < 0 || i >= (int)l.size()) return; if (s->ck.size() < l.size()) s->ck.resize(l.size()); Spit& q = s->ck[i]; const Str& k = c["do"].str(); auto no = [&](const Str& x) { toast(x, p.id, "warn"); };
   if (k == "put") {
     const Recipe* r = ::D.recipe(c["r"].str()); if (!r || r->at != "fire" || !suits(l[i], r->how) || q) return; if (!s->lit) return no("Light it first"); if (!r->up.empty() && !s->has(r->up.c_str())) return no("Needs the improvement: " + ::D.upg[r->up].name); if (!has(p, r->in)) return no("Missing materials"); pay(p, r->in);
-    q = {}; q.r = r->id; q.by = p.id; q.pan = countItem(p.inv, "pan") > 0 || r->how == "pan"; fx("sizzle", s->x, s->z, J::obj({{"y", r2(s->y)}, {"n", i}, {"h", r->how}})); return upd(*s);
+    q = {}; q.r = r->id; q.by = p.id; q.pan = countItem(p.inv, "pan") > 0 || countItem(p.inv, "copperpan") > 0 || r->how == "pan"; fx("sizzle", s->x, s->z, J::obj({{"y", r2(s->y)}, {"n", i}, {"h", r->how}})); return upd(*s);
   }
   if (!q) return; const Recipe& r = *::D.recipe(q.r);
   if (k == "turn") { if (r.how == "oven") return; if (r.how == "pot") { q.b = std::max(0., q.b - .75); fx("stir", s->x, s->z, J::obj({{"id", s->id}, {"n", i}})); } else { q.s = !q.s; fx("flip", s->x, s->z, J::obj({{"id", s->id}, {"n", i}, {"y", r2(s->y)}})); } return upd(*s); }
@@ -42,7 +42,7 @@ void Sim::stepCook(Struct& s, double g) {
 }
 /** a horn blown in winter carries far */
 void Sim::horn(Player& p) {
-  double& w = p.warned["horn"]; if (w > clock) return toast(fmt("Get your breath back first. %d seconds", iceil(w - clock)), p.id, "info"); w = clock + 45; fx("warhorn", p.x, p.z, J::obj({{"p", p.id}}));
-  for (Player* q : online()) if (!q->dead && dist(q->x, q->z, p.x, p.z) < 34) { q->stam = std::max(q->stam, maxStam(*q)); if (q != &p) toast(p.name + " blows the horn. Your blood is up", q->id, "good"); }
-  for (auto& [id, m] : mobs) { const double d = dist(m->x, m->z, p.x, p.z); if (d > 34 || m->st == "dead" || m->st == "sleep" || m->d->mood == "boss" || m->d->legend || m->d->mood == "none") continue; if (m->k == "dog" && m->own == p.id) { m->st = "follow"; continue; } if (m->k == "wolf") wild.shaken(*m, .5); else if (m->k != "troll" && m->k != "dog" && m->k != "cat" && d < 26 && m->d->dmg < 30) { m->st = m->d->brain == "bird" ? "fly" : "flee"; m->tm = 6; m->tgt = p.id; } }
+  const ItemDef* h = held(p); const double far = h && h->reach ? 2 : 1; double& w = p.warned["horn"]; if (w > clock) return toast(fmt("Get your breath back first. %d seconds", iceil(w - clock)), p.id, "info"); w = clock + 45; fx("warhorn", p.x, p.z, J::obj({{"p", p.id}}));
+  for (Player* q : online()) if (!q->dead && dist(q->x, q->z, p.x, p.z) < 34 * far) { q->stam = std::max(q->stam, maxStam(*q)); if (far > 1) q->rest = std::min(100., q->rest + 6); if (q != &p) toast(p.name + " blows the horn. Your blood is up", q->id, "good"); }
+  for (auto& [id, m] : mobs) { const double d = dist(m->x, m->z, p.x, p.z); if (d > 34 * far || m->st == "dead" || m->st == "sleep" || m->d->mood == "boss" || m->d->legend || m->d->mood == "none") continue; if (m->k == "dog" && m->own == p.id) { m->st = "follow"; continue; } if (m->k == "wolf") wild.shaken(*m, .5 * far); else if (m->k != "troll" && m->k != "dog" && m->k != "cat" && d < 26 * far && m->d->dmg < 30) { m->st = m->d->brain == "bird" ? "fly" : "flee"; m->tm = 6; m->tgt = p.id; } }
 }

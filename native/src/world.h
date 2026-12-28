@@ -12,7 +12,7 @@ struct Lay { int flip = 1; double k = 0, bend = 0; int seed = 0; struct Arm { st
 /** what the ground is made of under the snow, each 0..1 */
 struct Soil { double bog = 0, meadow = 0, gravel = 0, slab = 0, burn = 0, leaf = 0, lichen = 0, warm = 0; };
 struct World {
-  int seed, gen; /** the first node of what was added after the valley was finished */ int seam0 = 1 << 30; Round burnt; std::vector<float> h; std::vector<Node> nodes; std::vector<Poi> pois; Vec2d start; Round lake, plain; std::vector<Vec2d> river; Lay lay; std::vector<std::vector<Vec2d>> trails;
+  int seed, gen; /** the first node of what was added after the valley was finished */ int seam0 = 1 << 30, vein0 = 1 << 30; Round burnt; std::vector<float> h; std::vector<Node> nodes; std::vector<Poi> pois; Vec2d start; Round lake, plain; std::vector<Vec2d> river; Lay lay; std::vector<std::vector<Vec2d>> trails;
   /** 2 m fields: metres to the sea, to the river, trail strength, bare rock; and what covers the ground, for drawing */
   std::vector<float> seaF, rivF, trailF, rockF, openF; std::vector<uint8_t> cover, cover2, cover3;
   /** gen 2 is the land of versions 1.3 to 2.2, 25 the same with more iron, 3 has open water and many kinds of ground */
@@ -37,12 +37,13 @@ struct World {
   Poi& poi(const char* id); const Poi& poi(const char* id) const { return const_cast<World*>(this)->poi(id); }
   const Poi& bridge() const { return pois[bridgeAt]; }
   void plant(const char* k, double x, double z, double s, Rng& R);
+  /** something solid stands within r */ bool near_(double x, double z, double r) const { bool y = false; near(x, z, r, [&](const Node& n) { if (n.d->block) y = true; }); return y; }
   template <class F> void near(double x, double z, double r, F fn) const {
     const int a = std::max(0, ifloor((x - r + HALF) / 16)), b = ifloor((x + r + HALF) / 16), c = std::max(0, ifloor((z - r + HALF) / 16)), d = ifloor((z + r + HALF) / 16); const double rr = r * r;
     for (int i = a; i <= b && i < 48; i++) for (int j = c; j <= d && j < 48; j++) for (int id : buckets[i * 48 + j]) { const Node& n = nodes[id]; if ((n.x - x) * (n.x - x) + (n.z - z) * (n.z - z) <= rr) fn(n); }
   }
 private:
-  void generate(int attempt); bool sound() const; void paint(); void scatter(); void outcrops(); void seams(); std::vector<int> buckets[48 * 48]; int bridgeAt = 0;
+  void generate(int attempt); bool sound() const; void paint(); void scatter(); void outcrops(); void seams(); void veins(); std::vector<int> buckets[48 * 48]; int bridgeAt = 0;
 };
 Str valleyName(int seed);
 const Str& nodeModel(const Node& n);

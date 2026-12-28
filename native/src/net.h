@@ -3,7 +3,7 @@
 #include "host.h"
 #include "game.h"
 #include <set>
-constexpr int PORT = 24816, PROTOCOL = 27;
+constexpr int PORT = 24816, PROTOCOL = 28;
 #ifdef _WIN32
 using Sock = uintptr_t;
 #else

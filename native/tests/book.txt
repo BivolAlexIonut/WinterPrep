@@ -1,0 +1,78 @@
+new 7
+wait .3
+key Return
+time 2.6
+sky clear
+full
+safe
+give plank 30
+give log 20
+want play
+hillhouse .4
+run .6
+snow .3
+run .5
+shot 13-hillside.bmp
+put smeltpit 3 -1 0
+put potwheel -3 -1 0
+put pitkiln 0 3 0
+put campfire 4 3 0
+put cauldron 3 3 0
+put weathervane -4 3 0
+put sunchariot -4 1 0
+stock
+run .5
+shot 13b-yard.bmp
+give copperore 6
+give coal 6
+give tinore 2
+tp 66 236
+soil meadow
+safe
+put smeltpit 1.4 0 0
+run .4
+key Tab
+run .4
+field seek
+text copper
+run .4
+shot 13c-search.bmp
+clicktext All
+closeui
+beast fox -1 -2
+run .2
+kill
+run 1
+shot 13d-newpage.bmp
+key N
+run .8
+shot 13e-fox.bmp
+clicktext Run
+run .5
+known 15
+read i:silvercup
+run .6
+shot 13f-goblet.bmp
+leafthrough 9
+give log 20
+give stick 20
+read b:floor
+run .5
+clicktext Place it
+run .4
+shot 13g-floor.bmp
+key Escape
+beast sled 1.4 0
+snow .8
+give skis 1
+key 3
+key X
+run .3
+key E
+down D
+run 1.5
+up D
+shot 13h-skis.bmp
+sources
+state
+quit

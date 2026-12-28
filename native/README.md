@@ -32,6 +32,7 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 | `src/viewland`, `legs` | Rings on water, tracks in the snow, what lies on each kind of ground; beasts that walk on many legs. |
 | `src/home`, `viewhome` | The homestead: beds, sheds, mills, kilns, water in the house, feeding fires; dogs in harness and the sled. What each thing makes is in `game.json` (`work`, `herd`, `crops`). |
 | `src/ui_need` | Search, what is still missing for a thing, where it comes from (read from the same tables the rules use), the rucksack page. |
+| `src/ui_book` | The Book of the Valley: a page for every animal, written when the first is brought down, and one for every thing, with search. `View::show` turns the subject on the page. |
 | `src/ui_saga`, `gear`, `viewboss` | The saga book and the forge; parts and runes seen on every weapon; beasts, warnings on the snow and the anvil close-up. |
 | `src/foley`, `audio` | Every sound is worked out by the program: throats, blows, hooves, drums; then the mix, the battle music and what one hears in the woods. |
 | `src/app`, `title`, `main`, `net`, `serve`, `store` | Sessions, input, title and saves, co-op over TCP, the server without a window, settings. |

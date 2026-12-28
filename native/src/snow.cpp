@@ -9,8 +9,8 @@ double SnowField::lie(const World& w, double x, double z) const {
   c = (uint8_t)clamp(k * 100, 0, 254); return c / 100.;
 }
 double SnowField::fresh(const WorldState& st, double x, double z) const {
-  if (st.floorAt(x, z)) return 0; double k = lie(*st.world, x, z); if (k <= 0) return 0; if (!st.roofs.empty() && st.roofAt(x, z)) k *= .12;
-  if (!st.edges.empty() || st.shields) { double wall = 0, fence = 1; st.structsNear(x, z, st.shields ? 7 : 1.6, [&](const Struct& s) { if (s.t == "pathstone") { if (dist(s.x, s.z, x, z) < .85) fence = 0; } else if (s.t == "snowfence") fence = std::min(fence, .3 + .1 * dist(s.x, s.z, x, z)); else if (s.d->kind == Kind::Edge && !s.l && dist(s.x, s.z, x, z) < 1.6 && (isWall(s.t) || s.t == "palisade")) wall = 1; else if (s.d->tent && dist(s.x, s.z, x, z) < s.d->tent) fence = 0; }); k *= (1 + wall * gale * .55) * std::min(1., fence); }
+  if (st.floorAt(x, z) || st.stoopAt(x, z) > -1e8) return 0; double k = lie(*st.world, x, z); if (k <= 0) return 0; if (!st.roofs.empty() && st.roofAt(x, z)) k *= .12;
+  if (!st.edges.empty() || st.shields) { double wall = 0, fence = 1; st.structsNear(x, z, st.shields ? 7 : 1.6, [&](const Struct& s) { if (s.t == "pathstone") { if (dist(s.x, s.z, x, z) < .85) fence = 0; } else if (s.t == "snowfence") fence = std::min(fence, .3 + .1 * dist(s.x, s.z, x, z)); else if (s.d->kind == Kind::Edge && !s.l && s.t != "steps" && dist(s.x, s.z, x, z) < 1.6 && (isWall(s.t) || s.t == "palisade")) wall = 1; else if (s.d->tent && dist(s.x, s.z, x, z) < s.d->tent) fence = 0; }); k *= (1 + wall * gale * .55) * std::min(1., fence); }
   double f = deep * k; if (f > .16) for (const auto& [id, q] : yards) { const double d = dist(q.x, q.z, x, z); if (d < 15) f = std::min(f, lrp(.16 + .1 * std::min(1., k), 1.5, smooth(8, 15, d))); } return f;
 }
 double SnowField::cell(const WorldState& st, int k) const { if (k < 0) return 0; const double x = cx(k), z = cz(k), f = fresh(st, x, z); const auto i = dents.find(k); return i == dents.end() ? f : std::min(f, i->second.left + std::max(0., fallen - i->second.at) * lie(*st.world, x, z)); }

@@ -23,7 +23,7 @@ bool Sim::snowedIn(Player& p, Struct& s) {
 }
 /** wading: legs slow down in deep snow, and leave a trench */
 void Sim::wade(Player& p, double far) {
-  if (st.decked(p.x, p.z, p.y) || p.swim || p.sunk || far > 3) return; const double d = st.drift(p.x, p.z); if (d < .13) return; const bool ski = p.f & F_SKI, shoes = p.eq[FEET] && p.eq[FEET].i == "snowshoes"; st.snow.tread(st, p.x, p.z, ski ? .35 : .48, clamp(far * (ski ? .22 : shoes ? .35 : 1.05), 0, .6), ski ? .3 : shoes ? .22 : .1);
+  if (st.decked(p.x, p.z, p.y) || p.swim || p.sunk || far > 3) return; const double d = st.drift(p.x, p.z); if (d < .13) return; const bool ski = p.f & F_SKI, shoes = p.eq[FEET] && p.eq[FEET].i == "snowshoes"; if (p.f & F_RIDE) return; st.snow.tread(st, p.x, p.z, ski ? .35 : .48, clamp(far * (ski ? .5 : shoes ? .35 : 1.05), 0, .6), ski ? std::max(.1, st.snow.fresh(st, p.x, p.z) - .09) : shoes ? .22 : .1);
   if (d > .55 && !ski && !shoes) { p.stam = std::max(0., p.stam - far * 1.6 * (d - .4)); if (!p.warned["wade"]) { p.warned["wade"] = 1; toast("The snow goes to your hips. Dig with bare hands or a shovel, or put on skis or snowshoes", p.id, "warn"); } }
 }
 
