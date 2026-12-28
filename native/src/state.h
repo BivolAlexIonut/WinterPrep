@@ -1,6 +1,7 @@
 /** Mutable world state, mirrored on host and players: nodes, structures, things on the ground.
  *  Owns collision, rooms and the rules for placing pieces, so prediction and authority always match. */
 #pragma once
+#include <cstring>
 #include "snow.h"
 constexpr double CELL = 2, FLOOR_TOP = .15, STOREY = 2.45, STEP = .65; constexpr int STOREYS = 3;
 struct Hang { Str i; double t = 0; };
@@ -11,7 +12,7 @@ struct Struct {
   /** improvements, paint for body and trim, what was saved on its price */
   std::vector<Str> up; int c = 0, c2 = 0; double cb = 0; bool hasInv = false; Inv inv;
   bool lit = false, ever = false, open = false, full = false; std::vector<Spit> ck; double hot = 1, fuel = 0, emb = 0, res = 0, ket = -1, at = 0, die = 0, wood = 0, resin = 0; int n = 0; std::vector<Hang> h; Str rune, text, name;
-  bool has(const char* u) const { for (const auto& q : up) if (q == u) return true; return false; }
+  bool has(const char* u) const { if (d && d->oven && !strcmp(u, "oven")) return true; for (const auto& q : up) if (q == u) return true; return false; }
   bool empty() const { for (const auto& q : inv) if (q) return false; return true; }
   J json() const; static Struct from(const J& j);
 };

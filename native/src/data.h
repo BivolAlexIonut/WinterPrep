@@ -3,6 +3,7 @@
 #include "json.h"
 #include "util.h"
 #include <array>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -22,7 +23,7 @@ template <class T> struct Table {
 enum Slot { HEAD, BODY, HANDS, FEET, OFF, NECK, SLOTS }; extern const char* const EQUIP[SLOTS]; int slotOf(const Str& s);
 struct ItemDef {
   Str name, icon, desc, tool, wearName, look; double kg = 0; int stack = 1; int wear = -1; double power = 0, dmg = 0, dur = 0, warm = 0, food = 0, water = 0, heat = 0, rest = 0, hp = 0, cozy = 0, risk = 0, fuel = 0, balm = 0;
-  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0, swim = 0, grease = 0, quick = 0; /** a cup makes hot drinks last, a bowl makes a meal count for more, a flask holds so many sips */ double cup = 0, bowl = 0; int sips = 0; bool pure = false; std::vector<Str> ammo;
+  int sock = 1; bool hidden = false; Str glow, rune; double crit = 0, chill = 0, sear = 0, bleed = 0; double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0, sneak = 0, luck = 0, might = 0, swim = 0, grease = 0, quick = 0; /** a cup makes hot drinks last, a bowl makes a meal count for more, a flask holds so many sips */ double cup = 0, bowl = 0; int sips = 0; bool pure = false; std::vector<Str> ammo; /** thrown, it flies so far and comes back; what leaps on from where it lands; what a smith treats it as */ double home = 0, storm = 0; Str cls;
 };
 struct Recipe { Str id, out, at, cat, needTool, up; int n = 1; Cost in; double t = 1; /** by hand over a fire: spit, pan, pot or oven; what it looks like there; what it becomes when done perfectly */ Str how, look, best; /** how people used to do it; and a thing that must be at hand but is not used up */ Str way, keep; };
 enum class Kind : unsigned char { Cell, Edge, Free, Wall, Entity, Stair };
@@ -31,9 +32,10 @@ struct WorkDef { Cost in; std::vector<Str> any; int count = 1; Str out, need; in
 /** animals in a shed */ struct HerdDef { Str beast, out, also; int most = 0; std::vector<Str> feed; double days = 1; };
 struct Crop { Str id, name, seed, out; double lo = 1, hi = 1, days = 1; };
 struct FireDef { double max = 0, heat = 0, r = 0, burn = 0; };
-struct SeatDef { double h = 0; std::vector<Vec2d> at; bool lean = false, bath = false, rock = false; };
+struct SeatDef { double h = 0; std::vector<Vec2d> at; bool lean = false, bath = false, rock = false, sauna = false, low = false; };
+/** stones and steam: how fast it heats, how far it can take you, how long the stones stay hot */ struct SteamDef { double quick = 0, most = 3, hold = 1; /** where the stones lie: right, up, front */ double at[3] = {0, .9, 0}; };
 struct BuildDef {
-  Str name, cat, desc, station, use, icon, trim, acceptName, acceptKind; Kind kind = Kind::Free; Cost cost; double hp = 100, kos = 0, light = 0, lie = 0; bool hasBox = false, hasFire = false, hasSeat = false; double box[2] = {.4, .8}; FireDef fire; SeatDef seat; int inv = 0, rack = 0; WorkDef work; HerdDef herd; /** beds of earth, how fast they grow, whether they need a warm room */ int beds_ = 0; double rate = 1; bool indoor = false; std::vector<std::array<double, 3>> beds; std::vector<Str> accept;
+  Str name, cat, desc, station, use, icon, trim, acceptName, acceptKind; /** the fire it behaves like, itself unless told otherwise */ Str as; /** how high its flame stands, and how big */ double flame[2] = {0, 0}; /** where things cook on it: right, up, front */ std::map<Str, std::vector<std::array<double, 3>>> dish; SteamDef steam; bool oven = false; Kind kind = Kind::Free; Cost cost; double hp = 100, kos = 0, light = 0, lie = 0; bool hasBox = false, hasFire = false, hasSeat = false; double box[2] = {.4, .8}; FireDef fire; SeatDef seat; int inv = 0, rack = 0; WorkDef work; HerdDef herd; /** beds of earth, how fast they grow, whether they need a warm room */ int beds_ = 0; double rate = 1; bool indoor = false; std::vector<std::array<double, 3>> beds; std::vector<Str> accept;
   bool ice = false, hidden = false, noburn = false, paint = false, onice = false, window = false, high = false, ceiling = false, snowy = false; /** a roof of cloth: how far in from the middle it shelters, how far out its wall stands, how well it keeps heat */ double tent = 0, shell = 0, ins = 0;
 };
 struct NodeDef { Str name, tool, skill; double hp = 1, r = 0, respawn = 1; int logs = 0; bool tree = false, block = false; std::vector<Drop> drops; std::vector<Str> models; };
@@ -102,5 +104,6 @@ J invJson(const Inv& v); Inv invFrom(const J& j);
 struct Gear { const ItemDef* def = nullptr; double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0, carry = 0, armor = 0, sneak = 0, knock = 0, crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0, regen = 0, dawn = 1, want = 0, swim = 0; explicit operator bool() const { return def; } };
 /** what an item is worth once its improvements are counted */
 Gear gear(const Stack& s);
+/** an arrow or a bolt, something a quiver holds */ bool missile(const Str& i); /** what goes on the string: the kind asked for, or the best there is */ Str loadWith(const ItemDef& d, const Str& want, const std::function<int(const Str&)>& have);
 /** it wears out, and it has worn out: still there, and good for nothing until a forge sees to it */ bool wears(const Stack& s); bool broken(const Stack& s); /** things worth keeping when they break: anything improved, anything made at a bench or a forge, anything no recipe gives back */ bool keeps(const Stack& s); /** what a forge asks to make it new again, by how worn it is */ Cost renewCost(const Stack& s);
 /** how many runes fit, and how many are set */ int sockets(const Stack& s); int runesIn(const Stack& s); /** an item with its improvements in one word, and back */ Str tag(const Stack& s); Stack untag(const Str& t); Str classOf(const Str& i); std::vector<Str> modsFor(const Stack& s);

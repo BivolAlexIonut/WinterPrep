@@ -8,13 +8,14 @@ struct RigPart { Str name; int base, start, count, furStart, furCount; };
 struct Clip { Str name; float dur; int frames, first; };
 struct RigNode { Str name; int parent; V3 t; Qt q; V3 s; M4 unrest; };
 struct Rig { std::vector<RigNode> nodes; std::vector<int> joints; std::vector<RigPart> parts; std::vector<Clip> clips; std::vector<int16_t> pos, rot; GLuint vao = 0, vbo = 0, ibo = 0; int clip(const Str& n) const { for (size_t i = 0; i < clips.size(); i++) if (clips[i].name == n) return (int)i; return -1; } int node(const char* n) const { for (size_t i = 0; i < nodes.size(); i++) if (nodes[i].name == n) return (int)i; return -1; } };
+/** lines drawn over the surface of a model, see etch.cpp */ struct Etched { struct P { V3 p, n; uint32_t c; double glow; }; std::vector<P> v; std::vector<int> i; };
 struct Assets {
   std::vector<Model> models; std::unordered_map<Str, int> byName; GLuint stillVbo = 0, stillIbo = 0; GLuint tiles = 0, foliage = 0, icons = 0; /** the sharper surfaces: the same four channels at 512, and roughness, shaded cracks, height, metal */ GLuint tilesHi = 0, surfaces = 0; bool finer = false; /** more triangles on every rounded edge, sharper surfaces. Whatever was drawn before must be gone */ void detail(bool hipoly, bool pbr); int iconCols = 1, iconRows = 1; std::unordered_map<Str, int> iconAt;
   /** false with a reason when the pack is damaged */
   bool open(const uint8_t* data, size_t size, Str& why); bool upload(Str& why); int model(const Str& n) const { auto i = byName.find(n); return i == byName.end() ? -1 : i->second; }
-  /** animals are unpacked the first time one comes near, not all at start */
+  /** the corners of a model, read back from where they are kept */ void mesh(int m, std::vector<V3>& p, std::vector<V3>& n, std::vector<int>& i) const; /** a model made while playing; -1 when there is no room left */ int add(const Str& name, const Etched& e); /** animals are unpacked the first time one comes near, not all at start */
   Rig& rig(const Str& kind); /** ground speed at which a gait keeps its feet still, 0 when unknown */ double gait(const Str& kind, const char* g) const { return head["gaits"][kind][g].num(); } bool hasRig(const Str& kind) const { return head["rigs"].has(kind); } std::vector<uint8_t> blob(const Str& name) const; std::vector<Str> signNames() const { std::vector<Str> l; for (const J& s : head["signs"].items()) l.push_back(s.str()); return l; }
-private: void still(); J head; const uint8_t* base = nullptr; size_t size = 0; std::unordered_map<Str, std::unique_ptr<Rig>> rigs;
+private: void still(); size_t own = 0, vEnd = 0, iEnd = 0, madeV = 0, madeI = 0; J head; const uint8_t* base = nullptr; size_t size = 0; std::unordered_map<Str, std::unique_ptr<Rig>> rigs;
 };
 extern Assets A;
 /** attributes 0..4 of anything that stands still, 5..6 for bones */

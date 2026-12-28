@@ -44,7 +44,7 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 ## Tests
 
 - `rules_test data/game.json 12 4000` plays the rules without a window: is everything obtainable, do needs last as they should, do the crew find their beds, does a save come back the same, and does anything break under thousands of random orders.
-- `morketid --script tests/smoke.txt --size 1280x720 --dir profile` (then `again.txt`, `crafts.txt`, `farm.txt`; `join.txt` beside a running server) plays the finished program and takes pictures. `src/script.h` lists the instructions.
+- `morketid --script tests/smoke.txt --size 1280x720 --dir profile` (then `again.txt`, `crafts.txt`, `farm.txt`, `book.txt`, `north.txt`; `join.txt` beside a running server) plays the finished program and takes pictures. `src/script.h` lists the instructions.
 
 Saves, settings, maps and `log.txt` are in `%APPDATA%\Morketid-cpp` on Windows and `~/.local/share/Morketid-cpp` on Linux. Each winter is `w-<id>.json` with its map and picture beside it, and up to six autosaves `w-<id>.a0.json`…; `worlds.json` is the list. A winter from version 2.0 is taken over at the first start. Saves from the browser and Electron versions cannot be opened here.
 

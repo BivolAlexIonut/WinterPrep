@@ -4,7 +4,7 @@
 double fierce(const Str& i) { static const std::unordered_map<Str, double> K{{"stick", 1.18}, {"firewood", 1}, {"log", .9}, {"plank", 1.02}, {"coal", 1.3}, {"peat", .72}, {"resin", 1.5}, {"tallow", 1.25}, {"blubber", 1.35}, {"bark", 1.4}, {"burnt", .9}}; const auto k = K.find(i); return k == K.end() ? 1 : k->second; }
 /** what can be done at this fire, place by place: food on sticks or pans, one pot, and an oven where one is built */
 std::vector<Str> places(const Struct& s) {
-  std::vector<Str> l; if (!s.d || s.d->station != "fire") return l; const int n = s.t == "hearth" ? 4 : s.t == "campstove" || s.t == "brazier" || s.t == "bronzebrazier" || s.t == "kakkel" ? 2 : 3; for (int i = 0; i < n; i++) l.push_back("spit"); l.push_back("pot"); if (s.has("oven")) l.push_back("oven"); return l;
+  std::vector<Str> l; if (!s.d || s.d->station != "fire") return l; if (!s.d->dish.empty()) { const auto& q = s.d->dish; if (auto i = q.find("spit"); i != q.end()) l.assign(i->second.size(), "spit"); if (q.count("pot")) l.push_back("pot"); if (s.d->oven || s.has("oven")) l.push_back("oven"); return l; } const int n = s.d->as == "hearth" ? 4 : s.d->as == "campstove" || s.d->as == "brazier" || s.d->as == "bronzebrazier" || s.d->as == "kakkel" ? 2 : 3; for (int i = 0; i < n; i++) l.push_back("spit"); l.push_back("pot"); if (s.has("oven")) l.push_back("oven"); return l;
 }
 bool suits(const Str& place, const Str& how) { return !how.empty() && (place == how || (place == "spit" && how == "pan")); }
 /** 0 raw, 1 pale, 2 golden, 3 dark, 4 burnt */

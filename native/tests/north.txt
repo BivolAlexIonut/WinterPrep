@@ -1,0 +1,102 @@
+# 2.9: arrows of many kinds, weapons that come home, the forge's engravings, a sauna from the door to the snow, sleep by the clock, new fires
+new 7
+wait .2
+key Return
+run .4
+full
+safe
+quiet
+time 3.4
+sky clear
+soil meadow
+snow .15
+empty
+give longbow 1
+give quiver 1
+give arrow 60
+give firearrow 12
+give ironarrow 30
+key 1
+run .4
+key Z
+run .3
+wear quiver
+sim .5
+key Z
+run .3
+shot 40-arrows.bmp
+key Tab
+run .5
+want pack
+shot 41-quiver.bmp
+key Tab
+empty
+give thunderer 1
+key 1
+run .3
+beast wolf 3 -2
+beast wolf 4 -3
+sim .1
+move 800 280
+run .2
+press 800 280
+run .2
+release 800 280
+shot 42-thrown.bmp
+sim 1
+run 1.4
+shot 43-caught.bmp
+kill
+empty
+give steelsword 1
+mods steeled,grip,riveted,barbed,light,t5,r_tiwaz,r_laguz
+put forge 0 -2 0
+sim .5
+run .3
+usenear forge
+run .8
+want forge
+shot 44-engraved.bmp
+closeui
+run .3
+empty
+soil bog
+snow .15
+put saunahut 0 -3.2 0
+give log 8
+give birchwhisk 1
+stock
+sim 60
+siton saunahut
+run 1.2
+want sauna
+key F
+run .8
+key Space
+run .3
+shot 45-sauna.bmp
+sim 20
+key E
+run .6
+want play
+soil meadow
+empty
+put bed 0 -1.4 0
+put firering 3 -1 0
+put cookstove -3 -1 0
+put bonfire 5 3 0
+stock
+sim .3
+run .5
+usenear bed
+sim 1
+run .6
+clicktext Midnight
+sim .3
+run .3
+shot 46-asleep.bmp
+sim 20
+key E
+run .5
+clock
+shot 47-fires.bmp

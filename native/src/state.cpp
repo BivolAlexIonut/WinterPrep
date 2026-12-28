@@ -163,7 +163,7 @@ Placed WorldState::place(const Str& t, double x, double z, double rot, int l) co
   if (!l) w.near(x, z, 2.4, [&](const Node& n) { if (n.d->block && !gone(n.id) && obb(n.x, n.z, n.d->r * n.s * .9, x, z, a, hx, hz).hit) why = clear(n); });
   auto layer = [](const Str& k, const BuildDef& q) { return starts(k, "rug") ? 1 : q.ceiling ? 2 : 0; }; const int mine = layer(t, d);
   structsNear(x, z, 3, [&](const Struct& s) { if (s.l != l) return; const BuildDef& q = *s.d; if (q.kind == Kind::Edge) { if (t != "post" && sat(me, corners(s.x, s.z, yawOf(s), 1.02, .13))) why = "Too close to the wall"; } else if (q.kind == Kind::Free) { const int o = layer(s.t, q); if (o != mine) return; if (sat(me, corners(s.x, s.z, s.r, std::max(q.box[0], o ? .5 : .1), std::max(q.box[1], o ? .4 : .1)))) why = "Something is in the way"; } });
-  if (l && d.box[0] > .05) structsNear(x, z, 2.4, [&](const Struct& s) { const bool h = s.t == "hearth"; if (s.l < l && (h || s.t == "stove" || s.t == "kakkel" || s.t == "saunastove") && sat(me, corners(s.x - m::sin(s.r) * .14, s.z - m::cos(s.r) * .14, s.r, h ? .4 : .16, h ? .32 : .16))) why = "The chimney comes up here"; });
+  if (l && d.box[0] > .05) structsNear(x, z, 2.4, [&](const Struct& s) { const bool h = s.d->as == "hearth"; if (s.l < l && (h || s.d->as == "stove" || s.d->as == "kakkel" || s.d->as == "saunastove") && sat(me, corners(s.x - m::sin(s.r) * .14, s.z - m::cos(s.r) * .14, s.r, h ? .4 : .16, h ? .32 : .16))) why = "The chimney comes up here"; });
   if (!l) for (const Poi& q : w.pois) for (const Box& b : q.boxes) if (dist(q.x, q.z, x, z) < 14 && obb(x, z, .4, q.x, q.z, q.rot, b.hx, b.hz).hit) why = "Something is in the way"; return done(why);
 }
 

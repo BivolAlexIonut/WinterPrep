@@ -32,6 +32,7 @@ struct Wear { bool on = false, furry = false; V3 tint{1}; V4 d1{1, 1, 1, 0}, d2{
 struct Outfit { Str ch; Str eq[SLOTS]; Dye dy[WORN]; int color = 0, hair = 0, pack = 0; bool operator==(const Outfit& o) const { if (ch != o.ch || color != o.color || hair != o.hair || pack != o.pack) return false; for (int i = 0; i < SLOTS; i++) if (eq[i] != o.eq[i]) return false; for (int i = 0; i < WORN; i++) if (!(dy[i] == o.dy[i])) return false; return true; } };
 class Actor;
 /** an item with everything that has been done to it: wraps, rivets, runes. `heat` 0..1 is red-hot; `look` is the part to make pulse, `k` how much */
+bool etched(const Str& u); /** the lines an improvement leaves on a weapon, as a model of its own */ int etching(int base, const Str& item, const Str& u);
 void showGear(Pools& p, const Stack& s, const M4& at, double flash = 0, double heat = 0, const Str& look = "", double k = 0, bool held = false);
 
 struct Spark { double v = .5, vy = 1, s = .1, s1 = -1, life = 1; uint32_t c = 0xffffff; double a = 1, g = 0, d = 1, dx = 0, dz = 0; };

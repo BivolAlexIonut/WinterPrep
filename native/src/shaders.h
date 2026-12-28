@@ -204,9 +204,9 @@ void main(){ vec3 wn=normalize(vN); vec2 p=vW.xz; float slope=1.-wn.y; float cv=
  vec3 v=normalize(uEye.xyz-vW),h=normalize(uSun+v); float gl=0.; if(uSparkle>.01){ vec2 cq=mod(floor(p*34.),vec2(613.,719.))+.5; if(h21(cq)>.9935) gl=pow(max(0.,dot(normalize(n2+(vec3(h21(cq+3.),h21(cq+5.),h21(cq+9.))-.5)*.9),h)),26.)*(1.-rock)*(1.-bare); } float sss=pow(1.-max(0.,dot(n2,uSun)),2.)*.10*(1.-bare);
  vec3 e=vec3(1.)*gl*uSparkle*1.2+vec3(.35,.55,.95)*sss*dot(uSunC,vec3(.33))*(1.-rock)+snow*aur_(p)*.85; e+=mix(uSky*.35,uSky,smoothstep(.2,.9,reflect(-v,n2).y))*wet*(.12+.8*pow(1.-max(0.,dot(n2,v)),4.)); 
 #if ROUGHMAP
- float ro=mix(mix(.86,.52,smoothstep(.45,.75,s2.r)*(1.-bare)),.14,wet);
+ float ro=mix(mix(.86,.52,smoothstep(.45,.75,s2.r)*(1.-bare)),.27,wet);
 #else
- float ro=mix(.82,.16,wet);
+ float ro=mix(.82,.28,wet);
 #endif
  float cr=(1.-clamp(t0*.35,0.,.4))*(1.-pit); snow=mix(snow,snow*vec3(.72,.84,1.05),pit); o=finish(lightM(snow,n2,v,vW,RICH==1?ro:-1.,0.,cr)+e,vW); })";
 inline const char* const G_WATER_FS = R"(
