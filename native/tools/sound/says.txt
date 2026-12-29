@@ -1,0 +1,119 @@
+step.snow|a footstep crunching in snow
+step.deep|a heavy footstep in deep snow
+step.wood|a footstep on a wooden floor
+step.ice|a footstep on ice
+step.gravel|a footstep on gravel
+step.mud|a squelching footstep in mud
+step.leaves|a footstep in dry leaves
+step.grass|a footstep in grass
+step.stone|a footstep on stone
+step.wade|a step splashing in shallow water
+step.swim|splashing water while swimming
+step.ski|skis sliding over snow
+chop|an axe chopping wood
+fall|a tree cracking and crashing down
+mine|a pickaxe striking rock
+hammer|a hammer hitting a nail
+demolish|wood breaking apart
+shovel|a shovel digging into snow
+door|an old wooden door creaking open
+doorshut|a wooden door closing
+lid.wood|a wooden chest creaking open
+lidshut.wood|a wooden lid closing
+bell|a bell ringing
+eat|someone biting and chewing food
+sip|someone drinking
+pick|picking up a leather bag
+cloth|clothes rustling
+page|turning a page
+trade|coins jingling
+ignite|a match lit and a fire starting
+woodin|a log thrown on a fire
+sizzle|meat sizzling in a pan
+steam|water thrown on hot stones, hissing steam
+stir|stirring a pot
+whisk|leaves and twigs swishing
+varde|a big fire igniting
+hit.blade|a blade cutting into flesh
+hit.blunt|a heavy blunt blow to a body
+hit.pierce|a stab into flesh
+hit.stonehit|a weapon hitting stone
+hit.bonehit|bones cracking
+hit.icehit|ice being smashed
+hit.me|a punch to the body
+block|a wooden shield blocking a blow
+crit|a sword cutting hard into flesh
+swing.light|a quick swish through the air
+swing.heavy|a heavy whoosh
+swing.blade|a sword swung through the air
+swing.giant|a gigantic slow whoosh
+shot.bow|an arrow shot from a bow
+shot.crossbow|a crossbow being fired
+arrow.wood|an arrow hitting wood
+smash|an enormous impact shaking the ground
+arrive|an enormous impact with rocks falling and a horn
+stomp|a giant's heavy footstep
+land.ice|ice shattering
+land.rock|rocks crashing down
+land.water|something heavy crashing into water
+breath.fire|a dragon breathing fire
+spark|a thunder crack close by
+warhorn|a war horn blown
+howl|a wolf howling
+crack|thick ice cracking
+splash|a splash in water
+plunge|falling through ice into water
+streak|a meteor falling and exploding
+rumble|a deep earthquake rumble
+call.reddeer|a red deer stag roaring
+call.moose|a moose bellowing
+call.duck|a duck quacking
+call.swan|a goose honking
+call.eagle|an eagle screaming
+call.seal|a sea lion barking
+call.raven|a raven croaking
+call.fox|a fox screaming
+call.gjenganger|a ghostly moan
+bark|a dog barking
+hen|a hen clucking
+goat|a goat bleating
+purr|a cat purring
+flap|wings flapping
+life.tit|a small bird singing
+life.owl|an owl hooting
+life.woodpecker|a woodpecker drumming on a tree
+life.icesong|eerie sounds of a frozen lake, falling whistles
+life.beam|an old house creaking
+life.snowdrop|a soft thud of snow falling
+life.heart|a heartbeat
+breath.man|a man breathing hard
+breath.woman|a woman breathing hard
+voice.man.pain|a man grunting in pain
+voice.woman.pain|a woman crying out in pain
+voice.wolf.attack|a wolf snarling
+voice.wolf.growl|a wolf growling
+voice.bear.roar|a bear roaring
+voice.bull.roar|a bull bellowing
+voice.boar.attack|an angry pig squealing
+voice.cat.attack|an angry cat hissing
+voice.troll.roar|a huge troll roaring
+voice.troll.growl|a monster growling
+voice.giant.roar|a gigantic monster roaring, very deep
+voice.ghost.attack|a ghost moaning
+voice.wyrm.roar|a dragon roaring
+voice.deep.roar|a deep sea monster roaring
+voice.fire.roar|a fire demon roaring
+voice.bug.attack|a giant insect chittering
+voice.bird.roar|a giant bird screeching
+voice.witch.attack|a witch shrieking
+voice.horse.attack|a horse whinnying
+scene_storm|a howling blizzard
+scene_calm|calm harp and wind outdoors
+scene_home|a fire crackling in a house while a storm blows outside
+scene_shore|small waves on a stony shore
+scene_sauna|hissing steam and a crackling stove
+scene_night|quiet mysterious music at night
+scene_beasts|tribal drums, tense battle music
+scene_giant|epic orchestral battle music with drums and horns
+scene_fear|tense scary suspense music
+scene_title|folk harp and flute music by a campfire

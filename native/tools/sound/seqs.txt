@@ -1,0 +1,89 @@
+st_snow|.5|footsteps walking in snow
+st_deep|.6|walking in deep snow
+st_ice|.5|footsteps on ice
+st_wood|.5|footsteps on a wooden floor
+st_grass|.5|footsteps in grass
+st_gravel|.5|footsteps on gravel
+st_stone|.5|footsteps on stone
+st_mud|.6|footsteps in mud
+st_leaves|.5|walking through dry leaves
+st_wade|.7|wading through water
+swim|1|splashing in water, swimming
+ski|.9|skis gliding on snow
+shovel|1.1|shovelling snow
+snowgrab|.6|squeezing snow in the hand
+body_snow|1|something soft falling into snow
+creak|1.2|wood creaking
+beam|1.8|an old wooden house creaking
+cloth|.8|rustling clothes
+gear|.7|belt buckles and keys jingling
+hoof|.4|a horse walking
+paw|.35|a dog walking
+heavystep|.9|heavy giant footsteps
+chop|.9|chopping wood with an axe
+crackwood|.9|wood cracking
+rockhit|.8|hitting rock with a pickaxe
+rubble|1.6|rocks falling
+rockfall|3|a rockslide
+pebbles|1|pebbles falling
+nail|.5|hammering nails
+anvil|1.2|a blacksmith hammering on an anvil
+plank|1.2|wood breaking
+treefall|4.8|a tree falling
+grind|1.3|sharpening a knife
+brush|.8|brushing
+earth|.9|digging in dirt
+bone|.8|bones cracking
+flesh|.6|punches and wet blows
+blade|.7|stabbing and slicing with a knife
+pierce|.7|stabbing into flesh
+blunt|.7|heavy punches
+punch|.6|punching
+shell|.7|a shell being crushed
+icehit|.9|ice breaking
+icecrack|1.2|ice cracking
+icesong|3|a frozen lake singing
+shield|.8|sword hitting a wooden shield
+swordring|1.2|sword fight
+sw_light|.6|swishes through the air
+sw_heavy|.8|heavy whooshes
+sw_blade|.7|sword swings
+sw_giant|1.4|huge whooshes
+slam|2|huge impacts and explosions
+bow|.8|shooting arrows with a bow
+crossbow|1|a crossbow shooting
+arrowhit|.7|arrows hitting a wooden target
+quake|3|an earthquake
+glassbreak|1.5|glass breaking
+watercrash|1.8|big splashes in water
+plop|.6|water drops
+steam|2.2|water poured on hot stones hissing
+sizzle|1.6|frying meat
+pour|1.4|pouring water
+eat|.8|eating and chewing
+sip|.8|drinking and gulping
+page|.8|turning pages
+pick|.6|handling a leather bag
+drop|.8|dropping a bag
+coins|.8|coins in a purse
+lidopen|1.3|a creaking wooden lid
+lidshut|.8|closing a wooden cupboard
+dooropen|2|an old creaking door
+doorshut|1.4|closing a wooden door
+latch|.6|a door latch
+match|1.2|striking a match
+ignite|1.6|a fire flaring up
+embers|1|a crackling fire
+logfall|.9|logs thrown on a pile
+whoosh_fire|1.6|flames whooshing
+whisk|.6|rustling leaves
+flap|1.2|a bird flapping its wings
+scratch|1.2|scratching on wood
+v_woodpecker|1.6|a woodpecker
+v_bird|2|birds singing
+v_howl|4|wolves howling
+v_seal|1.3|sea lions barking
+v_foxcall|1.5|a fox screaming
+v_stag|3|a stag roaring
+v_man_pain|.9|a man in pain
+v_woman_pain|.9|a woman in pain

@@ -34,7 +34,8 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 | `src/ui_need` | Search, what is still missing for a thing, where it comes from (read from the same tables the rules use), the rucksack page. |
 | `src/ui_book` | The Book of the Valley: a page for every animal, written when the first is brought down, and one for every thing, with search. `View::show` turns the subject on the page. |
 | `src/ui_saga`, `gear`, `viewboss` | The saga book and the forge; parts and runes seen on every weapon; beasts, warnings on the snow and the anvil close-up. |
-| `src/foley`, `audio` | Every sound is worked out by the program: throats, blows, hooves, drums; then the mix, the battle music and what one hears in the woods. |
+| `src/audio` | Plays recorded takes from the bank: what a cue is made of (`data/sounds.json`), where it stands, what is in the way, how the place answers, beds of wind and fire, music in layers. |
+| `assets/sounds`, `tools/sound` | The recordings, cut and levelled, and the workshop they came from. Who made them: `CREDITS-AUDIO.md`. |
 | `src/app`, `title`, `main`, `net`, `serve`, `store` | Sessions, input, title and saves, co-op over TCP, the server without a window, settings. |
 | `data/game.json` | All content: items, recipes, buildings, animals, skills, crew, errands. Edit it by hand. |
 | `assets` | Models only this version has: people and animals on new skeletons, camping, new weapons. Made by `tools/rig` with Blender's Python module, packed by `tools/assets.mjs`. |

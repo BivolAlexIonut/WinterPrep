@@ -30,6 +30,8 @@ jobs:
       - run: cmake -G Ninja -B build -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake native && cmake --build build
       - uses: actions/upload-artifact@v4
         with: { name: Morketid-Cpp-Windows, path: build/Morketid.exe, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: tests, path: build/audio_test.exe, compression-level: 0 }
   play:
     name: Play it on Windows
     needs: exe
@@ -39,6 +41,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: Morketid-Cpp-Windows, path: game }
+      - uses: actions/download-artifact@v4
+        with: { name: tests, path: tests }
+      - name: Listen to every sound
+        shell: pwsh
+        run: .\tests\audio_test.exe
       - name: A graphics driver made of software, build machines have no card
         shell: pwsh
         run: |

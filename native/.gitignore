@@ -1,4 +1,6 @@
 data/assets.bin
+data/sounds.bin
 build*/
 assets/raw/
 tools/rig/__pycache__/
+tools/sound/work/
