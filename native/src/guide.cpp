@@ -588,6 +588,35 @@ void Guide::moments() {
         "Steer with the same keys as walking. The dogs turn when they have room, and slow down uphill and on bare ground. Whatever lies on the sled weighs nothing to you.",
         {{"Shift", "faster"}, {"E", "step off"}, {"F", "open the load"}}, nullptr);
   }
+  {
+    const Stack* sk = skisOf(g.inv, g.h);
+    say("skihop", g.ski && g.moving > 3, "i_skis", "Jump",
+        "On skis you jump instead of rolling, the way you steer. Nothing reaches you while you are in the air, and you keep the speed.",
+        {{"Space", "jump"}}, [this] { return g.ski && g.dodge > 0; });
+    say("skiwork", sk && sk->u.empty() && g.station("workbench"), "m_glidewax", "Better skis",
+        "Tar, wax, sealskin, bindings, poles: skis are improved here, and it shows. Steel edges are made at a forge.",
+        {{"Tab", "Clothes and skis"}}, [this] {
+          const Stack* q = skisOf(g.inv, g.h);
+          return q && !q->u.empty();
+        });
+    bool sled = false, plain = true;
+    for (const auto& [i, m] : g.mobs)
+      if ((m.k == "sled" || m.k == "dogsled") && dist(m.x, m.z, g.x, g.z) < 5) {
+        sled = true;
+        plain &= m.up.empty();
+      }
+    say("sledwork", sled && plain, "sl_sides", "Room for more", "Point at the sled to give it sides, a longer bed, runners, a lantern.",
+        {{"U", "improve it"}}, [this] { return u.open == "im"; });
+    int worn = 0;
+    for (const Stack& q : g.eq) worn += (bool)q;
+    say("layers", worn > 2 && g.t > 2, "i_woolunder", "Layers",
+        "There is room for wool under the coat, trousers over the wool, a cloak over it all and a mask before the face. Things that belong together do more.",
+        {{"Tab", "what you wear"}}, [this] { return u.open == "pack"; });
+    const Room* room = g.st ? g.st->roomAt(g.x, g.z, g.fy) : nullptr;
+    say("growing", room && room->closed && g.t > 3, "wall_window", "The house can grow",
+        "Whole rooms, a storey, a tower, a veranda: the walls and the roof make way by themselves.", {{"B", "House, Add a room"}},
+        [this] { return u.open == "grow"; });
+  }
   say("coalhunt", g.count("coal") > 0 && g.t > 1.5, "i_coal", "More coal",
       "Black seams stick out of the rock all over the valley. A charcoal kiln makes eight coal from five logs, under Build, Fire.", {},
       nullptr);

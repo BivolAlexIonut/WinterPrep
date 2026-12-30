@@ -20,13 +20,13 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 
 | Files | What they do |
 | --- | --- |
-| `src/world`, `state`, `sim`, `wild`, `calendar`, `data`, `host` | The rules. No window, no drawing. |
+| `src/world`, `state`, `sim`, `sim_act`, `sim_make`, `sim_items`, `sim_body`, `grow`, `wild`, `calendar`, `data`, `host` | The rules. No window, no drawing. The host's world is one class in five files: one step, what hands do, making, carrying, the body. |
 | `src/camp` | The lost crew, errands, things that happen, the three old beasts. |
 | `src/boss` | The great beasts: ritual, moves, phases, what they throw and leave. All of it from the `bosses` entries in `game.json`. |
 | `src/physics` | Loose things, falling trees and limp bodies, moved by Jolt. Only looks: the rules never wait for it. |
 | `src/actor` | Bodies: gaits that follow the speed, arms in layers, feet on the real ground, hair and tails that trail. |
 | `src/game`, `view`, `render`, `shaders.h`, `gl`, `assets` | What the player's side knows and how it is drawn. |
-| `src/draw2d`, `kit`, `ui`, `guide` | The interface: one draw call, buttons and windows, the game's own windows, the lessons. |
+| `src/draw2d`, `kit`, `ui`, `ui_*`, `guide` | The interface: one draw call, buttons and windows, the game's own windows by theme, the lessons. |
 | `src/snow`, `winter` | How deep the snow lies, digging, melting, breaking ice, wounds, and who comes for them. |
 | `src/hearth`, `viewfire`, `ui_fire` | Cooking by hand: how food browns and pots stick, what hangs over a fire, the close look with its little signs. |
 | `src/viewland`, `legs` | Rings on water, tracks in the snow, what lies on each kind of ground; beasts that walk on many legs. |
@@ -42,10 +42,12 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 | `data/assets.bin` | Everything from `assets` and `../assets` in one file, packed by `tools/pack.mjs`. Not kept in git. |
 | `third_party` | FDLIBM (sine and friends that give the same digits on every computer) and two stb headers. |
 
+To change something, start in [CHANGING.md](CHANGING.md).
+
 ## Tests
 
 - `rules_test data/game.json 12 4000` plays the rules without a window: is everything obtainable, do needs last as they should, do the crew find their beds, does a save come back the same, and does anything break under thousands of random orders.
-- `morketid --script tests/smoke.txt --size 1280x720 --dir profile` (then `again.txt`, `crafts.txt`, `farm.txt`, `book.txt`, `north.txt`; `join.txt` beside a running server) plays the finished program and takes pictures. `src/script.h` lists the instructions.
+- `morketid --script tests/smoke.txt --size 1280x720 --dir profile` (then `again.txt`, `crafts.txt`, `farm.txt`, `book.txt`, `north.txt`, `house.txt`; `join.txt` beside a running server) plays the finished program and takes pictures. `src/script.h` lists the instructions.
 
 Saves, settings, maps and `log.txt` are in `%APPDATA%\Morketid-cpp` on Windows and `~/.local/share/Morketid-cpp` on Linux. Each winter is `w-<id>.json` with its map and picture beside it, and up to six autosaves `w-<id>.a0.json`…; `worlds.json` is the list. A winter from version 2.0 is taken over at the first start. Saves from the browser and Electron versions cannot be opened here.
 

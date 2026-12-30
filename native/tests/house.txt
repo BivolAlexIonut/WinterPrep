@@ -1,0 +1,80 @@
+# 2.11: clothes in layers, skis that are worked on and jump, sleds and chests with more room, and a house that grows
+new 11
+wait .2
+key Return
+run .3
+full
+safe
+quiet
+time 11.5
+sky clear
+snow .3
+empty
+key 5
+dress gabardine furhood polarlegs furmask furmitts komager qiviut woolcloak
+made skis:glidewax,sealskins,steeledge,springbind,ironpoles,dragontips
+sim .5
+key Tab
+run .5
+want pack
+shot 60-layers.bmp
+key Tab
+key X
+down W
+run .6
+key Space
+run .2
+shot 61-jump.bmp
+run .4
+up W
+key X
+beast sled 1.7 .6
+beast dogsled -1.6 1.4
+fit sled sidebars longbed toprack steelrunners sledlamp sledprow
+fit dogsled sidebars longbed sledcover steelrunners sledlamp sledfurs longharness sledprow
+put chest 0 -2.4 0
+fit chest shelves dividers toptray brassfit rosepaint
+sim .4
+run .5
+shot 62-sleds.bmp
+key U
+run .4
+want im
+shot 63-sled-window.bmp
+key Escape
+run .2
+usenear chest
+run .4
+want pack
+shot 64-chest.bmp
+key Escape
+run .2
+house
+sim .4
+run .3
+give log 120
+give plank 120
+give stick 90
+give fiber 90
+give glass 40
+give resin 40
+give stone 60
+openui grow
+run .4
+want grow
+clicktext Glass room
+run .2
+clicktext Tower
+run .3
+shot 65-plan.bmp
+key Escape
+run .2
+grow -8 1 {"plan":"sun","w":3,"d":2,"way":"wall_door"}
+grow 0 8 {"plan":"veranda","w":3,"d":1}
+grow 2 -7 {"plan":"porch","w":2,"d":1,"way":"wall_door"}
+fit wall plaster
+fit wall_window plaster shutters windowbox
+walkto 2 14
+sim .4
+run .6
+shot 66-larger.bmp
