@@ -15,18 +15,20 @@
 #undef far
 #include <unordered_map>
 #include <vector>
-#define GL11(X)                                                                                                                        \
-  X(Clear)                                                                                                                             \
-  X(ClearColor) X(Enable) X(Disable) X(Viewport) X(DepthMask) X(DepthFunc) X(ColorMask) X(CullFace) X(BlendFunc) X(TexImage2D)         \
-      X(TexSubImage2D) X(TexParameteri) X(TexParameterf) X(BindTexture) X(GenTextures) X(DeleteTextures) X(DrawElements) X(DrawArrays) \
-          X(GetIntegerv) X(GetFloatv) X(GetError) X(GetString) X(ReadPixels) X(PixelStorei) X(Scissor) X(DrawBuffer) X(ReadBuffer)     \
-              X(PolygonOffset) X(Finish)
+#define GL11(X)                                                                                                                      \
+  X(Clear)                                                                                                                           \
+  X(ClearColor)                                                                                                                      \
+  X(Enable) X(Disable) X(Viewport) X(DepthMask) X(DepthFunc) X(ColorMask) X(CullFace) X(BlendFunc) X(TexImage2D) X(TexSubImage2D)    \
+      X(TexParameteri) X(TexParameterf) X(BindTexture) X(GenTextures) X(DeleteTextures) X(DrawElements) X(DrawArrays) X(GetIntegerv) \
+          X(GetFloatv) X(GetError) X(GetString) X(ReadPixels) X(PixelStorei) X(Scissor) X(DrawBuffer) X(ReadBuffer) X(PolygonOffset) \
+              X(Finish)
 #define GLX(X)                                                                                                                             \
   X(ACTIVETEXTURE, ActiveTexture)                                                                                                          \
-  X(TEXIMAGE3D, TexImage3D) X(TEXSUBIMAGE3D, TexSubImage3D) X(GENERATEMIPMAP, GenerateMipmap) X(CREATESHADER, CreateShader) X(             \
-      SHADERSOURCE, ShaderSource) X(COMPILESHADER, CompileShader) X(GETSHADERIV, GetShaderiv) X(GETSHADERINFOLOG, GetShaderInfoLog)        \
-      X(DELETESHADER, DeleteShader) X(CREATEPROGRAM, CreateProgram) X(ATTACHSHADER, AttachShader) X(LINKPROGRAM, LinkProgram) X(           \
-          GETPROGRAMIV, GetProgramiv) X(GETPROGRAMINFOLOG, GetProgramInfoLog) X(USEPROGRAM, UseProgram) X(DELETEPROGRAM, DeleteProgram)    \
+  X(TEXIMAGE3D, TexImage3D)                                                                                                                \
+  X(TEXSUBIMAGE3D, TexSubImage3D) X(GENERATEMIPMAP, GenerateMipmap) X(CREATESHADER, CreateShader) X(SHADERSOURCE, ShaderSource) X(         \
+      COMPILESHADER, CompileShader) X(GETSHADERIV, GetShaderiv) X(GETSHADERINFOLOG, GetShaderInfoLog) X(DELETESHADER, DeleteShader)        \
+      X(CREATEPROGRAM, CreateProgram) X(ATTACHSHADER, AttachShader) X(LINKPROGRAM, LinkProgram) X(GETPROGRAMIV, GetProgramiv) X(           \
+          GETPROGRAMINFOLOG, GetProgramInfoLog) X(USEPROGRAM, UseProgram) X(DELETEPROGRAM, DeleteProgram)                                  \
           X(GETUNIFORMLOCATION, GetUniformLocation) X(BINDATTRIBLOCATION, BindAttribLocation) X(                                           \
               BINDFRAGDATALOCATION, BindFragDataLocation) X(UNIFORM1I, Uniform1i) X(UNIFORM1F, Uniform1f) X(UNIFORM2F, Uniform2f)          \
               X(UNIFORM3F, Uniform3f) X(UNIFORM4F, Uniform4f) X(UNIFORM4FV, Uniform4fv) X(UNIFORMMATRIX4FV, UniformMatrix4fv) X(           \

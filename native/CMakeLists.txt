@@ -18,7 +18,7 @@ add_library(fdlibm STATIC ${FDLIBM})
 target_compile_options(fdlibm PRIVATE -w)
 
 # ---- the rules of the game: no window, no drawing
-add_library(rules STATIC src/calendar.cpp src/data.cpp src/json.cpp src/world.cpp src/state.cpp src/snow.cpp src/wild.cpp src/camp.cpp src/boss.cpp src/sim.cpp src/winter.cpp src/hearth.cpp src/home.cpp src/flight.cpp src/sauna.cpp src/host.cpp)
+add_library(rules STATIC src/calendar.cpp src/data.cpp src/json.cpp src/world.cpp src/state.cpp src/snow.cpp src/wild.cpp src/camp.cpp src/boss.cpp src/sim.cpp src/sim_act.cpp src/sim_make.cpp src/sim_items.cpp src/sim_body.cpp src/winter.cpp src/hearth.cpp src/home.cpp src/flight.cpp src/sauna.cpp src/host.cpp)
 target_include_directories(rules PUBLIC src third_party/fdlibm)
 target_link_libraries(rules PUBLIC fdlibm)
 
@@ -69,7 +69,7 @@ if(GAME)
     add_custom_command(OUTPUT ${BANK} COMMAND ${NODE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/sounds.mjs DEPENDS ${SOUNDS} ${CMAKE_CURRENT_SOURCE_DIR}/data/sounds.json ${CMAKE_CURRENT_SOURCE_DIR}/tools/sounds.mjs COMMENT "Packing the sounds")
   endif()
   set_source_files_properties(third_party/stb/stb_vorbis.c PROPERTIES COMPILE_OPTIONS "-w")
-  add_executable(morketid src/main.cpp src/embed.cpp src/app.cpp src/title.cpp src/guide.cpp src/ui.cpp src/ui_saga.cpp src/ui_need.cpp src/ui_book.cpp src/ui_fire.cpp src/ui_sauna.cpp src/kit.cpp src/draw2d.cpp src/view.cpp src/render.cpp src/actor.cpp src/gear.cpp src/etch.cpp src/viewboss.cpp src/viewland.cpp src/viewfire.cpp src/viewsauna.cpp src/viewhome.cpp src/legs.cpp src/physics.cpp src/assets.cpp src/gl.cpp src/game.cpp src/audio.cpp third_party/stb/stb_vorbis.c src/net.cpp src/serve.cpp src/store.cpp)
+  add_executable(morketid src/main.cpp src/embed.cpp src/app.cpp src/app_windows.cpp src/app_hands.cpp src/title.cpp src/guide.cpp src/ui.cpp src/ui_pack.cpp src/ui_build.cpp src/ui_people.cpp src/ui_map.cpp src/ui_hud.cpp src/ui_saga.cpp src/ui_need.cpp src/ui_book.cpp src/ui_fire.cpp src/ui_sauna.cpp src/kit.cpp src/draw2d.cpp src/view.cpp src/view_effects.cpp src/view_people.cpp src/render.cpp src/actor.cpp src/gear.cpp src/etch.cpp src/viewboss.cpp src/viewland.cpp src/viewfire.cpp src/viewsauna.cpp src/viewhome.cpp src/legs.cpp src/physics.cpp src/assets.cpp src/gl.cpp src/game.cpp src/audio.cpp third_party/stb/stb_vorbis.c src/net.cpp src/serve.cpp src/store.cpp)
   set_source_files_properties(src/embed.cpp PROPERTIES OBJECT_DEPENDS "${PACK};${BANK};${CMAKE_CURRENT_SOURCE_DIR}/data/game.json" COMPILE_DEFINITIONS "DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\"")
   target_compile_definitions(morketid PRIVATE VERSION="${PROJECT_VERSION}")
   target_include_directories(morketid SYSTEM PRIVATE third_party/stb)
