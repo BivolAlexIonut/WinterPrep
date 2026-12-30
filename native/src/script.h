@@ -36,7 +36,27 @@ struct Script {
     }
   }
   /** a furnished two-storey house on the nearest level ground, with the player inside */
-  static void house(Sim& s, Player& me, Game& g) {
+  /** a house of any plan: rows of X and . with commas between them, one letter a tile */
+  static void layout(Sim& s, const Player& me, const Str& plan, double y) {
+    std::vector<Str> rows{""};
+    for (char c : plan)
+      if (c == ',') rows.push_back("");
+      else rows.back() += c;
+    const int cx = cellOf(me.x) - (int)rows[0].size() / 2, cz = cellOf(me.z) - (int)rows.size() / 2;
+    auto on = [&](int x, int z) { return z >= 0 && z < (int)rows.size() && x >= 0 && x < (int)rows[(size_t)z].size() && rows[(size_t)z][(size_t)x] == 'X'; };
+    const Bed at{0, 0, y}, top{0, 0, y + STOREY};
+    for (int z = 0; z <= (int)rows.size(); z++)
+      for (int x = 0; x <= 24; x++) {
+        const double X = (cx + x) * 2, Z = (cz + z) * 2;
+        if (on(x, z)) {
+          s.addStruct("floor", X + 1, Z + 1, 0, {}, false, &at, 0);
+          s.addStruct("roof", X + 1, Z + 1, 0, {}, false, &top, 0);
+        }
+        if (on(x, z) != on(x, z - 1)) s.addStruct(x % 2 ? "wall_window" : "wall", X + 1, Z, 0, {}, false, &at, 0);
+        if (on(x, z) != on(x - 1, z)) s.addStruct(z % 2 ? "wall_window" : "wall", X, Z + 1, 1, {}, false, &at, 0);
+      }
+  }
+  static void house(Sim& s, Player& me, Game& g, int high = 2) {
     int cx = 0, cz = 0;
     bool ok = false;
     for (int r = 0; r < 60 && !ok; r++)
@@ -69,7 +89,7 @@ struct Script {
     };
     for (int a = 0; a < 4; a++)
       for (int b = 0; b < 3; b++) put("floor", a * 2 + 1, b * 2 + 1);
-    for (int l = 0; l < 2; l++) {
+    for (int l = 0; l < high; l++) {
       for (int a = 0; a < 4; a++) {
         put(!l && a == 1 ? "wall_door" : a % 2 ? "wall" : "wall_window", a * 2 + 1, .05, 0, l, 0, a % 2 ? nullptr : "panel");
         put(a == 2 ? "wall_window" : "wall", a * 2 + 1, 5.95, 0, l);
@@ -78,14 +98,14 @@ struct Script {
         put("wall", .05, b * 2 + 1, 0, l);
         put(b == 1 ? "wall_window" : "wall", 7.95, b * 2 + 1, 0, l);
       }
-      if (!l) {
+      if (!l && high > 1) {
         for (int a = 0; a < 4; a++)
           for (int b = 0; b < 3; b++) put("loft", a * 2 + 1, b * 2 + 1);
         put("stairs", 7, 3, 0);
       }
     }
     for (int a = 0; a < 4; a++)
-      for (int b = 0; b < 3; b++) put("roof", a * 2 + 1, b * 2 + 1, 0, 1, 3);
+      for (int b = 0; b < 3; b++) put("roof", a * 2 + 1, b * 2 + 1, 0, high - 1, 3);
     if (Struct* h = put("hearth", 1, 5.2, 4)) {
       h->lit = true;
       h->fuel = 400;
@@ -1095,7 +1115,8 @@ struct Script {
         a.game->y = a.game->fy = me->y;
         a.game->r = std::atan2(-DX[le], -DZ[le]);
         note(fmt("  the door stands %.2f above the ground", lh));
-      } else if (c == "house" && me) house(*sim, *me, *a.game);
+      } else if (c == "layout" && me) layout(*sim, *me, r, me->y + .3);
+      else if (c == "house" && me) house(*sim, *me, *a.game, r.empty() ? 2 : atoi(r.c_str()));
       else if (c == "yaw" && a.view) a.view->yawT = a.view->yaw = atof(r.c_str());
       else if (c == "say") note(r);
       else if (c == "state") {

@@ -2,6 +2,7 @@
 #pragma once
 #include "game.h"
 #include "grow.h"
+#include "roof.h"
 #include "physics.h"
 struct View {
   /** a camera on rails, for filming: angle, tilt, distance and an offset from the player */ struct Take {
@@ -313,6 +314,22 @@ struct View {
   } streak;
   std::unordered_map<int, std::vector<int>> sv;
   std::vector<int> roofs;
+  /** every roof of the valley as a shape, and the models made of it */
+  std::vector<RoofForm> forms;
+  int formV = -1, roofLaid = -1;
+  struct RoofPart {
+    Str name;
+    V3 at;
+    int c, c2;
+  };
+  std::vector<std::vector<RoofPart>> roofParts;
+  std::vector<std::vector<V4>> eaves;
+  std::vector<RoofPart> planParts;
+  Str planRoof;
+  const std::vector<RoofForm>& roofing();
+  void layRoofs(int snow);
+  void flue(const Struct& s, std::vector<int>& l, const Look3& base);
+  void reek(const Struct& s, double up, uint32_t c, double a);
   int roofV = -1;
   Str roofRoom, cutKey = "-";
   std::set<int> cut;

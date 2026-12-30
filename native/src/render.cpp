@@ -8,7 +8,7 @@ static const Quality QS[4] = {
     {"ultra", 2, 4096, true, 66, 56000, 6, 4, true, true, 1.35, 1, true, true, true, true, true, true, true, true, true}};
 const std::vector<Switch> SWITCHES{
     {"hipoly", "High-poly models", "Every rounded edge gets four times the triangles", &Quality::hipoly},
-    {"pbr", "PBR textures", "Sharper surfaces with their own metal, height and shaded cracks", &Quality::pbr},
+    {"pbr", "PBR textures", "Photographed wood, stone and ground at twice the sharpness", &Quality::pbr},
     {"ibl", "Image based lighting", "Things are lit by the sky, the snow and the northern lights around them", &Quality::ibl},
     {"soft", "Soft shadows", "Shadows blur with distance from what throws them", &Quality::soft},
     {"mirror", "Planar reflections", "Lakes and ice mirror what stands beside them", &Quality::mirror},
@@ -1002,9 +1002,10 @@ GLuint Renderer::stand(Pools& pools, const std::vector<Actor*>& a, FrameData d, 
   gl.Disable(GL_BLEND);
   gl.Disable(GL_SCISSOR_TEST);
   gl.ColorMask(1, 1, 1, 1);
-  bindTex(0, q.pbr && A.tilesHi ? A.tilesHi : A.tiles, GL_TEXTURE_2D_ARRAY);
+  bindTex(0, A.tiles, GL_TEXTURE_2D_ARRAY);
   bindTex(1, A.foliage);
-  bindTex(10, A.surfaces, GL_TEXTURE_2D_ARRAY);
+  bindTex(10, A.relief, GL_TEXTURE_2D_ARRAY);
+  bindTex(16, A.albedo, GL_TEXTURE_2D_ARRAY);
   if (q.ibl && !envS) {
     cube(envS);
     std::swap(env, envS);
@@ -1084,14 +1085,15 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
   gl.Disable(GL_BLEND);
   gl.Disable(GL_SCISSOR_TEST);
   gl.ColorMask(1, 1, 1, 1);
-  bindTex(0, q.pbr && A.tilesHi ? A.tilesHi : A.tiles, GL_TEXTURE_2D_ARRAY);
+  bindTex(0, A.tiles, GL_TEXTURE_2D_ARRAY);
   bindTex(1, A.foliage);
   bindTex(3, tracks.tex);
   bindTex(4, ground.ice);
   bindTex(5, ground.cover);
   bindTex(8, ground.cover2);
   bindTex(9, ground.cover3);
-  bindTex(10, A.surfaces, GL_TEXTURE_2D_ARRAY);
+  bindTex(10, A.relief, GL_TEXTURE_2D_ARRAY);
+  bindTex(16, A.albedo, GL_TEXTURE_2D_ARRAY);
   bindTex(12, 0);
   bindTex(13, deepTex);
   bindTex(14, 0);
@@ -1212,7 +1214,7 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
     gl.Enable(GL_CULL_FACE);
     gl.Disable(GL_BLEND);
   }
-  bindTex(0, q.pbr && A.tilesHi ? A.tilesHi : A.tiles, GL_TEXTURE_2D_ARRAY);
+  bindTex(0, A.tiles, GL_TEXTURE_2D_ARRAY);
   fx.draw();
   lap("particles");
   gl.BindSampler(12, 0);

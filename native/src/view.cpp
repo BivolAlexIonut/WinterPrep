@@ -403,13 +403,7 @@ void View::structure(const Struct& s) {
         put(starts(m, "bx_") ? m + "_" + s.t : m, s.x, s.y, s.z, a, 1, o2);
       }
     }
-    if (s.d->as == "hearth" || s.d->as == "stove" || s.d->as == "kakkel" || s.d->as == "saunastove") {
-      const int cx = cellOf(s.x), cz = cellOf(s.z);
-      Look3 o2 = base;
-      o2.fade = true;
-      for (int i = 1; L + i < STOREYS && st.floors.count(ck(cx, cz, L + i)); i++)
-        if (L + i <= vl) put(s.d->as == "hearth" ? "chimney" : "pipe", s.x, s.y + 1.75 + STOREY * i, s.z, a, 1, o2);
-    }
+    flue(s, l, base);
     if (s.t == "toolrack")
       for (int i = 0; i < 12 && i < (int)s.inv.size(); i++) {
         if (!s.inv[i]) continue;
@@ -467,7 +461,7 @@ void View::cutaway() {
   if (nl != vl) {
     vl = nl;
     for (const auto& [id, s] : st.structs)
-      if (s->l || s->t == "stairs" || s->d->as == "hearth" || s->d->as == "stove" || s->d->as == "kakkel" || s->d->as == "saunastove")
+      if (s->l || s->t == "stairs" || s->d->flue.kind)
         redo.insert(id);
     std::vector<int> up;
     for (const auto& [id, i] : st.items)
@@ -479,13 +473,16 @@ void View::cutaway() {
   for (int id : cut)
     if (!was.count(id)) redo.insert(id);
   // roofs: every connected roof that covers part of this room goes
-  const auto all = roofPieces(st);
+  const auto& all = roofing();
   std::set<int> hide;
   if (under)
-    for (const auto& [id, v] : all) {
-      const Struct& s = *st.get(id);
-      if (s.l >= lv && (over.count(ck(cellOf(s.x), cellOf(s.z))) || &s == under)) hide.insert(v.key);
-    }
+    for (const RoofForm& f : all)
+      if (f.l >= lv)
+        for (const RoofForm::Tile& t : f.tiles)
+          if (over.count(ck(t.x, t.z)) || t.id == under->id) {
+            hide.insert(f.key);
+            break;
+          }
   Str rk;
   for (int k : hide) rk += std::to_string(k) + ",";
   if (roofV != st.version || rk != roofRoom || rs != roofSnow) {
@@ -498,23 +495,26 @@ void View::cutaway() {
                                               (k == Kind::Cell && s.t != "roof" && roofed[id] != !!st.roofAt(s.x, s.z, s.y + .1))))
           redo.insert(id);
       }
+    if (roofV != st.version || roofLaid != rs) layRoofs(rs);
     roofV = st.version;
     roofRoom = rk;
     for (int h : roofs) pools.del(h);
     roofs.clear();
-    for (const auto& [id, v] : all)
-      if (!hide.count(v.key)) {
-        const Struct& s = *st.get(id);
-        Look3 o;
-        o.fade = true;
-        o.p1 = s.c;
-        o.p2 = s.c2;
-        for (const RoofPiece& p : v.pieces) {
-          roofs.push_back(pools.add(p.model, p.x, p.y, p.z, p.r, 1, o));
-          Look3 w = o;
-          w.snow = 2;
-          w.p1 = w.p2 = 0;
-          for (int k = 1; k <= rs; k++) roofs.push_back(pools.add(p.model, p.x, p.y + .09 * k, p.z, p.r, 1, w));
+    for (const RoofForm& f : all)
+      if (!hide.count(f.key)) {
+        for (const auto& p : roofParts[(size_t)f.key - 1]) {
+          Look3 o;
+          o.fade = true;
+          o.snow = 0;
+          o.p1 = p.c;
+          o.p2 = p.c2;
+          roofs.push_back(pools.add(p.name, p.at.x, p.at.y, p.at.z, 0, 1, o));
+        }
+        for (const V4& e : eaves[(size_t)f.key - 1]) {
+          Look3 o;
+          o.fade = true;
+          o.sway = 1.5;
+          roofs.push_back(pools.add("roof_fringe", e.x, e.y, e.z, e.w, 1, o));
         }
       }
   }

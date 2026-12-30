@@ -174,6 +174,10 @@ void loadData(std::string_view text) {
       else
         for (const J& q : l.items()) o.push_back(p3(q));
     }
+    if (v.has("flue")) {
+      const J& q = v["flue"];
+      d.flue = {q.at(0).i(), q.at(1).num(), q.at(2).num(), q.at(3).num(), q.at(4).num()};
+    }
     if (v.has("steam")) {
       const J& q = v["steam"];
       d.steam = {q["quick"].num(1), q["most"].num(3), q["hold"].num(1), {q["at"].at(0).num(), q["at"].at(1).num(.9), q["at"].at(2).num()}};

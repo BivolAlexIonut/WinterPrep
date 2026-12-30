@@ -66,13 +66,28 @@ struct Rig {
   std::vector<P> v;
   std::vector<int> i;
 };
+/** a model worked out while playing, a roof for instance; corners in metres */
+struct Wrought {
+  struct P {
+    V3 p, n;
+    uint32_t c;
+    float u, v;
+    int layer;
+    float mark; /** which coat of paint it takes, see lib.py: .5 none */
+  };
+  std::vector<P> v;
+  std::vector<int> i;
+  int c = 0, c2 = 0;
+};
 struct Assets {
   std::vector<Model> models;
   std::unordered_map<Str, int> byName;
   GLuint stillVbo = 0, stillIbo = 0;
-  GLuint tiles = 0, foliage = 0,
-         icons = 0; /** the sharper surfaces: the same four channels at 512, and roughness, shaded cracks, height, metal */
-  GLuint tilesHi = 0, surfaces = 0;
+  GLuint tiles = 0, foliage = 0, icons = 0;
+  /** the photographed surfaces, a layer each: colour with roughness or height, and slope. See tools/rig/photos.py */
+  GLuint albedo = 0, relief = 0;
+  int sharp = 0; /** dots a tile */
+  void photos(int px);
   bool finer = false; /** more triangles on every rounded edge, sharper surfaces. Whatever was drawn before must be gone */
   void detail(bool hipoly, bool pbr);
   int iconCols = 1, iconRows = 1;
@@ -87,7 +102,10 @@ struct Assets {
   /** the corners of a model, read back from where they are kept */ void mesh(
       int m, std::vector<V3>& p, std::vector<V3>& n,
       std::vector<int>& i) const;            /** a model made while playing; -1 when there is no room left */
-  int add(const Str& name, const Etched& e); /** animals are unpacked the first time one comes near, not all at start */
+  int add(const Str& name, const Etched& e); /** the same for a shape that comes and goes: one name is one place, `free` gives it back */
+  int shape(const Str& name, const Wrought& s);
+  void free(const Str& name);
+   /** animals are unpacked the first time one comes near, not all at start */
   Rig& rig(const Str& kind);
   void prepare();
   void settle();
@@ -106,6 +124,23 @@ struct Assets {
   private:
   void still();
   size_t own = 0, vEnd = 0, iEnd = 0, madeV = 0, madeI = 0;
+  /** a stretch of a buffer shared out piece by piece */
+  struct Shelf {
+    std::map<size_t, size_t> used;
+    /** where `n` fit below `cap`, or -1 */
+    int64_t take(size_t n, size_t cap) {
+      size_t at = 0;
+      for (const auto& [b, l] : used) {
+        if (b - at >= n) break;
+        at = b + l;
+      }
+      if (at + n > cap) return -1;
+      used[at] = n;
+      return (int64_t)at;
+    }
+  } shelfV, shelfI;
+  std::map<Str, std::pair<int64_t, int64_t>> shapes;
+  size_t shapeV0 = 0, shapeI0 = 0;
   J head;
   const uint8_t* base = nullptr;
   size_t size = 0;

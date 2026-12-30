@@ -6,6 +6,8 @@ inline bool in(const Str& s, std::initializer_list<const char*> l) {
     if (s == q) return true;
   return false;
 }
+/** see viewroof.cpp: the shapes of one roof around the point it gives back */
+V3 roofShape(const RoofForm& f, const WorldState& st, double deep, const std::vector<V4>& warm, std::vector<Wrought>& out);
 /** how a thing lies on the ground when nothing has touched it */
 inline void lying(const Ground& i, Str& m, Qt& q, double& s, double& up) {
   const ItemDef& d = ITEM(i.i);

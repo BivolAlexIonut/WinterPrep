@@ -288,8 +288,8 @@ Growth grow(const WorldState& real, const GrowSpec& wish, double x, double z, do
     }
     g.ok = g.why.empty() && (!g.add.empty() || !g.rm.empty());
     if (g.ok)
-      for (const auto& [id, t] : roofPieces(st))
-        if (id < 0) g.roof.insert(g.roof.end(), t.pieces.begin(), t.pieces.end());
+      for (RoofForm& f : roofForms(st))
+        if (std::any_of(f.tiles.begin(), f.tiles.end(), [](const RoofForm::Tile& t) { return t.id < 0; })) g.roof.push_back(std::move(f));
     if (!g.ok && g.why.empty()) g.why = "Nothing to do here";
     return std::move(g);
   };

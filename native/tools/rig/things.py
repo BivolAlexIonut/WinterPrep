@@ -222,7 +222,7 @@ def lifeboat(m):
     V = [p for r in R for p in r]; F = [(i * 7 + j, i * 7 + j + 1, i * 7 + j + 8, i * 7 + j + 7) for i in range(n) for j in range(6)]; m.push((0, 0, .02), (0, 13, 0)); m.poly(V, F, 'white', two=True, mat='paint'); [m.rod(R[i][k], R[i + 1][k], .032, 'red', mat='paint') for i in range(n) for k in (0, 6)]; [m.box((W * 1.7, .24, .04), (0, y, .42), 'wood3', bevel=.01) for y in (-.95, .1, 1.05)]; m.rod((.5, -1.4, .52), (.35, 1.5, .5), .026, 'wood2'); m.box((.12, .34, .02), (.33, 1.62, .5), 'wood2', bevel=.008); m.box((.5, .4, .34), (-.1, -.42, .26), 'wood2', (0, 0, 14), bevel=.02); m.cyl(.14, .14, .5, (.12, .4, .22), 'cream', (0, 90, 30), seg=10, mat='weave'); m.box((.5, .5, .1), (0, -1.2, .5), 'snow', bevel=.05); m.pop(); [m.ico(.32, (s * .95, y, .0), 'snow', (1, 1.8, .5)) for s, y in ((-1, -.6), (1, .3), (-1, .9))]; return NG
 
 sys.modules.setdefault('things', sys.modules[__name__]); import saga, land
-import hearth, farm, bronze, badstue, upkeep, attire
+import hearth, farm, bronze, badstue, upkeep, attire, flue
 upkeep.boxes(); attire.register()
 for n in ('chest_b', 'chest_l'): lib.PAINT[n] = lib.PAINT.get('chest', (('blue',), ()))
 for n in ('seachest', 'ironchest', 'dragonchest'):

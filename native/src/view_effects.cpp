@@ -343,12 +343,28 @@ void View::setPlan(const Growth& g) {
       }
     };
     if (q.t == "roof" && !g.roof.empty()) continue;
-    add(q.t == "roof" ? Str("roof_ridge_eave") : q.t);
+    add(q.t == "roof" ? Str("roof_eave") : q.t);
     if (q.t == "wall_door") add("door", -.45);
   }
-  for (const RoofPiece& p : g.roof)
-    if (const int i = A.model(p.model); i >= 0) {
-      G.parts.push_back({i, M4::trs({p.x, p.y + .01, p.z}, axis({0, 1, 0}, p.r), V3(1))});
+  Str sign;
+  for (const RoofForm& f : g.roof)
+    for (const RoofForm::Tile& t : f.tiles) sign += fmt("%d,%d,%.2f;", t.x, t.z, f.y);
+  if (sign != planRoof) { // the roof as it will lie, worked out only when it changes
+    planRoof = sign;
+    for (const auto& p : planParts) A.free(p.name);
+    planParts.clear();
+    for (const RoofForm& f : g.roof) {
+      std::vector<Wrought> s;
+      const V3 o = roofShape(f, *this->g.st, .12, {}, s);
+      for (const Wrought& q : s) {
+        const Str n = "plan:" + std::to_string(planParts.size());
+        if (A.shape(n, q) >= 0) planParts.push_back({n, o, 0, 0});
+      }
+    }
+  }
+  for (const auto& p : planParts)
+    if (const int i = A.model(p.name); i >= 0) {
+      G.parts.push_back({i, M4::trs(p.at + V3(0, .02, 0), Qt(), V3(1))});
       G.bad.push_back(false);
     }
 }

@@ -718,6 +718,14 @@ void View::flame(double x, double y, double z, double k, double dt) {
   }
   if (R() < dt * 2.4 * k) fx.emit(Fx3::Glow, x, y + .3, z, {.5, 1.8, .035, .02, 2, 0xffb060, 1, 0, .5});
 }
+/** a breath of smoke: at the top of its pipe where it has one, else `up` metres over the fire */
+void View::reek(const Struct& s, double up, uint32_t c, double a) {
+  const Flue f = flueOf(*g.st, roofing(), s);
+  if (f.kind && vl < 9 && f.roof > -1e8) return; // the roof is lifted off: what lies above it is not shown
+  const double w = f.kind == Flue::Stone ? .25 : .15;
+  if (f.kind) fx.emit(Fx3::Soft, f.x, f.y1 + (f.kind == Flue::Stone ? .45 : .25), f.z, {w, 1.1, w * 1.5, 1.7, 3.6, c, a, 0, .5});
+  else fx.emit(Fx3::Soft, s.x, s.y + up, s.z, {.15, 1.1, .3, 1.7, 3.4, c, a, 0, .5});
+}
 void View::fires(double dt) {
   g.st->structsNear(g.x, g.z, 44, [&](Struct& s) {
     homely(s, dt);
@@ -795,12 +803,7 @@ void View::fires(double dt) {
                                           : 17.,
                          .2});
       }
-      double tall = 0;
-      if (hearth || stove)
-        for (int i = s.l + 1; i < STOREYS && g.st->floors.count(ck(cellOf(s.x), cellOf(s.z), i)); i++) tall += STOREY;
-      const double chim = tall + (hearth ? 4.4 : stove ? 4.7 : varde ? 4 : 1.2);
-      if (R() < dt * (s.d->as == "torchpost" ? 1 : 4))
-        fx.emit(Fx3::Soft, s.x, s.y + chim, s.z, {.15, 1.1, .3, 1.7, 3.4, varde ? 0x5a5560u : 0x9aa4b2u, .26, 0, .5});
+      if (R() < dt * (s.d->as == "torchpost" ? 1 : 4)) reek(s, varde ? 4 : 1.2, varde ? 0x5a5560u : 0x9aa4b2u, .26);
       if (!s.ever && !varde) s.fuel = std::max(1., s.fuel - dt * d.fire.burn * upMul(s, &Upg::burn) * g.speed);
     } else if (s.t == "flarefire") {
       const bool fl = s.n == 1;

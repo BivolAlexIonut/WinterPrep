@@ -247,13 +247,3 @@ bool suits(const Str& place, const Str& how);
 int browned(double v, bool pan);
 void roast(Struct& s, double dt);
 int verdict(const Spit& q);
-/** which roof piece a tile needs: a tent over each run of roof */
-struct RoofPiece {
-  const char* model;
-  double x, y, z, r;
-};
-struct RoofTile {
-  std::vector<RoofPiece> pieces;
-  int key = 0, room = 0;
-};
-std::map<int, RoofTile> roofPieces(WorldState& st);

@@ -53,6 +53,7 @@ bool Program::make(const char* name, const std::string& vs, const std::string& f
   for (int i = 0; i < 6; i++) gl.Uniform1i(gl.GetUniformLocation(id, T[i]), i);
   gl.Uniform1i(gl.GetUniformLocation(id, "uCover2"), 8);
   gl.Uniform1i(gl.GetUniformLocation(id, "uCover3"), 9);
+  gl.Uniform1i(gl.GetUniformLocation(id, "uAlb"), 16);
   static const char* const T2[] = {"uMat", "uEnv", "uShadowRaw", "uDeep", "uMirror", "uHigh"};
   for (int i = 0; i < 6; i++) gl.Uniform1i(gl.GetUniformLocation(id, T2[i]), 10 + i);
   uM = loc("uM");

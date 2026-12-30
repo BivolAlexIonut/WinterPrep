@@ -113,6 +113,11 @@ struct BuildDef {
   double flame[2] = {0, 0};                                              /** where things cook on it: right, up, front */
   std::map<Str, std::vector<std::array<double, 3>>> dish;
   SteamDef steam;
+  /** where its smoke goes up: 0 nowhere, else see Flue::Kind; right, front, height, width */
+  struct {
+    int kind = 0;
+    double u = 0, f = 0, y = 0, r = .09;
+  } flue;
   bool oven = false;
   Kind kind = Kind::Free;
   Cost cost;

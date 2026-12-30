@@ -2,6 +2,7 @@
  *  A plan is laid out in a scratch copy of the ground, piece by piece and by the same rules as anything else that is built,
  *  so what the ghost shows is what goes up. */
 #pragma once
+#include "roof.h"
 #include "state.h"
 struct GrowSpec {
   Str plan = "room"; /** room, storey, tower, veranda, balcony, porch, sun, store, open */
@@ -30,7 +31,7 @@ struct Growth {
   bool ok = false;
   Str why;
   std::vector<GrowPiece> add;
-  std::vector<RoofPiece> roof; /** the roof as it will lie, gables and all */
+  std::vector<RoofForm> roof;  /** the roof as it will lie, gables and all */
   std::vector<int> rm;         /** what has to go: a wall that becomes a door, a roof that moves up */
   Cost cost;                   /** before any discount; what is taken down comes back whole */
   double x = 0, z = 0, y = 0;

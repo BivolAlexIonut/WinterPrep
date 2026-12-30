@@ -6,6 +6,9 @@
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
 #include <stb_image.h>
+#define STB_DXT_IMPLEMENTATION
+#define STB_DXT_STATIC
+#include <stb_dxt.h>
 Assets A;
 struct SV {
   float p[3];
@@ -103,6 +106,15 @@ static Raw raw(const Str& k, bool skin) {
   }
   return r;
 }
+/** the palette was made for flat colours. On photographed wood and stone the same strength looks like toys: less of it, layer by layer */
+static void calm(uint8_t* c, uint16_t layer, uint16_t) {
+  static const float K[20] = {.86f, .62f, .8f, .60f, .66f, .84f, .55f, .55f, .7f, .8f, .95f, .92f, .82f, .72f, 1, .70f, 1, .74f, .92f, .55f};
+  static const float D[20] = {1, .86f, .92f, .88f, .92f, .92f, .92f, .9f, 1, .95f, 1, 1, 1, .9f, 1, .92f, 1, .9f, 1, .92f};
+  const int l = layer >> 11;
+  if (l > 19 || c[3] < 230) return;
+  const float g = .3f * c[0] + .59f * c[1] + .11f * c[2];
+  for (int k = 0; k < 3; k++) c[k] = (uint8_t)std::max(0.f, std::min(255.f, (g + (c[k] - g) * K[l]) * D[l] + .5f));
+}
 template <class V> static void fill(V& v, const Raw& r, size_t i, float s, float um) {
   for (int k = 0; k < 3; k++) {
     v.p[k] = r.pos[i * 3 + k] / 32767.f * s;
@@ -114,6 +126,7 @@ template <class V> static void fill(V& v, const Raw& r, size_t i, float s, float
   v.uv[1] = r.uv[i * 2 + 1] / 32767.f * um;
   v.l[0] = r.uv1[i * 2];
   v.l[1] = r.uv1[i * 2 + 1];
+  calm(v.c, v.l[0], v.l[1]);
 }
 template <class V> static void attribs() {
   constexpr int S = sizeof(V);
@@ -331,7 +344,8 @@ template <class V> static void round_(std::vector<V>& v, size_t base, size_t ver
   }
 }
 static void buffer(GLenum kind, GLuint& b, const void* d, size_t n);
-/** room behind the models of the pack for what is made while playing */ static constexpr size_t ROOM_V = 90000, ROOM_I = 330000;
+/** room behind the models of the pack for what is made while playing */ static constexpr size_t ROOM_V = 90000, ROOM_I = 330000,
+                                                                                                     SHAPE_V = 480000, SHAPE_I = 2400000;
 void Assets::still() {
   if (!own) own = models.size();
   while (models.size() > own) {
@@ -446,9 +460,13 @@ void Assets::still() {
     vEnd = v.size();
     iEnd = ix.size();
     madeV = madeI = 0;
-    buffer(GL_ARRAY_BUFFER, stillVbo, nullptr, (vEnd + ROOM_V) * sizeof(SV));
+    shapeV0 = vEnd + ROOM_V;
+    shapeI0 = iEnd + ROOM_I;
+    shelfV = shelfI = {};
+    shapes.clear();
+    buffer(GL_ARRAY_BUFFER, stillVbo, nullptr, (vEnd + ROOM_V + SHAPE_V) * sizeof(SV));
     gl.BufferSubData(GL_ARRAY_BUFFER, 0, (GLsizeiptr)(vEnd * sizeof(SV)), v.data());
-    buffer(GL_ELEMENT_ARRAY_BUFFER, stillIbo, nullptr, (iEnd + ROOM_I) * 2);
+    buffer(GL_ELEMENT_ARRAY_BUFFER, stillIbo, nullptr, (iEnd + ROOM_I + SHAPE_I) * 2);
     gl.BufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, (GLsizeiptr)(iEnd * 2), ix.data());
   }
 }
@@ -521,6 +539,68 @@ int Assets::add(const Str& name, const Etched& e) {
   models.push_back(m);
   return (int)models.size() - 1;
 }
+void Assets::free(const Str& name) {
+  const auto i = shapes.find(name);
+  if (i == shapes.end()) return;
+  shelfV.used.erase((size_t)i->second.first);
+  shelfI.used.erase((size_t)i->second.second);
+  shapes.erase(i);
+}
+int Assets::shape(const Str& name, const Wrought& e) {
+  free(name);
+  if (e.i.empty() || e.v.size() > 65000) return -1;
+  const int64_t a = shelfV.take(e.v.size(), SHAPE_V), b = a < 0 ? -1 : shelfI.take(e.i.size(), SHAPE_I);
+  if (b < 0) {
+    if (a >= 0) shelfV.used.erase((size_t)a);
+    SDL_Log("no room left for %s", name.c_str());
+    return -1;
+  }
+  shapes[name] = {a, b};
+  Model m;
+  m.name = name;
+  m.base = (int)(shapeV0 + (size_t)a);
+  m.start = m.start0 = (int)(shapeI0 + (size_t)b);
+  m.count = m.count0 = (int)e.i.size();
+  m.lo = V3(1e9);
+  m.hi = V3(-1e9);
+  auto lin = [](int c) { return (uint8_t)std::lround(std::pow(c / 255., 2.2) * 255); };
+  std::vector<SV> v(e.v.size());
+  for (size_t i = 0; i < v.size(); i++) {
+    const Wrought::P& q = e.v[i];
+    SV& s = v[i];
+    s = {};
+    s.p[0] = q.p.x;
+    s.p[1] = q.p.y;
+    s.p[2] = q.p.z;
+    s.n[0] = (int8_t)std::lround(q.n.x * 127);
+    s.n[1] = (int8_t)std::lround(q.n.y * 127);
+    s.n[2] = (int8_t)std::lround(q.n.z * 127);
+    s.c[0] = lin(q.c >> 16 & 255);
+    s.c[1] = lin(q.c >> 8 & 255);
+    s.c[2] = lin(q.c & 255);
+    s.c[3] = 255;
+    s.uv[0] = q.u;
+    s.uv[1] = q.v;
+    s.l[0] = (uint16_t)((q.layer + .5) / 32 * 65535);
+    s.l[1] = (uint16_t)((1 - q.mark) * 65535);
+    calm(s.c, s.l[0], s.l[1]);
+    m.lo = {std::min(m.lo.x, q.p.x), std::min(m.lo.y, q.p.y), std::min(m.lo.z, q.p.z)};
+    m.hi = {std::max(m.hi.x, q.p.x), std::max(m.hi.y, q.p.y), std::max(m.hi.z, q.p.z)};
+  }
+  const std::vector<uint16_t> ix(e.i.begin(), e.i.end());
+  gl.BindVertexArray(0);
+  gl.BindBuffer(GL_ARRAY_BUFFER, stillVbo);
+  gl.BufferSubData(GL_ARRAY_BUFFER, (GLintptr)((size_t)m.base * sizeof(SV)), (GLsizeiptr)(v.size() * sizeof(SV)), v.data());
+  gl.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, stillIbo);
+  gl.BufferSubData(GL_ELEMENT_ARRAY_BUFFER, (GLintptr)((size_t)m.start * 2), (GLsizeiptr)(ix.size() * 2), ix.data());
+  if (const int at = model(name); at >= 0) {
+    models[(size_t)at] = m;
+    return at;
+  }
+  byName[name] = (int)models.size();
+  models.push_back(m);
+  return (int)models.size() - 1;
+}
 void Assets::detail(bool hipoly, bool pbr) {
   if (hipoly != finer) {
     const bool busy = unpacker.joinable();
@@ -536,75 +616,113 @@ void Assets::detail(bool hipoly, bool pbr) {
     still();
     if (busy) prepare();
   }
-  if (!pbr || tilesHi) return;
-  const Image im = picture("pbr", 1);
-  constexpr int N = 512;
-  const int L = std::min(20, im.w / N);
-  if (L < 19) {
-    SDL_Log("the sharper surfaces are missing");
-    return;
+  photos(pbr ? 1024 : 512);
+}
+/** unpacks the photographs on all cores, makes the smaller copies, and packs them the way graphics cards like: a byte a dot for the
+ *  colour, a byte a dot for the slope. A quarter of the room, and faster to read */
+void Assets::photos(int px) {
+  if (sharp == px) return;
+  int L = 0;
+  while (head["chunks"].has(fmt("mat.a_%02d", L))) L++;
+  if (!L) return;
+  GLint n = 0;
+  bool s3 = false;
+  gl.GetIntegerv(GL_NUM_EXTENSIONS, &n);
+  for (int i = 0; i < n && !s3; i++) s3 = !strcmp((const char*)gl.GetStringi(GL_EXTENSIONS, (GLuint)i), "GL_EXT_texture_compression_s3tc");
+  int levels = 1;
+  while (px >> levels) levels++;
+  auto wide = [&](int m) { return std::max(1, px >> m); };
+  auto bytes = [&](int m) { return s3 ? (size_t)((wide(m) + 3) / 4) * ((wide(m) + 3) / 4) * 16 : (size_t)wide(m) * wide(m) * 4; };
+  std::vector<std::vector<uint8_t>> C((size_t)levels), R((size_t)levels);
+  for (int m = 0; m < levels; m++) {
+    C[(size_t)m].resize(bytes(m) * L);
+    R[(size_t)m].resize(bytes(m) * L);
   }
-  std::vector<uint8_t> o((size_t)N * N * 4 * L), u((size_t)N * N * 4 * L);
-  std::vector<uint8_t> mask((size_t)256 * 256 * L);
-  {
-    const Image lo = picture("materials", 3);
-    for (int l = 0; l < L && l < lo.w / 256; l++)
-      for (int j = 0; j < 256; j++)
-        for (int i = 0; i < 256; i++) mask[((size_t)l * 256 + j) * 256 + i] = lo.px[((size_t)(2 * 256 + 255 - j) * lo.w + l * 256 + i) * 3];
-  }
-  static const float STR[20] = {1,    2.6f, 1.3f, 1.7f, 1.6f, 1.2f, 1.8f, 2.8f, 1.1f, 1.8f,
-                                2.4f, 2.6f, 2.0f, 2.4f, 2.4f, 2.2f, .5f,  2.4f, 2.6f, 1};
-  auto byte = [](float v) { return (uint8_t)std::max(0.f, std::min(255.f, v)); };
-  for (int l = 0; l < L; l++) {
-    auto at = [&](int a, int b, int r) {
-      return im.px[(size_t)(r * N + (N - 1 - ((b + N) & (N - 1)))) * im.w + l * N + ((a + N) & (N - 1))];
-    };
-    std::vector<float> h((size_t)N * N), w1((size_t)N * N), w2((size_t)N * N);
-    for (int j = 0; j < N; j++)
-      for (int i = 0; i < N; i++) h[(size_t)j * N + i] = at(i, j, 1);
-    constexpr int R = 7;
-    for (int j = 0; j < N; j++) {
-      float s = 0;
-      for (int i = -R; i <= R; i++) s += h[(size_t)j * N + ((i + N) & (N - 1))];
-      for (int i = 0; i < N; i++) {
-        w1[(size_t)j * N + i] = s / (2 * R + 1);
-        s += h[(size_t)j * N + ((i + R + 1) & (N - 1))] - h[(size_t)j * N + ((i - R + N) & (N - 1))];
+  std::atomic<int> next{0};
+  auto work = [&] {
+    for (int l; (l = next++) < L;) {
+      const Image a = picture(fmt("mat.a_%02d", l).c_str(), 3), b = picture(fmt("mat.n_%02d", l).c_str(), 3);
+      if (a.w < px || b.w < px) continue;
+      const bool thing = l < 20;
+      // together: colour, roughness or height, slope
+      std::vector<float> t((size_t)px * px * 6);
+      const int k = a.w / px;
+      for (int j = 0; j < px; j++)
+        for (int i = 0; i < px; i++) {
+          float s[6] = {};
+          for (int v = 0; v < k; v++)
+            for (int u = 0; u < k; u++) {
+              const size_t q = ((size_t)(a.h - 1 - (j * k + v)) * a.w + i * k + u) * 3;
+              s[0] += a.px[q], s[1] += a.px[q + 1], s[2] += a.px[q + 2], s[3] += b.px[q + 2], s[4] += b.px[q] - 127.5f, s[5] += b.px[q + 1] - 127.5f;
+            }
+          for (int c = 0; c < 6; c++) t[((size_t)j * px + i) * 6 + c] = s[c] / (k * k);
+        }
+      for (int m = 0; m < levels; m++) {
+        const int w = wide(m);
+        if (m) { // half the size; what gets lost of the slope makes the surface duller, or it would glitter from afar
+          std::vector<float> h((size_t)w * w * 6);
+          const int W = wide(m - 1);
+          for (int j = 0; j < w; j++)
+            for (int i = 0; i < w; i++) {
+              float s[6] = {}, sq = 0;
+              for (int v = 0; v < 2; v++)
+                for (int u = 0; u < 2; u++) {
+                  const float* p = &t[((size_t)std::min(W - 1, j * 2 + v) * W + std::min(W - 1, i * 2 + u)) * 6];
+                  for (int c = 0; c < 6; c++) s[c] += p[c] * .25f;
+                  sq += (p[4] * p[4] + p[5] * p[5]) * .25f;
+                }
+              if (thing) s[3] = std::min(250.f, s[3] + (sq - s[4] * s[4] - s[5] * s[5]) * (1.6f / 127.5f));
+              memcpy(&h[((size_t)j * w + i) * 6], s, sizeof s);
+            }
+          t.swap(h);
+        }
+        uint8_t *oc = &C[(size_t)m][bytes(m) * l], *on = &R[(size_t)m][bytes(m) * l];
+        auto at = [&](int i, int j, int c) {
+          const float v = t[((size_t)std::min(j, w - 1) * w + std::min(i, w - 1)) * 6 + c] + (c > 3 ? 127.5f : 0);
+          return (uint8_t)clamp(v + .5f, 0, 255);
+        };
+        if (!s3)
+          for (int j = 0; j < w; j++)
+            for (int i = 0; i < w; i++, oc += 4, on += 4) {
+              for (int c = 0; c < 4; c++) oc[c] = at(i, j, c);
+              on[0] = at(i, j, 4);
+              on[1] = at(i, j, 5);
+              on[2] = 0;
+              on[3] = 255;
+            }
+        else
+          for (int j = 0; j < w; j += 4)
+            for (int i = 0; i < w; i += 4, oc += 16, on += 16) {
+              uint8_t c4[64], n2[32];
+              for (int y = 0; y < 4; y++)
+                for (int x = 0; x < 4; x++) {
+                  for (int c = 0; c < 4; c++) c4[(y * 4 + x) * 4 + c] = at(i + x, j + y, c);
+                  for (int c = 0; c < 2; c++) n2[(y * 4 + x) * 2 + c] = at(i + x, j + y, 4 + c);
+                }
+              stb_compress_dxt_block(oc, c4, 1, STB_DXT_NORMAL);
+              stb_compress_bc5_block(on, n2);
+            }
       }
     }
-    for (int i = 0; i < N; i++) {
-      float s = 0;
-      for (int j = -R; j <= R; j++) s += w1[(size_t)((j + N) & (N - 1)) * N + i];
-      for (int j = 0; j < N; j++) {
-        w2[(size_t)j * N + i] = s / (2 * R + 1);
-        s += w1[(size_t)((j + R + 1) & (N - 1)) * N + i] - w1[(size_t)((j - R + N) & (N - 1)) * N + i];
-      }
-    }
-    for (int j = 0; j < N; j++)
-      for (int i = 0; i < N; i++) {
-        const size_t q = ((size_t)l * N * N + (size_t)j * N + i) * 4;
-        const float hh = h[(size_t)j * N + i], s = STR[l] * 1.55f, gx = (at(i - 1, j, 1) - at(i + 1, j, 1)) / 255.f * s,
-                    gy = (at(i, j - 1, 1) - at(i, j + 1, 1)) / 255.f * s;
-        o[q] = at(i, j, 0);
-        o[q + 1] = mask[((size_t)l * 256 + j / 2) * 256 + i / 2];
-        o[q + 2] = byte(127.5f + gx * 127.5f);
-        o[q + 3] = byte(127.5f + gy * 127.5f);
-        u[q] = at(i, j, 2);
-        u[q + 1] = byte(255 - std::max(0.f, w2[(size_t)j * N + i] - hh) * 3.1f);
-        u[q + 2] = (uint8_t)hh;
-        u[q + 3] = l == 8 ? byte(150 + (hh - 60) * 2.2f) : 0;
-      }
-  }
-  for (auto [t, d] : {std::pair{&tilesHi, &o}, std::pair{&surfaces, &u}}) {
+  };
+  std::vector<std::thread> crew;
+  for (int k = 1; k < (int)clamp(std::thread::hardware_concurrency(), 1, 12); k++) crew.emplace_back(work);
+  work();
+  for (std::thread& t : crew) t.join();
+  for (auto [t, d, f] : {std::tuple{&albedo, &C, 0x83F3}, std::tuple{&relief, &R, 0x8DBD}}) {
+    if (*t) gl.DeleteTextures(1, t);
     gl.GenTextures(1, t);
     gl.BindTexture(GL_TEXTURE_2D_ARRAY, *t);
     gl.PixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    gl.TexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, N, N, L, 0, GL_RGBA, GL_UNSIGNED_BYTE, d->data());
+    for (int m = 0; m < levels; m++)
+      if (s3) gl.CompressedTexImage3D(GL_TEXTURE_2D_ARRAY, m, (GLenum)f, wide(m), wide(m), L, 0, (GLsizei)(*d)[(size_t)m].size(), (*d)[(size_t)m].data());
+      else gl.TexImage3D(GL_TEXTURE_2D_ARRAY, m, GL_RGBA8, wide(m), wide(m), L, 0, GL_RGBA, GL_UNSIGNED_BYTE, (*d)[(size_t)m].data());
     for (GLenum w : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) gl.TexParameteri(GL_TEXTURE_2D_ARRAY, w, GL_REPEAT);
     gl.TexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     gl.TexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    gl.TexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY, 8);
-    gl.GenerateMipmap(GL_TEXTURE_2D_ARRAY);
+    gl.TexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY, px > 512 ? 6 : 3);
   }
+  sharp = px;
 }
 bool Assets::upload(Str& why) {
   still();

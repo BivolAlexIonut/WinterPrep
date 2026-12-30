@@ -29,6 +29,7 @@
   X(ACTIVETEXTURE, ActiveTexture)                                                                                                          \
   X(TEXIMAGE3D, TexImage3D)                                                                                                                \
   X(TEXSUBIMAGE3D, TexSubImage3D)                                                                                                          \
+  X(GETSTRINGI, GetStringi) X(COMPRESSEDTEXIMAGE3D, CompressedTexImage3D)                                                                                            \
   X(GENERATEMIPMAP, GenerateMipmap)                                                                                                        \
   X(CREATESHADER, CreateShader)                                                                                                            \
   X(SHADERSOURCE, ShaderSource)                                                                                                            \
