@@ -5,6 +5,7 @@ import json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); BL = os.path.join(HERE, '../../../tools/blender'); sys.path[:0] = [HERE, BL]
 import lib
 from lib import *
+import stone
 import nature, buildings, items, homes, stuff
 from items import _haft, _bind, _bowl
 from stuff import blade, grip, _arrow, _coat, _cord
@@ -222,12 +223,15 @@ def lifeboat(m):
     V = [p for r in R for p in r]; F = [(i * 7 + j, i * 7 + j + 1, i * 7 + j + 8, i * 7 + j + 7) for i in range(n) for j in range(6)]; m.push((0, 0, .02), (0, 13, 0)); m.poly(V, F, 'white', two=True, mat='paint'); [m.rod(R[i][k], R[i + 1][k], .032, 'red', mat='paint') for i in range(n) for k in (0, 6)]; [m.box((W * 1.7, .24, .04), (0, y, .42), 'wood3', bevel=.01) for y in (-.95, .1, 1.05)]; m.rod((.5, -1.4, .52), (.35, 1.5, .5), .026, 'wood2'); m.box((.12, .34, .02), (.33, 1.62, .5), 'wood2', bevel=.008); m.box((.5, .4, .34), (-.1, -.42, .26), 'wood2', (0, 0, 14), bevel=.02); m.cyl(.14, .14, .5, (.12, .4, .22), 'cream', (0, 90, 30), seg=10, mat='weave'); m.box((.5, .5, .1), (0, -1.2, .5), 'snow', bevel=.05); m.pop(); [m.ico(.32, (s * .95, y, .0), 'snow', (1, 1.8, .5)) for s, y in ((-1, -.6), (1, .3), (-1, .9))]; return NG
 
 sys.modules.setdefault('things', sys.modules[__name__]); import saga, land
-import hearth, farm, bronze, badstue, upkeep, attire, flue
+WAS = dict(REG); import hearth, farm, bronze, badstue, upkeep, attire, flue, trees
 upkeep.boxes(); attire.register()
 for n in ('chest_b', 'chest_l'): lib.PAINT[n] = lib.PAINT.get('chest', (('blue',), ()))
 for n in ('seachest', 'ironchest', 'dragonchest'):
     for q in ('', '_b', '_l'): lib.PAINT[n + q] = ((dict(seachest='green', ironchest='wooddark', dragonchest='wood2')[n],), ())
-NEW = [n for n in REG if n not in OLD]; HOLD = {n for n in REG if n.endswith('_held')}; SKIP = HOLD | {'tent', 'bigtent', 'bigtent_floor', 'bigtent_open', 'beartrap_shut', 'whale_cut', 'whale_bones', 'tracks', 'i_rimemaul', 'i_embersword', 'i_kingsword'} | {n for n in NEW if n.endswith(('_b', '_l', '_lid')) or n.startswith(('sa_', 'ck_', 'gp_', 'rg_', 'bt_', 'bo_', 'lindorm', 'kraken', 'bench', 'crop_', 'nid_', 'mid_', 'rock_', 'found_', 'stoop_', 'vane_', 'sk_')) or n.endswith('_dog') or n.startswith('bx_') and not n.endswith('_chest') and n != 'bx_ice_foodbox' or n in ('feeder_log', 'mush_on', 'hen', 'goatkid', 'claybank', 'mill_sails', 'saw_wheel', 'dogsled_load')}
+NEW = [n for n in REG if n not in OLD]
+# older models made anew: those written again here, and all that have rough stones in them (`things.py - stones` lists them)
+AGAIN = [n for n in OLD if REG[n] is not WAS.get(n)] + open(os.path.join(HERE, 'stony.txt')).read().split()
+HOLD = {n for n in REG if n.endswith('_held')}; SKIP = HOLD | {'tent', 'bigtent', 'bigtent_floor', 'bigtent_open', 'beartrap_shut', 'whale_cut', 'whale_bones', 'tracks', 'i_rimemaul', 'i_embersword', 'i_kingsword'} | {n for n in NEW if n.endswith(('_b', '_l', '_lid')) or n.startswith(('sa_', 'ck_', 'gp_', 'rg_', 'bt_', 'bo_', 'lindorm', 'kraken', 'bench', 'crop_', 'nid_', 'mid_', 'rock_', 'found_', 'stoop_', 'vane_', 'sk_')) or n.endswith('_dog') or n.startswith('bx_') and not n.endswith('_chest') and n != 'bx_ice_foodbox' or n in ('feeder_log', 'mush_on', 'hen', 'goatkid', 'claybank', 'mill_sails', 'saw_wheel', 'dogsled_load')}
 TOOLS = {'i_' + t for t in 'pan iceaxe shovel ironshovel machete cutlass halberd warhammer handbow arbalest steelbolt firebolt throwknife javelin starblade staraxe icefang fangblade bearpaw drownblade jarlaxe huldrabow moonbow wyrmpick wyrmaxe fossebow dovrehammer krakenspear rimeblade emberaxe fenriclaw dawnblade garmblade rootbow copperaxe bronzeaxe copperpick bronzepick flintknife bronzeknife bronzesword bronzespear flintarrow bronzearrow silverarrow bronzelur bronzerod copperpan hookaxe ravenaxe homehammer thunderer beardaxe atgeir ulfberht repeater warflail'.split()}
 for n in ('tent', 'bigtent', 'bigtent_open', 'windbreak', 'board'): lib.PAINT[n] = (('cream', 'hide', 'green') if n != 'board' else ('red',), ())
 def icons(o, px=128):
@@ -271,7 +275,10 @@ if __name__ == '__main__':
         out, names = sys.argv[2], sys.argv[3:] or [n for n in NEW]; sys.argv = ['sheet.py', out] + names; src = open(os.path.join(BL, 'sheet.py')).read(); exec(compile(src, 'sheet.py', 'exec'), {'__name__': '__main__'})
     else:
         o = sys.argv[1]; what = sys.argv[2:] or ['models', 'icons', 'portraits']
-        if 'models' in what: lib.LODS = True; reset(); obs = [q for n in NEW for q in family(make(n))]; [setattr(q, 'parent', None) for q in obs]; export(f'{o}/models.glb', obs); print('OK models', len(obs), 'tris', sum(q['tris'] for q in obs))
+        if 'stones' in what:
+            for n in sorted(OLD): m = lib.Model(n); m.pt, m.pt2 = lib.PAINT.get(n, ((), ())); REG[n](m); getattr(m, 'stones', False) and print('STONY', n)
+        part = next((w for w in what if w.startswith('models')), None) # models, or modelsA/B: every B-th from A, so that several can work at once
+        if part: a, b = map(int, (part[6:] or '0/1').split('/')); lib.LODS = True; reset(); obs = [q for n in sorted(set(NEW + AGAIN))[a::b] for q in family(make(n))]; [setattr(q, 'parent', None) for q in obs]; export(f'{o}/models{a or ""}.glb', obs); print('OK models', len(obs), 'tris', sum(q['tris'] for q in obs))
         if 'icons' in what: icons(o)
         if 'portraits' in what: portraits(o)
         if 'beasts' in what: beasts(o)

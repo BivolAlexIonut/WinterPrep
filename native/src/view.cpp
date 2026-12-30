@@ -735,9 +735,9 @@ void View::light(double dt) {
   const V3 c(m::round((g.x - std::sin(yaw) * fwd) / S) * S, g.y, m::round((g.z - std::cos(yaw) * fwd) / S) * S);
   if (tick % q.shadowEvery == 0) f.shadow = M4::ortho(sr, sr, 1, 130) * M4::look(c + sunDir * 70, c);
   const V3 sc = moon ? V3(.56, .70, 1) : SUNC(alt);
-  const double sunI = moon ? .95 * smooth(.5, .9, moonK) * (1 - cl * .7) : 2.7 * sunUp * (1 - cl * .82);
+  const double sunI = moon ? 1.35 * smooth(.5, .9, moonK) * (1 - cl * .7) : 3.5 * sunUp * (1 - cl * .82);
   const V3 sky = mix(SKYC(alt), V3(.62, .68, .76), cl * .4 * day), gnd = GNDC(alt);
-  const double hemi = lrp(1.35, 1.75, day) * lrp(1, .8, cl * (1 - day)) * lrp(1, .62, inside * .8);
+  const double hemi = lrp(1.08, 1.42, day) * lrp(1, .8, cl * (1 - day)) * lrp(1, .62, inside * .8);
   const V3 fog = mix(FOGC(alt), V3(.60, .67, .76) * lrp(.16, 1, day), clamp(cl * .7));
   const double stormy = w.kind == Sky::Blizzard ? w.wind : 0,
                dens = lrp(lrp(.0045, .030, w.fog * (w.kind == Sky::Blizzard ? .55 : 1)) + stormy * .012, .003, inside * .85) *
@@ -776,7 +776,7 @@ void View::light(double dt) {
   fx.update(dt, focus, std::sin(w.windDir) * ws, std::cos(w.windDir) * ws, amt, mix(sky, V3(1), .35 + day * .4), inside * .93);
   const double warm = g.vit(V_WARM, 90), top = g.vit(V_TOP, 100), hp = g.vit(V_HP, 100) / (top ? top : 100) * 100;
   Post& p = r.post;
-  p.expose = lrp(lrp(1.35, 1.16, day), lrp(1.7, 1.25, day), inside);
+  p.expose = lrp(lrp(1.42, 1.20, day), lrp(1.95, 1.45, day), inside);
   p.grey = clamp((26 - warm) / 26) * .55 + (isPolarNight(t) ? .05 : 0);
   p.vig = stormy * .25 + (1 - day) * .3;
   p.red = clamp((38 - hp) / 38) * .55 * (.75 + .25 * std::sin(time * 5));

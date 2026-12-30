@@ -461,7 +461,9 @@ void View::flue(const Struct& s, std::vector<int>& l, const Look3& base) {
   const double lid = s.y + STOREY * (vl - s.l + 1) - .05, y1 = cutOff ? std::min(f.y1, lid) : f.y1, a = yawOf(s);
   double y = f.y0;
   if (f.kind == Flue::Hood) {
-    l.push_back(pools.add("flue_hood", f.x, y, f.z, a, f.r / .5, o));
+    Look3 q = o;
+    q.veil = cutOff;
+    l.push_back(pools.add("flue_hood", f.x, y, f.z, a, f.r / .5, q));
     y += .62 * f.r / .5;
   }
   const bool stone = f.kind == Flue::Stone;
@@ -471,6 +473,7 @@ void View::flue(const Struct& s, std::vector<int>& l, const Look3& base) {
     const double step = (y1 - y) / n;
     for (int i = 0; i < n; i++) {
       Look3 q = o;
+      q.veil = cutOff && f.kind == Flue::Hood;
       q.sy = step / k;
       l.push_back(pools.add(stone ? "flue_stone" : "flue_pipe", f.x, y + step * i, f.z, a + (stone ? PI * (i & 1) : i * 1.9), k, q));
     }

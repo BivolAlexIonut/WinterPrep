@@ -38,7 +38,7 @@ struct Ray {
 /** Many copies of still models. Handles are stable; removal swaps the last copy in. */
 struct Look3 {
   double snow = 1, sway = 0;
-  bool fade = false;
+  bool fade = false, veil = false; /** drawn half through, always: it hangs between the eye and what matters */
   double rx = 0, rz = 0, sy = 1;
   int p1 = 0, p2 = 0, lod = 0; /** lies on the snow, however deep it gets */
   bool floats = false;

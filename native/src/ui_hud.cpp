@@ -79,7 +79,7 @@ void Ui::goal(double y) {
   const Str a = G ? G->title : "The valley is yours", b = G ? G->hint : "Stay as long as you like.";
   const int left = iceil(SUN_DAY - g.t);
   const Str s = !G                  ? ""
-                : g.won             ? "The sun is back."
+                : g.won || left <= 0 ? "The sun is back."
                 : isPolarNight(g.t) ? "Polar night. The sun returns in " + S(left) + " days."
                 : g.t < 6           ? "The days are shrinking."
                                     : "The sun returns in " + S(left) + " days.";

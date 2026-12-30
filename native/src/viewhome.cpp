@@ -92,8 +92,7 @@ void View::homely(const Struct& s, double dt) {
     return;
   }
   if (s.t == "kiln" && s.wood > 0) {
-    if (R() < dt * 7)
-      fx.emit(Fx3::Soft, s.x + (R() - .5) * .3, s.y + 1.2, s.z + (R() - .5) * .3, {.2, .9, .35, 2.2, 4, 0xb8bcc4, .34, 0, .5});
+    if (R() < dt * 7) reek(s, 1.2, 0xb8bcc4, .34);
     for (double q : {PI, .9, -.9})
       if (R() < dt * 1.5) {
         const V3 p = at(std::sin(q) * 1.1, .2, -std::cos(q) * 1.1);
@@ -111,9 +110,7 @@ void View::homely(const Struct& s, double dt) {
   }
   if (s.t == "smeltpit" || s.t == "pitkiln") {
     const double top = s.t == "smeltpit" ? .95 : .55;
-    if (R() < dt * 5)
-      fx.emit(Fx3::Soft, s.x + (R() - .5) * .15, s.y + top, s.z + (R() - .5) * .15,
-              {.15, .9, .18, 1.3, 3, s.t == "smeltpit" ? 0xa9bfaeu : 0xb8bcc4u, .3, 0, .5});
+    if (R() < dt * 5) reek(s, top, s.t == "smeltpit" ? 0xa9bfae : 0xb8bcc4, .3);
     if (R() < dt * 4)
       fx.emit(Fx3::Glow, s.x + (R() - .5) * .2, s.y + top, s.z + (R() - .5) * .2, {.4, 1.6, .03, .02, 1.2, 0xffa050, 1, 0, .5});
     return;
