@@ -420,7 +420,7 @@ void Ui::wear() {
   const PView* me = g.my();
   if (!me) return;
   const Hero& H = heroOf(me->ch);
-  static const char* const N[WORN] = {"Hat", "Coat", "Mittens", "Boots", "Scarf", "Pack"};
+  static const char* const N[WORN] = {"Hat", "Coat", "Mittens", "Boots", "Scarf", "Pack", "Trousers", "Cloak", "Mask"};
   auto put = [&](Dye d) {
     send(J::obj({{"c", "dye"}, {"e", wslot}, {"v", J::arr({d.main, d.trim, d.pat})}}));
     k.sound("cloth");
@@ -442,7 +442,8 @@ void Ui::wear() {
             };
             int e = -1;
             for (int i = 0; i < WORN; i++) {
-              if ((i == W_HEAD && !g.eq[HEAD] && H.look.hat.empty()) || (i == W_HANDS && !g.eq[HANDS])) {
+              if ((i == W_HEAD && !g.eq[HEAD] && H.look.hat.empty()) || (i == W_HANDS && !g.eq[HANDS]) ||
+                  (WEARS[i] >= 0 && i >= W_LEGS && !g.eq[WEARS[i]])) {
                 if (wslot == WARDROBE[i]) wslot = "body";
                 continue;
               }
@@ -485,10 +486,11 @@ void Ui::wear() {
               }
             } else {
               const Dye d = me->dy[e];
-              const bool worn = e < 4 && g.eq[e];
-              c.text(worn                        ? ITEM(g.eq[e].i).name
-                     : e < 4 && !H.title.empty() ? H.name + "’s own"
-                                                 : Str("Your own"),
+              const int at = WEARS[e];
+              const bool worn = at >= 0 && g.eq[at];
+              c.text(worn                          ? ITEM(g.eq[at].i).name
+                     : at >= 0 && !H.title.empty() ? H.name + "’s own"
+                                                   : Str("Your own"),
                      x, y + h, 15.5, Col(mute), BOLD, 22);
               h += 27;
               head("Main colour");

@@ -19,6 +19,14 @@ run .5
 want pack
 shot 60-layers.bmp
 key Tab
+key O
+run .4
+want wear
+clicktext Cloak
+run .3
+shot 60b-dye.bmp
+key Escape
+run .2
 key X
 down W
 run .6

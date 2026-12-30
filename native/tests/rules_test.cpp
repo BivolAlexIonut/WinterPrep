@@ -349,6 +349,48 @@ static void cold() {
     ok(e >= q.lo && e <= q.hi, Str(q.n) + fmt(" ends at %.0f", e));
   }
 }
+/** a husky speaks when something hunts, once, and not at a moose having its breakfast */
+static void husky() {
+  std::printf("a husky at night\n");
+  auto night = [&](const char* k, const char* st, double secs) {
+    Den d = den(7);
+    Sim& s = *d.s;
+    Player& p = *d.p;
+    s.t = 9.95;
+    s.force = Sky::Clear;
+    s.mobs.clear();
+    Mob& g = s.spawn("dog", p.x + 1, p.z);
+    g.own = p.id;
+    g.st = "follow";
+    const int beast = k ? s.spawn(k, p.x + 17, p.z).id : 0;
+    int said = 0, barks = 0;
+    s.drain();
+    for (int i = 0; i < secs * 10; i++) {
+      well(p);
+      for (auto& [id, m] : s.mobs)
+        if (id == beast) {
+          m->st = st;
+          m->tm = 9;
+          m->x = p.x + 17;
+          m->z = p.z;
+          if (Str(st) == "chase") m->tgt = p.id;
+        } else if (m->k != "dog") m->st = "dead"; /* nobody else tonight */
+      s.wild.dog(g, .1);
+      for (const J& m : s.drain()) {
+        const J& q = m["m"].isNull() ? m.at(0) : m;
+        if (starts(q["x"].str(), "Your husky growls")) said++;
+        if (q["k"].str() == "bark") barks++;
+      }
+    }
+    std::printf("  %-22s %d warnings, %d barks in %.0f s\n", k ? (Str(k) + ", " + st).c_str() : "nobody", said, barks, secs);
+    return std::pair{said, barks};
+  };
+  ok(night(nullptr, "", 60).second == 0, "it barks at nothing");
+  ok(night("moose", "idle", 60).second == 0, "it barks at a moose that eats");
+  ok(night("lemming", "idle", 60).second == 0, "it barks at a lemming");
+  const auto w = night("wolf", "chase", 60);
+  ok(w.first == 1 && w.second >= 1 && w.second <= 2, "it does not warn of a wolf, or does not stop");
+}
 /** how long one step of the rules takes at worst, in a valley somebody has lived in for a while */
 static void pace() {
   std::printf("pace\n");
@@ -3185,6 +3227,7 @@ int main(int n, char** v) {
   if (want("growing")) growing();
   if (want("outfit")) outfit();
   if (want("pace")) pace();
+  if (want("husky")) husky();
   if (want("camping")) camping();
   if (want("crew")) {
     std::printf("crew\n");

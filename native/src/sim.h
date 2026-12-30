@@ -198,6 +198,8 @@ struct Wild {
   void wound(Mob& m, double n);
   void callers(const Players& on);
 
+  void dog(Mob& m, double dt);
+
   private:
   struct Crumb {
     double x, z, t;
@@ -247,7 +249,6 @@ struct Wild {
   void think(Pack& p, double dt);
   void member(Mob& m, double dt);
   void troll(Mob& m, double dt);
-  void dog(Mob& m, double dt);
   bool menace(const Mob& q) const;
 };
 
