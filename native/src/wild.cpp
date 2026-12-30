@@ -1360,6 +1360,16 @@ void Wild::troll(Mob& m, double dt) {
   if (T % 7 == 0 && m.v > .4) s.fx("stomp", m.x, m.z);
 }
 // ---- a husky of your own
+static Str small(Str s) {
+  if (!s.empty()) s[0] = (char)std::tolower((unsigned char)s[0]);
+  return s;
+}
+/** worth a growl: it hunts, or it has made up its mind about somebody. A moose at its breakfast is not */
+bool Wild::menace(const Mob& q) const {
+  if (!q.d->dmg || q.alt < -.5 || q.is({"dead", "sleep", "flee", "fly", "leave"})) return false;
+  if (q.d->mood == "charge") return q.is({"warn", "charge", "wind", "chase", "harass", "strike"});
+  return !q.tgt.empty() || q.d->mood == "boss" || q.is({"stalk", "track", "chase", "harass", "raid"});
+}
 void Wild::dog(Mob& m, double dt) {
   const MobDef& d = *m.d;
   m.hp = std::min(d.hp, m.hp + dt * .8);
@@ -1377,19 +1387,27 @@ void Wild::dog(Mob& m, double dt) {
   Mob* f = nullptr;
   double fd = 46;
   if (!cat)
-    for (const auto& [id, q] : s.mobs)
-      if (q->d->dmg && !(q->alt < -.5) && q->st != "dead" && q->st != "sleep") {
-        const double e = dist(q->x, q->z, m.x, m.z);
-        if (e < fd && (e < 22 || smells(m, q->x, q->z, 1) > 0)) {
-          fd = e;
-          f = q.get();
-        }
+    for (const auto& [id, q] : s.mobs) {
+      const double e = dist(q->x, q->z, m.x, m.z);
+      if (e < fd && menace(*q) && (e < 22 || smells(m, q->x, q->z, 1) > 0)) {
+        fd = e;
+        f = q.get();
       }
+    }
+  // it speaks once for each new danger, and again only when that danger has come much closer
   m.nt -= dt;
-  if (f && m.nt < 0) {
-    m.nt = 5 + s.R() * 3;
+  if (!f) {
+    if (m.nt < -60) m.quarry = 0;
+  } else if (const int near = fd < 13 ? 2 : 1; m.quarry != f->id * 4 + near && m.quarry != f->id * 4 + 2 && m.nt < 0) {
+    const bool first = m.quarry / 4 != f->id;
+    m.quarry = f->id * 4 + near;
+    m.nt = 4;
     s.fx("bark", m.x, m.z);
-    if (fd > 20) s.toast("Your husky growls into the dark", p->id, "warn");
+    if (first && fd > 14) {
+      static const char* const WAY[8] = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+      const int way = ((int)std::lround(m::atan2(f->x - p->x, p->z - f->z) / (PI / 4)) + 8) % 8;
+      s.toast("Your husky growls toward the " + Str(WAY[way]) + ": " + small(f->d->name), p->id, "warn");
+    }
   }
   if (f && f->k != "troll" && fd < 11 && dist(p->x, p->z, f->x, f->z) < 13) {
     if (fd > 1.5) return drive(m, f->x, f->z, d.run, dt, false);

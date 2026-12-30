@@ -42,7 +42,7 @@ double SnowField::fresh(const WorldState& st, double x, double z) const {
   if (f > .16)
     for (const auto& [id, q] : yards) {
       const double d = dist(q.x, q.z, x, z);
-      if (d < 15) f = std::min(f, lrp(.16 + .1 * std::min(1., k), 1.5, smooth(8, 15, d)));
+      if (d < 15) f = std::min(f, lrp(.16 + (.1 + .14 * gale) * std::min(1., k), 1.5, smooth(8, 15, d)));
     }
   return f;
 }
@@ -95,14 +95,14 @@ void SnowField::tread(const WorldState& st, double x, double z, double r, double
     }
 }
 void SnowField::step(double days, double fall, double wind, bool storm, double thaw) {
-  const double add = fall * days * 5 * (.2 + (storm ? .2 * smooth(.4, 1, wind) : 0));
+  const double add = fall * days * 5 * (.2 + (storm ? .27 * smooth(.4, 1, wind) : 0));
   fallen += add;
   deep += add;
   gale = storm ? std::min(1., gale + days * 6) : std::max(0., gale - days * .5);
   /* it packs down by itself: a third of what is above the old snow goes in a day */ deep -=
-      std::max(0., deep - .09) * (1 - std::exp(-days * (.45 + 1.9 * thaw)));
+      std::max(0., deep - .09) * (1 - std::exp(-days * ((fall > .3 ? .45 : 1.6) + 1.9 * thaw)));
   if (thaw > 0) deep = std::max(std::min(deep, .07), deep - days * thaw * .12);
-  deep = std::min(.95, deep);
+  deep = std::min(.88, deep);
 }
 void SnowField::prune(const WorldState& st) {
   for (auto i = dents.begin(); i != dents.end();) {

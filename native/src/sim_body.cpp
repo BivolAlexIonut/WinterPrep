@@ -292,6 +292,8 @@ double Sim::heatAt(double x, double z, double y) {
   if (ds < 9) h = std::max(h, 40 * (1 - ds / 9) + 14);
   return h;
 }
+/** what a pile of clothes is worth: full value for the first layers, less and less for the rest */
+static double thick(double k) { return k < 13 ? k : 13 + 27 * (1 - std::exp(-(k - 13) / 40)); }
 void Sim::stepPlayer(Player& p, double dt, double g) {
   const bool run = p.f & F_RUN && p.a != "idle";
   const World& W = *world;
@@ -323,15 +325,17 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
                wet = p.wet / 100;
   const Struct* seat = p.sitting() ? seatOf(p) : nullptr;
   const bool bath = seat && seat->d->seat.bath && heat > 10, warmb = seat && seat->t == "warmbench" && heat > 10;
-  double cl = 14.7 + worn(p, &Gear::warm) - (p.eq[BODY] ? 3 : 0);
-  cl *= 1 - wet * .55;
+  // clothes keep warmth in, they do not make it: the second fur helps half as much as the first, and wet ones hardly at all
+  const double dry = std::min(.9, worn(p, &Gear::dry)), soak = wet * (1 - .55 * dry);
+  const double kept = worn(p, &Gear::warm) - (p.eq[BODY] ? 3 : 0) + p.kos * .045 + fxOf(p, Fx::cold);
+  const double cl = (14.7 + thick(kept)) * (1 - soak * .64);
   const Str hi = p.inv[p.h] ? p.inv[p.h].i : "";
-  double x = cl + heat + p.kos * .045 + fxOf(p, Fx::cold) + (in ? fxOf(p, Fx::room) : 0) + (rune("isaz") ? 4 : 0) + (p.heat > 0 ? 8 : 0) +
-             1.6 * afterglow(p) + (run ? 4 : 0) +
+  double x = cl + heat + (in ? fxOf(p, Fx::room) : 0) + (rune("isaz") ? 4 : 0) + (p.heat > 0 ? 8 : 0) +
+             1.6 * afterglow(p) + (run ? 7 : p.a == "idle" || p.sleep || seat ? 0 : 3) +
              (hi == "torch"       ? 4
               : hi == "heartlamp" ? 18
                                   : 0) +
-             (in ? 6 + ins * 16 : 0) + (camp.boon[2] ? 2 : 0) - wet * 13 + (bath ? 24 : 0) + (warmb ? 16 : 0);
+             (in ? 6 + ins * 16 : 0) + (camp.boon[2] ? 2 : 0) - soak * 15 + (bath ? 24 : 0) + (warmb ? 16 : 0);
   const Struct* lair = p.sleep ? st.get(p.sleep) : nullptr;
   const bool soft = lair && lair->t != "bedroll" && lair->t != "tent";
   if (lair) x += (lair->t == "sleepbag" ? 15 : lair->t == "tent" ? 12 : soft ? 10 : 7) + (lair->has("furs") ? ::D.upg["furs"].heat : 0);
@@ -347,7 +351,7 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
     });
     if (own) x += fxOf(p, Fx::camp);
   }
-  const double chill = w.wind * 10 * (1 - sh) * (can(p, Flag::star) ? .5 : 1), felt = air - chill + x;
+  const double chill = w.wind * 10 * (1 - sh) * (can(p, Flag::star) ? .5 : 1) * (1 + soak * .8) * (1 - .5 * std::min(1., worn(p, &Gear::wind))), felt = air - chill + x;
   p.felt = lrp(p.felt, felt, std::min(1., g * .8));
   p.air = air;
   p.shel = sh;
@@ -361,7 +365,15 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
     p.show = lrp(p.show, T, std::min(1., g * .8));
   }
   const double d = p.felt - 8;
-  p.warm = clamp(p.warm + (d > 0 ? std::min(warmb ? 4.6 : 2.4, d * .06) : d * .0165 * D->cold) * g, 0, 100);
+  /* under the open sky nobody gets warmer than the day allows: the bar settles where cold and clothes meet */
+  const double most = in || heat > 6 || bath || p.heat > 0 ? 100 : clamp(46 + d * 2.1, 0, 96);
+  const double by = d > 0 ? std::min(warmb ? 4.6 : 2.4, d * .06) : d * .0165 * D->cold * (1 + soak * .6);
+  if (d > 0 && p.warm > most) p.warm = std::max(most, p.warm - (.05 + (p.warm - most) * .004) * D->cold * g);
+  else p.warm = clamp(p.warm + by * g, 0, std::max(p.warm, most));
+  if (soak > .4 && air < -8 && !heat && !in && !p.swim && !(p.warned["stiff"] > clock)) {
+    p.warned["stiff"] = clock + 150;
+    toast("Your clothes are freezing stiff on you. Fire, or dry ones, now", p.id, "warn");
+  }
   p.heat = std::max(0., p.heat - g);
   p.wet = clamp(p.wet -
                     g * (bath        ? 20
@@ -413,7 +425,8 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
       xpAcc = 0;
       xp(p, 1.2);
     }
-  } else if (p.puff < clock) p.stam = std::min(ms, p.stam + dt * (p.a == "idle" || seat ? 15 : 9) * (heavy ? .6 : 1));
+  } else if (p.puff < clock)
+    p.stam = std::min(ms, p.stam + dt * (p.a == "idle" || seat ? 15 : 9) * (heavy ? .6 : 1) * (.55 + .45 * smooth(12, 38, p.warm)));
   p.stam = std::min(p.stam, ms);
   if (const double rg = worn(p, &Gear::regen); rg && p.hp > 0 && p.warm > 5) p.hp = std::min(top(p), p.hp + rg * g);
   if (p.warm <= 0) hurt(p, 1.0 * g, "the cold", true);
@@ -435,7 +448,7 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
   }
   if (p.hasJob) {
     const Recipe& r = *::D.recipe(p.job.r);
-    p.job.t += dt * p.job.sp * (1.05 + fxOf(p, Fx::craft));
+    p.job.t += dt * p.job.sp * (1.05 + fxOf(p, Fx::craft)) * (p.warm < 28 ? .7 : 1); /* numb fingers */
     if (p.job.t >= r.t) finishCraft(p);
   }
   if (p.fishing && !p.fish.t && clock >= p.fish.at) {
@@ -502,6 +515,7 @@ void Sim::stepWater(Player& p, double dt) {
   p.swim = depth > .95;
   if (depth > .15) {
     p.wet = std::min(100., p.wet + (p.swim ? 200 : depth * 40) * dt);
+    if (!p.swim) p.warm = std::max(0., p.warm - g * depth * .9 * (1 - std::min(.8, worn(p, &Gear::swim))));
     p.fishing = p.swim ? false : p.fishing;
   }
   if (!p.swim) {
@@ -521,6 +535,7 @@ void Sim::stepWater(Player& p, double dt) {
   }
   if (!was) {
     fx("splash", p.x, p.z);
+    p.warm = std::max(4., p.warm - 14 * (1 - std::min(.8, worn(p, &Gear::swim)))); /* the first breath */
     if (p.hasJob) {
       p.hasJob = false;
       send(J::obj({{"m", "job"}, {"j", J()}}), p.id);
@@ -535,7 +550,7 @@ void Sim::stepWater(Player& p, double dt) {
                       (1 + p.stats["iced"] * .04),
                before = p.dip;
   p.dip += g / last;
-  p.warm = std::max(0., p.warm - g * 46 / last);
+  p.warm = std::max(0., p.warm - g * 78 / last);
   const bool heavy = weight(p.inv) > cap(p), go = p.a == "swim";
   p.stam = std::max(0., p.stam - dt * ((go ? p.f & F_RUN ? 9 : 2.6 : 1.1) * (heavy ? 2.6 : 1) * (p.dip > .7 ? 1.6 : 1)));
   if (before < .5 && p.dip >= .5) toast("The cold has your hands. Turn back", p.id, "warn");

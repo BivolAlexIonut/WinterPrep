@@ -144,6 +144,7 @@ void Sim::plunge(Player& p) {
   p.hx = p.x;
   p.hz = p.z;
   p.wet = 100;
+  p.warm = std::max(6., p.warm - 26 * (1 - std::min(.7, worn(p, &Gear::swim)))); /* it takes the breath and the heat together */
   p.hasJob = p.fishing = false;
   double best = -9;
   for (int i = 0; i < 16; i++) {
@@ -180,7 +181,7 @@ void Sim::stepSunk(Player& p, double dt) {
   p.y = 0;
   const double last = 34 * std::max(.45, 1 + fxOf(p, Fx::swim) + worn(p, &Gear::swim)) * (p.grease > clock ? 1.6 : 1);
   p.dip = std::min(1.3, p.dip + dt / last);
-  p.warm = std::max(0., p.warm - dt * 40 / last);
+  p.warm = std::max(0., p.warm - dt * 62 / last);
   if (p.dip > 1) hurt(p, 6 * dt, "the ice", true);
   if (p.dead || p.down) {
     p.sunk = 0;

@@ -293,6 +293,96 @@ static void feels() {
     ok(f >= q.lo && f <= q.hi, Str(q.n) + fmt(" feels like %.0f", f));
   }
 }
+/** what clothes are worth against real cold: they buy time, they do not make a summer of it */
+static void cold() {
+  std::printf("clothes against cold\n");
+  using Set = std::vector<std::pair<int, Str>>;
+  const Set home{{BODY, "sweater"}, {HEAD, "woolhat"}}, hide{{BODY, "hidecoat"}, {HEAD, "furhat"}, {HANDS, "furmitts"}, {FEET, "hideboots"}},
+      polar{{BODY, "polarcoat"}, {HEAD, "polarhat"}, {HANDS, "furmitts"}, {FEET, "sealboots"}};
+  auto run = [&](const Set& w, double t, Sky k, bool wet, const char* a, double secs) {
+    Den d = den(7);
+    Sim& s = *d.s;
+    Player& p = *d.p;
+    s.t = t;
+    s.force = k;
+    s.mobs.clear();
+    for (const auto& [e, i] : w) {
+      p.eq[e] = {};
+      p.eq[e].i = i;
+      p.eq[e].n = 1;
+    }
+    p.warm = 80;
+    p.wet = wet ? 100 : 0;
+    double low = 80;
+    for (int i = 0; i < secs * 10; i++) {
+      p.food = p.water = p.stam = 100;
+      p.rest = 90;
+      p.hp = 100;
+      p.kos = 40;
+      p.a = a;
+      s.mobs.clear();
+      s.step(.1);
+      low = std::min(low, p.warm);
+    }
+    return std::pair{p.warm, low};
+  };
+  struct {
+    const char* n;
+    const Set* w;
+    double t;
+    Sky k;
+    bool wet;
+    const char* a;
+    double secs, lo, hi;
+  } L[] = {{"sweater, day 2 noon, walking", &home, 2.45, Sky::Clear, false, "walk", 240, 45, 95},
+           {"sweater, day 12 night, standing", &home, 12.95, Sky::Clear, false, "idle", 240, 0, 25},
+           {"hides, day 5 night, walking", &hide, 5.95, Sky::Clear, false, "walk", 240, 40, 85},
+           {"hides, day 12 night, standing", &hide, 12.95, Sky::Clear, false, "idle", 240, 15, 62},
+           {"polar furs, day 12 night, walking", &polar, 12.95, Sky::Clear, false, "walk", 240, 45, 90},
+           {"polar furs, day 12 storm, standing", &polar, 12.45, Sky::Blizzard, false, "idle", 240, 20, 70},
+           {"polar furs, soaked, day 12 night", &polar, 12.95, Sky::Clear, true, "walk", 120, 0, 40}};
+  for (const auto& q : L) {
+    const auto [e, low] = run(*q.w, q.t, q.k, q.wet, q.a, q.secs);
+    std::printf("  %-38s 80 -> %3.0f in %.0f s\n", q.n, e, q.secs);
+    ok(e >= q.lo && e <= q.hi, Str(q.n) + fmt(" ends at %.0f", e));
+  }
+}
+/** how often it storms, how deep it gets, and that the snow goes again */
+static void storms() {
+  std::printf("storms\n");
+  double most = 0, least = 9, top = 0, after = 0;
+  int seeds = 0;
+  for (int seed = 1; seed <= 12; seed++) {
+    SnowField f;
+    int n = 0;
+    bool was = false;
+    double peak = 0, low = 0, mean = 0;
+    int k = 0;
+    for (double t = .36; t < 45; t += .01) {
+      const Weather w = weatherAt(seed, t);
+      const bool b = w.kind == Sky::Blizzard;
+      if (b && !was) n++;
+      was = b;
+      f.step(.01, w.snow, w.wind, b, thawAt(seed, t));
+      peak = std::max(peak, f.deep);
+      if (t > 15) {
+        mean += f.deep;
+        k++;
+        low += f.deep < .3;
+      }
+    }
+    const double gap = 45. / n;
+    most = std::max(most, gap);
+    least = std::min(least, gap);
+    top += peak;
+    after += low / k;
+    seeds++;
+    if (seed < 5) std::printf("  seed %d: %d storms in 45 days, deepest %.2f m, mean %.2f m, shallow %.0f%% of the time\n", seed, n, peak, mean / k, low / k * 100);
+  }
+  ok(most < 4 && least > 1.8, fmt("a storm every %.1f days", most));
+  ok(top / seeds > .6, fmt("the deepest snow is only %.2f m", top / seeds));
+  ok(after / seeds > .4, fmt("shallow only %.2f of the time", after / seeds));
+}
 static void camping() {
   std::printf("camping\n");
   Den d = den(11);
@@ -2769,6 +2859,8 @@ int main(int n, char** v) {
   if (want("north")) north();
   if (want("needs")) needs();
   if (want("feels")) feels();
+  if (want("cold")) cold();
+  if (want("storms")) storms();
   if (want("camping")) camping();
   if (want("crew")) {
     std::printf("crew\n");

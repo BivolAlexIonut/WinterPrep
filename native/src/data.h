@@ -55,7 +55,7 @@ struct ItemDef {
   Str glow, rune;
   double crit = 0, chill = 0, sear = 0, bleed = 0;
   double spd = 0, reach = 0, sweep = 0, troll = 0, sea = 0, knock = 0, draw = 0, mul = 0, burn = 0, guard = 0, armor = 0, dry = 0,
-         sneak = 0, luck = 0, might = 0, swim = 0, grease = 0,
+         sneak = 0, luck = 0, might = 0, swim = 0, grease = 0, wind = 0,
          quick = 0; /** a cup makes hot drinks last, a bowl makes a meal count for more, a flask holds so many sips */
   double cup = 0, bowl = 0;
   int sips = 0;
@@ -161,7 +161,7 @@ struct Mod {
   std::vector<Str> on;
   Cost cost;
   double dmg = 0, power = 0, dur = 0, stam = 0, spd = 0, troll = 0, draw = 0, reach = 0, bleed = 0, guard = 0, warm = 0, dry = 0, carry = 0,
-         armor = 0, sneak = 0, knock = 0;
+         armor = 0, sneak = 0, knock = 0, wind = 0;
 };
 /** one thing a great beast can do. What the numbers mean depends on `k`, see boss.cpp */
 struct BossMove {
@@ -371,7 +371,7 @@ struct Gear {
   const ItemDef* def = nullptr;
   double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0,
          carry = 0, armor = 0, sneak = 0, knock = 0, crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0,
-         regen = 0, dawn = 1, want = 0, swim = 0;
+         regen = 0, dawn = 1, want = 0, swim = 0, wind = 0;
   explicit operator bool() const { return def; }
 };
 /** what an item is worth once its improvements are counted */

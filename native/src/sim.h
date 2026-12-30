@@ -241,6 +241,7 @@ struct Wild {
   void member(Mob& m, double dt);
   void troll(Mob& m, double dt);
   void dog(Mob& m, double dt);
+  bool menace(const Mob& q) const;
 };
 
 /** degrees on the upper bench */ double saunaHeat(double stones, double steam);

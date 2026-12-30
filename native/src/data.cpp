@@ -101,6 +101,7 @@ void loadData(std::string_view text) {
     N(might);
     N(swim);
     N(grease);
+    N(wind);
     N(quick);
     N(cup);
     N(bowl);
@@ -390,6 +391,7 @@ void loadData(std::string_view text) {
     N(armor);
     N(sneak);
     N(knock);
+    N(wind);
     S(need);
     S(glow);
     S(rune);
@@ -619,6 +621,7 @@ Gear gear(const Stack& s) {
   g.guard = d.guard;
   g.warm = d.warm;
   g.dry = d.dry;
+  g.wind = d.wind;
   g.armor = d.armor;
   g.sneak = d.sneak;
   g.knock = d.knock;
@@ -644,6 +647,7 @@ Gear gear(const Stack& s) {
     g.guard += q->guard;
     g.warm += q->warm;
     g.dry += q->dry;
+    g.wind += q->wind;
     g.carry += q->carry;
     g.armor += q->armor;
     g.sneak += q->sneak;
