@@ -246,7 +246,8 @@ inline const char* const G_FLAT_FS = "in vec4 vC; out vec4 o; void main(){ o=vC;
 inline const char* const G_GHOST_FS = R"(
 in vec3 vW,vN; in vec4 vC,vI; in vec2 vT,vP; in float vL,vM; out vec4 o; uniform vec4 uTintC; uniform float uOk; uniform sampler2D uFol; void main(){ if(uTintC.a<0.&&texture(uFol,vT).a<.36) discard; vec3 N=normalize(vN),V=normalize(uEye.xyz-vW); o=vec4(light(vC.rgb*uTintC.rgb,N,V,vW,-1.)+(uOk>.5?vec3(.005,.039,.009):vec3(.051,.005,.002)),.62); })";
 // ---------------------------------------------------------------- after the picture is drawn
-inline const char* const G_FULL_VS = "out vec2 v; void main(){ v=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(v*2.-1.,0.,1.); }";
+inline const char* const G_FULL_VS =
+    "out vec2 v; void main(){ v=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(v*2.-1.,0.,1.); }";
 /** soft contact shadows from the depth alone */
 inline const char* const G_AO_FS = R"(
 in vec2 v; out vec4 o; uniform sampler2D uDepth; uniform vec4 uPr; uniform vec2 uPx;
