@@ -31,9 +31,9 @@ struct Growth {
   bool ok = false;
   Str why;
   std::vector<GrowPiece> add;
-  std::vector<RoofForm> roof;  /** the roof as it will lie, gables and all */
-  std::vector<int> rm;         /** what has to go: a wall that becomes a door, a roof that moves up */
-  Cost cost;                   /** before any discount; what is taken down comes back whole */
+  std::vector<RoofForm> roof; /** the roof as it will lie, gables and all */
+  std::vector<int> rm;        /** what has to go: a wall that becomes a door, a roof that moves up */
+  Cost cost;                  /** before any discount; what is taken down comes back whole */
   double x = 0, z = 0, y = 0;
 };
 Growth grow(const WorldState& st, const GrowSpec& s, double x, double z, double y);

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(morketid VERSION 2.11.0 LANGUAGES C CXX)
+project(morketid VERSION 2.12.0 LANGUAGES C CXX)
 if(WIN32)
   enable_language(RC)
 endif()

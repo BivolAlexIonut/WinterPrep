@@ -43,7 +43,9 @@ struct Script {
       if (c == ',') rows.push_back("");
       else rows.back() += c;
     const int cx = cellOf(me.x) - (int)rows[0].size() / 2, cz = cellOf(me.z) - (int)rows.size() / 2;
-    auto on = [&](int x, int z) { return z >= 0 && z < (int)rows.size() && x >= 0 && x < (int)rows[(size_t)z].size() && rows[(size_t)z][(size_t)x] == 'X'; };
+    auto on = [&](int x, int z) {
+      return z >= 0 && z < (int)rows.size() && x >= 0 && x < (int)rows[(size_t)z].size() && rows[(size_t)z][(size_t)x] == 'X';
+    };
     const Bed at{0, 0, y}, top{0, 0, y + STOREY};
     for (int z = 0; z <= (int)rows.size(); z++)
       for (int x = 0; x <= 24; x++) {

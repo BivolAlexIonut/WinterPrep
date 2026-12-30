@@ -1,0 +1,33 @@
+# 2.12: roofs of every plan, and a way out for the smoke of every fire
+new 7
+wait .2
+key Return
+run .3
+full
+safe
+quiet
+time 11
+sky clear
+snow .3
+empty
+soil meadow
+layout XXXX....XX..,XXXX....XXXX,XXXX....XXXX,.XX.....XX..,.XX..XX.....,.....XXXXX..,.X...XXXXX..,XXX..XX.....,.X..........
+put hearth -9 -5 0
+put stove -7 -5 0
+put campfire 5 -5 0
+put forge 6.6 -7 0
+sim .4
+walkto 0 13
+cam .6 .75 34 0 0 -13
+run .4
+shot 80-roofs.bmp
+camoff
+tp 150 176
+house
+sim .3
+put kakkel 1.6 2 0
+run .4
+shot 81-flues.bmp
+snow .7
+run .3
+shot 82-deep.bmp

@@ -627,7 +627,8 @@ static void roofs() {
             low |= h < PITCH * .049;
             high |= h > PITCH * 12;
             // steep steps only where a gable stands: along the line between two tiles, never inside one
-            const double h2 = f.h(t, t.x * 2 + std::min(1.999, u + .01), t.z * 2 + v), h3 = f.h(t, t.x * 2 + u, t.z * 2 + std::min(1.999, v + .01));
+            const double h2 = f.h(t, t.x * 2 + std::min(1.999, u + .01), t.z * 2 + v),
+                         h3 = f.h(t, t.x * 2 + u, t.z * 2 + std::min(1.999, v + .01));
             torn |= std::fabs(h2 - h) > PITCH * .011 || std::fabs(h3 - h) > PITCH * .011;
           }
       }

@@ -20,6 +20,10 @@ Where to go for the usual kinds of change, and what checks them.
 | Keys and hands | `src/app_hands.cpp` |
 | What stands where in the picture | `src/view*.cpp`; what a frame costs is in `Pools::draw` and `Renderer::draw` in `src/render.cpp` |
 | Models | `tools/rig/*.py` (Blender's Python module), then `tools/assets.mjs --pack-only` and `tools/pack.mjs` |
+| How a surface looks: wood, stone, bark, snow, the kinds of ground | `tools/rig/photos.py` picks the photograph for each layer and says how strong its colour and relief are; `calm()` in `src/assets.cpp` how much of a model's own colour is left; `G_LIT_FS` and `G_GROUND_FS` in `src/shaders.h` how layers are laid on each other |
+| Trees, stones, the sprigs on the trees | `tools/rig/trees.py`, `stone.py`, `sprigs.py` |
+| Roofs | the shape for any plan in `src/roof.cpp`, the picture in `src/viewroof.cpp` |
+| Pipes, chimneys, hoods | `flue` of a building in `game.json`: kind (1 pipe, 2 stone, 3 hood), right, front, height, width; the pieces in `tools/rig/flue.py` |
 | Sounds | `data/sounds.json`, see `tools/sound/README.md` |
 
 What the parts of a split file share is in `<name>_in.h` (`sim_in.h`, `ui_in.h`, `app_in.h`, `view_in.h`).
@@ -34,8 +38,8 @@ clang-format -i --style=file src/*.cpp src/*.h tests/*.cpp
 ./build/rules_test data/game.json 8 3000 growing
 ```
 
-The last word picks one group: `content`, `cold`, `storms`, `growing`, `outfit`, `pace`, `needs`, `bosses`, `saves`, `fuzz` and more, see the end of `tests/rules_test.cpp`. Without it everything runs.
+The last word picks one group: `content`, `cold`, `storms`, `growing`, `roofs`, `outfit`, `pace`, `needs`, `bosses`, `saves`, `fuzz` and more, see the end of `tests/rules_test.cpp`. Without it everything runs.
 
-Is it slower? A script with the line `bench` prints triangles, calls and milliseconds for every part of a picture, `hitches` the longest wait for a new creature, and `rules_test … pace` the slowest step of the rules. Measure before, change one thing, measure again, and compare two pictures.
+Is it slower? On a machine without a graphics card set `MORKETID_PLAIN=1` before you measure: such a machine unpacks compressed surfaces slowly, a real card does it for nothing. A script with the line `bench` prints triangles, calls and milliseconds for every part of a picture, `hitches` the longest wait for a new creature, and `rules_test … pace` the slowest step of the rules. Measure before, change one thing, measure again, and compare two pictures.
 
 What a player's computer predicts and what the host decides must agree: a rule that both need belongs in the `rules` library (see `CMakeLists.txt`) and is called from both.

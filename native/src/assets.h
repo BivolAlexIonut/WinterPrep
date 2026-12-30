@@ -105,7 +105,7 @@ struct Assets {
   int add(const Str& name, const Etched& e); /** the same for a shape that comes and goes: one name is one place, `free` gives it back */
   int shape(const Str& name, const Wrought& s);
   void free(const Str& name);
-   /** animals are unpacked the first time one comes near, not all at start */
+  /** animals are unpacked the first time one comes near, not all at start */
   Rig& rig(const Str& kind);
   void prepare();
   void settle();

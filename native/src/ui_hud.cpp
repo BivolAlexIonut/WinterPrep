@@ -78,11 +78,11 @@ void Ui::goal(double y) {
     }
   const Str a = G ? G->title : "The valley is yours", b = G ? G->hint : "Stay as long as you like.";
   const int left = iceil(SUN_DAY - g.t);
-  const Str s = !G                  ? ""
+  const Str s = !G                   ? ""
                 : g.won || left <= 0 ? "The sun is back."
-                : isPolarNight(g.t) ? "Polar night. The sun returns in " + S(left) + " days."
-                : g.t < 6           ? "The days are shrinking."
-                                    : "The sun returns in " + S(left) + " days.";
+                : isPolarNight(g.t)  ? "Polar night. The sun returns in " + S(left) + " days."
+                : g.t < 6            ? "The days are shrinking."
+                                     : "The sun returns in " + S(left) + " days.";
   const double w = 226, ah = c.paraH(a, w, 16.5, BOLD, 21), bh = c.paraH(b, w, 14.5, PLAIN, 19),
                sh = s.empty() ? 0 : c.paraH(s, w, 14.5, PLAIN, 19) + 5, h = ah + bh + sh + 23;
   const Rect r{14, y, 252, h};

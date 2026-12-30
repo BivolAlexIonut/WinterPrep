@@ -148,8 +148,8 @@ struct Maker {
         at(i, j + 1, x2, z2);
         at(i + 1, j + 1, x3, z3);
         const double mid = tileH(t, (x0 + x3) / 2, (z0 + z3) / 2);
-        const bool one = std::fabs(mid - (tileH(t, x0, z0) + tileH(t, x3, z3)) / 2) <=
-                         std::fabs(mid - (tileH(t, x1, z1) + tileH(t, x2, z2)) / 2) + 1e-9;
+        const bool one =
+            std::fabs(mid - (tileH(t, x0, z0) + tileH(t, x3, z3)) / 2) <= std::fabs(mid - (tileH(t, x1, z1) + tileH(t, x2, z2)) / 2) + 1e-9;
         int q[6] = {a, c, e, a, e, d};
         if (!one) {
           const int w[6] = {a, c, d, c, e, d};
@@ -196,7 +196,8 @@ struct Maker {
   /** a strip that hangs over the edge of the wall, and what one sees of the layers at its rim */
   void rim(const RoofForm::Tile& t, int e, int k, Side sd) {
     const double w = sd == Eave ? EAVE : GABLE, u0 = k * G, u1 = u0 + G;
-    sheet(t, 1, 3, [&](int i, int j, double& x, double& z) { step(t, e, i ? u1 : u0, j == 3 ? w : w * j * (sd == Eave ? .36 : .42), x, z); });
+    sheet(t, 1, 3,
+          [&](int i, int j, double& x, double& z) { step(t, e, i ? u1 : u0, j == 3 ? w : w * j * (sd == Eave ? .36 : .42), x, z); });
     double x0, z0, x1, z1;
     step(t, e, u0, w, x0, z0);
     step(t, e, u1, w, x1, z1);
@@ -224,7 +225,9 @@ struct Maker {
       step(t, e, u1, w + .045, X1, Z1);
       const uint32_t red = 0xa8322d;
       const float m = coatB(red);
-      auto pt = [&](bool end, bool far, double y) { return V3(end ? (far ? X1 : x1) : (far ? X0 : x0), (end ? h1 : h0) + y, end ? (far ? Z1 : z1) : (far ? Z0 : z0)); };
+      auto pt = [&](bool end, bool far, double y) {
+        return V3(end ? (far ? X1 : x1) : (far ? X0 : x0), (end ? h1 : h0) + y, end ? (far ? Z1 : z1) : (far ? Z0 : z0));
+      };
       auto face = [&](V3 a, V3 b, V3 c, V3 d, double v0, double v1) {
         if (turn) std::swap(b, d);
         const V3 n = norm(cross(b - a, d - a));
@@ -287,7 +290,8 @@ struct Maker {
     where(1, 0, x1, z1);
     where(1, 1, x2, z2);
     where(0, 1, x3, z3);
-    V3 p(cx, f.y + tileH(t, cx, cz), cz), q(x1, f.y + tileH(t, x1, z1), z1), r(x2, f.y + tileH(t, x2, z2), z2), s_(x3, f.y + tileH(t, x3, z3), z3);
+    V3 p(cx, f.y + tileH(t, cx, cz), cz), q(x1, f.y + tileH(t, x1, z1), z1), r(x2, f.y + tileH(t, x2, z2), z2),
+        s_(x3, f.y + tileH(t, x3, z3), z3);
     if (cross(q - p, s_ - p).y > 0) std::swap(q, s_);
     quad(p, q, r, s_, 0x946941, WOOD, .5f, 0, .3, 0, .3);
   }
@@ -337,8 +341,8 @@ struct Maker {
                 double x0, z0, x1, z1;
                 step(t, e, from, 0, x0, z0);
                 step(t, e, to, 0, x1, z1);
-                rod(V3(x0, f.y + y, z0), V3(x1, f.y + y, z1), LOG_R, LOG_R, row % 2 ? 0x946941 : 0xa87b4f, WOOD, coatA(row % 2 ? 0x946941 : 0xa87b4f), 9,
-                    from > .01 || to < 1.99 ? 0xd9b27c : 0, (e & 1 ? z0 : x0) + row * 1.3);
+                rod(V3(x0, f.y + y, z0), V3(x1, f.y + y, z1), LOG_R, LOG_R, row % 2 ? 0x946941 : 0xa87b4f, WOOD,
+                    coatA(row % 2 ? 0x946941 : 0xa87b4f), 9, from > .01 || to < 1.99 ? 0xd9b27c : 0, (e & 1 ? z0 : x0) + row * 1.3);
               }
               from = -1;
             }
@@ -362,7 +366,8 @@ struct Maker {
     }
     for (int e = 0; e < 4; e++) { // the corner between this side and the next
       const int g = (e + 1) & 3;
-      const Side a = sd[e][e == 0 || e == 2 ? (g == 1 ? N - 1 : 0) : (g == 2 ? N - 1 : 0)], b = sd[g][g == 0 || g == 2 ? (e == 1 ? N - 1 : 0) : (e == 2 ? N - 1 : 0)];
+      const Side a = sd[e][e == 0 || e == 2 ? (g == 1 ? N - 1 : 0) : (g == 2 ? N - 1 : 0)],
+                 b = sd[g][g == 0 || g == 2 ? (e == 1 ? N - 1 : 0) : (e == 2 ? N - 1 : 0)];
       auto free_ = [](Side q) { return q == Eave || q == Gable; };
       if (free_(a) && free_(b) && !f.tile(t.x + DX[e] + DX[g], t.z + DZ[e] + DZ[g])) corner(t, e, g, a, b);
     }
@@ -370,9 +375,8 @@ struct Maker {
   void make() {
     std::vector<size_t> order(f.tiles.size());
     for (size_t i = 0; i < order.size(); i++) order[i] = i;
-    std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
-      return std::tie(f.tiles[a].c, f.tiles[a].c2) < std::tie(f.tiles[b].c, f.tiles[b].c2);
-    });
+    std::stable_sort(order.begin(), order.end(),
+                     [&](size_t a, size_t b) { return std::tie(f.tiles[a].c, f.tiles[a].c2) < std::tie(f.tiles[b].c, f.tiles[b].c2); });
     std::vector<std::pair<size_t, size_t>> part; // shape, first loose corner
     const size_t first = out.size();
     int n = 0;
@@ -431,7 +435,8 @@ void View::layRoofs(int snow) {
   std::vector<V4> warm;
   for (const auto& [id, s] : st.structs)
     if (s->d->flue.kind)
-      if (const Flue f = flueOf(st, forms, *s); f.kind && f.roof > -1e8) warm.push_back({(float)f.x, (float)f.z, (float)(f.kind == Flue::Stone ? .42 : f.r + .06), 0});
+      if (const Flue f = flueOf(st, forms, *s); f.kind && f.roof > -1e8)
+        warm.push_back({(float)f.x, (float)f.z, (float)(f.kind == Flue::Stone ? .42 : f.r + .06), 0});
   for (int h : roofs) pools.del(h);
   roofs.clear();
   for (const auto& l : roofParts)

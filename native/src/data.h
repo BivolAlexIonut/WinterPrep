@@ -242,16 +242,17 @@ struct ErrandDef {
 };
 
 // ---------------------------------------------------------------- survivors and skills
-#define FXS(X)                                                                                                                         \
-  X(hp)                                                                                                                                \
-  X(stam)                                                                                                                              \
-  X(speed)                                                                                                                             \
-  X(carry)                                                                                                                             \
-  X(chop)                                                                                                                              \
-  X(mine)                                                                                                                              \
-  X(melee) X(bow) X(log) X(ore) X(wear) X(fuel) X(hunger) X(tired) X(cold) X(food) X(extra) X(portion) X(fish) X(craft) X(bhp) X(cost) \
-      X(upg) X(refund) X(room) X(scent) X(sneak) X(loot) X(keep) X(trap) X(guard) X(heal) X(trade) X(kos) X(heavy) X(learn) X(deep)    \
-          X(camp) X(far) X(ski) X(load) X(dodge) X(rough) X(swim)
+#define FXS(X)                                                                                                                       \
+  X(hp)                                                                                                                              \
+  X(stam)                                                                                                                            \
+  X(speed)                                                                                                                           \
+  X(carry)                                                                                                                           \
+  X(chop)                                                                                                                            \
+  X(mine)                                                                                                                            \
+  X(melee)                                                                                                                           \
+  X(bow) X(log) X(ore) X(wear) X(fuel) X(hunger) X(tired) X(cold) X(food) X(extra) X(portion) X(fish) X(craft) X(bhp) X(cost) X(upg) \
+      X(refund) X(room) X(scent) X(sneak) X(loot) X(keep) X(trap) X(guard) X(heal) X(trade) X(kos) X(heavy) X(learn) X(deep) X(camp) \
+          X(far) X(ski) X(load) X(dodge) X(rough) X(swim)
 enum class Fx {
 #define X(n) n,
   FXS(X)

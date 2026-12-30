@@ -461,8 +461,7 @@ void View::cutaway() {
   if (nl != vl) {
     vl = nl;
     for (const auto& [id, s] : st.structs)
-      if (s->l || s->t == "stairs" || s->d->flue.kind)
-        redo.insert(id);
+      if (s->l || s->t == "stairs" || s->d->flue.kind) redo.insert(id);
     std::vector<int> up;
     for (const auto& [id, i] : st.items)
       if (i.high) up.push_back(id);
@@ -558,7 +557,10 @@ Struct* View::over(double px, double py) {
     double d = 1e9;
     if (s.t == "roof") {
       if (inside > .5 || s.l > vl) return;
-      const double lo[3] = {s.x - 1, s.y - .1, s.z - 1}, hi[3] = {s.x + 1, s.y + 1.1, s.z + 1}, O[3] = {q.o.x, q.o.y, q.o.z},
+      double h = 0;
+      for (const RoofForm& f : roofing())
+        if (const RoofForm::Tile* t = f.tile(cellOf(s.x), cellOf(s.z)); t && t->id == s.id) h = f.h(*t, s.x, s.z);
+      const double lo[3] = {s.x - 1, s.y + h - .5, s.z - 1}, hi[3] = {s.x + 1, s.y + h + .7, s.z + 1}, O[3] = {q.o.x, q.o.y, q.o.z},
                    K[3] = {q.d.x, q.d.y, q.d.z};
       double t0 = 0, t1 = 1e9;
       for (int a = 0; a < 3; a++) {
@@ -720,8 +722,8 @@ void View::update(double dt, double rdt) {
 void View::light(double dt) {
   const Weather& w = g.w;
   const double t = g.t, alt = sunAlt(t), day = dayLight(t), cl = w.cloud, hr = (hourOf(t) - 12) / 24 * PI * 2,
-               sunUp = smooth(-3.5, 2.5, alt), moonK = 1 - smooth(-9, -2, alt);
-  const bool moon = moonK > .5;
+               sunUp = smooth(-3.5, 2.5, alt);
+  const bool moon = alt < -8;
   if (moon) {
     const double ma = std::sin(t * 6.28) * .7 + 2.3;
     sunDir = {std::sin(ma) * .62, .78, std::cos(ma) * .62};
@@ -735,11 +737,11 @@ void View::light(double dt) {
   const V3 c(m::round((g.x - std::sin(yaw) * fwd) / S) * S, g.y, m::round((g.z - std::cos(yaw) * fwd) / S) * S);
   if (tick % q.shadowEvery == 0) f.shadow = M4::ortho(sr, sr, 1, 130) * M4::look(c + sunDir * 70, c);
   // while the sun is just under the ridge the whole southern sky is a lamp: rose light from low down, long soft shade
-  const double tw = moon ? 0 : smooth(-5.5, -3, alt) * (1 - sunUp);
+  const double tw = moon ? 0 : smooth(-8.4, -4.5, alt) * (1 - sunUp);
   const V3 sc = moon ? V3(.56, .70, 1) : mix(SUNC(alt), V3(1, .80, .78), tw);
-  const double sunI = moon ? 1.35 * smooth(.5, .9, moonK) * (1 - cl * .7) : 3.5 * sunUp * (1 - cl * .82) + 1.15 * tw * (1 - cl * .7);
+  const double sunI = moon ? 1.35 * smooth(-7.6, -11, alt) * (1 - cl * .7) : 3.5 * sunUp * (1 - cl * .82) + 1.15 * tw * (1 - cl * .7);
   const V3 sky = mix(SKYC(alt), V3(.62, .68, .76), cl * .4 * day), gnd = GNDC(alt);
-  const double hemi = lrp(1.08, 1.42, day) * lrp(1, .8, cl * (1 - day)) * lrp(1, .62, inside * .8);
+  const double hemi = lrp(1.24, 1.42, day) * lrp(1, .8, cl * (1 - day)) * lrp(1, .62, inside * .8);
   const V3 fog = mix(FOGC(alt), V3(.60, .67, .76) * lrp(.16, 1, day), clamp(cl * .7));
   const double stormy = w.kind == Sky::Blizzard ? w.wind : 0,
                dens = lrp(lrp(.0045, .030, w.fog * (w.kind == Sky::Blizzard ? .55 : 1)) + stormy * .012, .003, inside * .85) *
@@ -785,6 +787,7 @@ void View::light(double dt) {
   p.tint = {1 + inside * .05, 1, 1 - inside * .05};
   p.bloom = lrp(.34, .14, day) * lrp(1, .35, hearth.in);
   p.expose *= lrp(1, .82, hearth.in);
+  if (!q.aces) p.expose *= lrp(1, .80, sunUp * (1 - inside)); // without the film curve bright snow would burn out
 }
 void View::render(GLuint out) {
   std::vector<Actor*> l;

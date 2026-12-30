@@ -108,7 +108,8 @@ static Raw raw(const Str& k, bool skin) {
 }
 /** the palette was made for flat colours. On photographed wood and stone the same strength looks like toys: less of it, layer by layer */
 static void calm(uint8_t* c, uint16_t layer, uint16_t) {
-  static const float K[20] = {.86f, .62f, .8f, .60f, .66f, .84f, .55f, .55f, .7f, .8f, .95f, .92f, .82f, .72f, 1, .70f, 1, .74f, .92f, .55f};
+  static const float K[20] = {.86f, .62f, .8f,  .60f, .66f, .84f, .55f, .55f, .7f,  .8f,
+                              .95f, .92f, .82f, .72f, 1,    .70f, 1,    .74f, .92f, .55f};
   static const float D[20] = {1, .86f, .92f, .88f, .92f, .92f, .92f, .9f, 1, .95f, 1, 1, 1, .9f, 1, .92f, 1, .9f, 1, .92f};
   const int l = layer >> 11;
   if (l > 19 || c[3] < 230) return;
@@ -345,7 +346,7 @@ template <class V> static void round_(std::vector<V>& v, size_t base, size_t ver
 }
 static void buffer(GLenum kind, GLuint& b, const void* d, size_t n);
 /** room behind the models of the pack for what is made while playing */ static constexpr size_t ROOM_V = 90000, ROOM_I = 330000,
-                                                                                                     SHAPE_V = 480000, SHAPE_I = 2400000;
+                                                                                                 SHAPE_V = 480000, SHAPE_I = 2400000;
 void Assets::still() {
   if (!own) own = models.size();
   while (models.size() > own) {
@@ -408,7 +409,8 @@ void Assets::still() {
         P.v.assign(v.begin() + b, v.begin() + e);
         m.err = 0;
         // trunks and stones are made round already
-        static const char* const ROUND[] = {"spruce", "pine", "birch", "sapling", "rock", "boulder", "mossrock", "crag", "pick_stone", "pebbles", "lit_stones", "flue_stone", "hearth"};
+        static const char* const ROUND[] = {"spruce", "pine",       "birch",   "sapling",    "rock",       "boulder", "mossrock",
+                                            "crag",   "pick_stone", "pebbles", "lit_stones", "flue_stone", "hearth"};
         const bool done = std::any_of(std::begin(ROUND), std::end(ROUND), [&](const char* q_) { return starts(m.name, q_); });
         const bool flat = m.leafy || done || m.count > 36000 || (e - b) * 2.6 > 65000;
         if (flat) P.i.assign(ix.begin() + m.start, ix.begin() + m.start + m.count);
@@ -657,7 +659,8 @@ void Assets::photos(int px) {
           for (int v = 0; v < k; v++)
             for (int u = 0; u < k; u++) {
               const size_t q = ((size_t)(a.h - 1 - (j * k + v)) * a.w + i * k + u) * 3;
-              s[0] += a.px[q], s[1] += a.px[q + 1], s[2] += a.px[q + 2], s[3] += b.px[q + 2], s[4] += b.px[q] - 127.5f, s[5] += b.px[q + 1] - 127.5f;
+              s[0] += a.px[q], s[1] += a.px[q + 1], s[2] += a.px[q + 2], s[3] += b.px[q + 2], s[4] += b.px[q] - 127.5f,
+                  s[5] += b.px[q + 1] - 127.5f;
             }
           for (int c = 0; c < 6; c++) t[((size_t)j * px + i) * 6 + c] = s[c] / (k * k);
         }
@@ -719,7 +722,9 @@ void Assets::photos(int px) {
     gl.BindTexture(GL_TEXTURE_2D_ARRAY, *t);
     gl.PixelStorei(GL_UNPACK_ALIGNMENT, 1);
     for (int m = 0; m < levels; m++)
-      if (s3) gl.CompressedTexImage3D(GL_TEXTURE_2D_ARRAY, m, (GLenum)f, wide(m), wide(m), L, 0, (GLsizei)(*d)[(size_t)m].size(), (*d)[(size_t)m].data());
+      if (s3)
+        gl.CompressedTexImage3D(GL_TEXTURE_2D_ARRAY, m, (GLenum)f, wide(m), wide(m), L, 0, (GLsizei)(*d)[(size_t)m].size(),
+                                (*d)[(size_t)m].data());
       else gl.TexImage3D(GL_TEXTURE_2D_ARRAY, m, GL_RGBA8, wide(m), wide(m), L, 0, GL_RGBA, GL_UNSIGNED_BYTE, (*d)[(size_t)m].data());
     for (GLenum w : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) gl.TexParameteri(GL_TEXTURE_2D_ARRAY, w, GL_REPEAT);
     gl.TexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);

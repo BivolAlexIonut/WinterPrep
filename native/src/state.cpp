@@ -1016,4 +1016,3 @@ Placed WorldState::place(const Str& t, double x, double z, double rot, int l) co
         if (dist(q.x, q.z, x, z) < 14 && obb(x, z, .4, q.x, q.z, q.rot, b.hx, b.hz).hit) why = "Something is in the way";
   return done(why);
 }
-
