@@ -1,18 +1,38 @@
 #include "grow.h"
 static const int DX[4] = {0, 1, 0, -1}, DZ[4] = {-1, 0, 1, 0};
 const std::vector<GrowPlan> GROWS{
-    {"room", "Room", "wall_window", "A room against the outside of a wall. It gets floor, walls, windows and roof, and a way in from the house.", true, true, true, true, true, false, 3, 2},
-    {"storey", "Storey", "loft", "The roof goes up and a floor goes in under it, with stairs. Over the whole house, or only a part of it.", true, true, true, false, false, true, 3, 3},
-    {"tower", "Tower", "stairs", "A room with another room on top, and stairs between. From up there you see them coming.", true, true, true, true, true, false, 2, 3},
-    {"veranda", "Veranda", "railing", "A deck along the wall with a roof on carved posts, and a railing round it. No walls.", true, true, false, false, false, false, 3, 1},
-    {"balcony", "Balcony", "wall_glass", "Out from an upper storey, with a railing and a door.", true, true, false, false, false, false, 2, 1},
-    {"porch", "Porch", "wall_door", "A small hall with a door at each end. The cold stops there, and so does the snow on your boots.", true, true, true, true, true, false, 2, 1},
-    {"sun", "Glass room", "wall_glass", "Tall windows on every side. In the dark months you lie there and look at the northern lights.", true, true, false, true, false, false, 3, 2},
-    {"store", "Stone store", "wall_stone", "Thick stone, no windows and one heavy door. Nothing gets in, and nothing freezes.", true, true, false, true, false, false, 2, 2},
-    {"open", "Open it up", "wall_arch", "Point at a wall between two rooms, and it becomes one large room, an arch or a door.", false, false, false, true, false, false, 1, 1}};
+    {"room", "Room", "wall_window",
+     "A room against the outside of a wall. It gets floor, walls, windows and roof, and a way in from the house.", true, true, true, true,
+     true, false, 3, 2},
+    {"storey", "Storey", "loft", "The roof goes up and a floor goes in under it, with stairs. Over the whole house, or only a part of it.",
+     true, true, true, false, false, true, 3, 3},
+    {"tower", "Tower", "stairs", "A room with another room on top, and stairs between. From up there you see them coming.", true, true,
+     true, true, true, false, 2, 3},
+    {"veranda", "Veranda", "railing", "A deck along the wall with a roof on carved posts, and a railing round it. No walls.", true, true,
+     false, false, false, false, 3, 1},
+    {"balcony", "Balcony", "wall_glass", "Out from an upper storey, with a railing and a door.", true, true, false, false, false, false, 2,
+     1},
+    {"porch", "Porch", "wall_door", "A small hall with a door at each end. The cold stops there, and so does the snow on your boots.", true,
+     true, true, true, true, false, 2, 1},
+    {"sun", "Glass room", "wall_glass", "Tall windows on every side. In the dark months you lie there and look at the northern lights.",
+     true, true, false, true, false, false, 3, 2},
+    {"store", "Stone store", "wall_stone", "Thick stone, no windows and one heavy door. Nothing gets in, and nothing freezes.", true, true,
+     false, true, false, false, 2, 2},
+    {"open", "Open it up", "wall_arch", "Point at a wall between two rooms, and it becomes one large room, an arch or a door.", false,
+     false, false, true, false, false, 1, 1}};
 J GrowSpec::json() const {
-  return J::obj({{"plan", plan}, {"w", w}, {"d", d}, {"floor", floor}, {"wall", wall}, {"way", way}, {"light", light}, {"out", out ? 1 : 0},
-                 {"whole", whole ? 1 : 0}, {"p", c}, {"p2", c2}, {"rp", rc}});
+  return J::obj({{"plan", plan},
+                 {"w", w},
+                 {"d", d},
+                 {"floor", floor},
+                 {"wall", wall},
+                 {"way", way},
+                 {"light", light},
+                 {"out", out ? 1 : 0},
+                 {"whole", whole ? 1 : 0},
+                 {"p", c},
+                 {"p2", c2},
+                 {"rp", rc}});
 }
 GrowSpec GrowSpec::from(const J& j) {
   GrowSpec s;
@@ -62,9 +82,10 @@ struct Draft {
   void drop(int id) {
     if (Struct* q = st.get(id)) {
       if (id > 0) g.rm.push_back(id);
-      else g.add.erase(std::remove_if(g.add.begin(), g.add.end(),
-                                      [&](const GrowPiece& a) { return a.t == q->t && a.p.l == q->l && dist(a.p.x, a.p.z, q->x, q->z) < .1; }),
-                       g.add.end());
+      else
+        g.add.erase(std::remove_if(g.add.begin(), g.add.end(),
+                                   [&](const GrowPiece& a) { return a.t == q->t && a.p.l == q->l && dist(a.p.x, a.p.z, q->x, q->z) < .1; }),
+                    g.add.end());
       st.remove(id);
     }
   }
@@ -154,7 +175,8 @@ struct Draft {
     for (int e = 0; e < 4; e++) {
       std::map<int, std::vector<int>> rows;
       for (const Cell& c : in)
-        if (!deck(c.x + DX[e], c.z + DZ[e], l) && !st.side(c.x, c.z, e, l) && !skip.count({ck(c.x, c.z, l), e})) rows[e & 1 ? c.x : c.z].push_back(e & 1 ? c.z : c.x);
+        if (!deck(c.x + DX[e], c.z + DZ[e], l) && !st.side(c.x, c.z, e, l) && !skip.count({ck(c.x, c.z, l), e}))
+          rows[e & 1 ? c.x : c.z].push_back(e & 1 ? c.z : c.x);
       for (auto& [row, v] : rows) {
         std::sort(v.begin(), v.end());
         for (int i = 0; i < (int)v.size(); i++) ok &= wall(e & 1 ? row : v[i], e & 1 ? v[i] : row, e, l, lit(i, (int)v.size()));
@@ -231,7 +253,8 @@ Spot edgeNear(const WorldState& st, double x, double z, int l) {
     if (c.l != l || std::fabs(f->x - x) > 14 || std::fabs(f->z - z) > 14) continue;
     for (int e = 0; e < 4; e++) {
       if (st.floors.count(ck(c.x + DX[e], c.z + DZ[e], l))) continue;
-      const double mx = c.x * 2 + 1 + DX[e], mz = c.z * 2 + 1 + DZ[e], tx = std::fabs(DZ[e]) * clamp(x - mx, -1, 1), tz = std::fabs(DX[e]) * clamp(z - mz, -1, 1);
+      const double mx = c.x * 2 + 1 + DX[e], mz = c.z * 2 + 1 + DZ[e], tx = std::fabs(DZ[e]) * clamp(x - mx, -1, 1),
+                   tz = std::fabs(DX[e]) * clamp(z - mz, -1, 1);
       const double q = dist(mx + tx, mz + tz, x, z) + ((x - mx) * DX[e] + (z - mz) * DZ[e] < -.2 ? .35 : 0);
       if (q < b.d) b = {c.x, c.z, e, q};
     }

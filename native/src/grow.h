@@ -4,13 +4,14 @@
 #pragma once
 #include "state.h"
 struct GrowSpec {
-  Str plan = "room";                              /** room, storey, tower, veranda, balcony, porch, sun, store, open */
-  int w = 3, d = 2;                               /** tiles along the wall, and out from it */
-  Str floor = "floor", wall = "wall", way = "wall_arch"; /** what lies underfoot, what the walls are, how one gets in: door, arch or nothing */
-  int light = 1;                                  /** windows: none, a few, many, all glass */
-  bool out = false;                               /** a door to the outside as well */
-  bool whole = true;                              /** a storey over the whole house, or only over w by d tiles */
-  int c = 0, c2 = 0, rc = 0;                      /** paint for walls, for trim, for the roof */
+  Str plan = "room"; /** room, storey, tower, veranda, balcony, porch, sun, store, open */
+  int w = 3, d = 2;  /** tiles along the wall, and out from it */
+  Str floor = "floor", wall = "wall",
+      way = "wall_arch";     /** what lies underfoot, what the walls are, how one gets in: door, arch or nothing */
+  int light = 1;             /** windows: none, a few, many, all glass */
+  bool out = false;          /** a door to the outside as well */
+  bool whole = true;         /** a storey over the whole house, or only over w by d tiles */
+  int c = 0, c2 = 0, rc = 0; /** paint for walls, for trim, for the roof */
   J json() const;
   static GrowSpec from(const J& j);
 };
@@ -30,8 +31,8 @@ struct Growth {
   Str why;
   std::vector<GrowPiece> add;
   std::vector<RoofPiece> roof; /** the roof as it will lie, gables and all */
-  std::vector<int> rm; /** what has to go: a wall that becomes a door, a roof that moves up */
-  Cost cost;           /** before any discount; what is taken down comes back whole */
+  std::vector<int> rm;         /** what has to go: a wall that becomes a door, a roof that moves up */
+  Cost cost;                   /** before any discount; what is taken down comes back whole */
   double x = 0, z = 0, y = 0;
 };
 Growth grow(const WorldState& st, const GrowSpec& s, double x, double z, double y);

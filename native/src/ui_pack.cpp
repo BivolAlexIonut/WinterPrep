@@ -301,12 +301,14 @@ void Ui::pack() {
         double shield = 0;
         for (const Stack& q : g.eq)
           if (q) shield += gear(q).armor;
-        c.right("+" + num(warm) + "° warmth" + (shield > 0 ? fmt("   %d%% less hurt", (int)m::round(std::min(.5, shield) * 100)) : Str()), x + lw, y + h, 14.5, Col(snow), BOLD);
+        c.right("+" + num(warm) + "° warmth" + (shield > 0 ? fmt("   %d%% less hurt", (int)m::round(std::min(.5, shield) * 100)) : Str()),
+                x + lw, y + h, 14.5, Col(snow), BOLD);
         h += 25;
         static const char* const N[SLOTS] = {"head", "coat", "hands", "feet", "shield", "charm", "legs", "under", "cloak", "face"};
         static const int ORDER[SLOTS] = {HEAD, FACE, BODY, CLOAK, UNDER, HANDS, LEGS, FEET, OFF, NECK};
         const double e = std::min(58., (lw - 4 * 5) / 5);
-        for (int i = 0; i < SLOTS; i++) slot(g.eq[ORDER[i]], "q", ORDER[i], {x + i % 5 * (e + 5), y + h + i / 5 * (e + 5), e, e}, 0, false, N[ORDER[i]]);
+        for (int i = 0; i < SLOTS; i++)
+          slot(g.eq[ORDER[i]], "q", ORDER[i], {x + i % 5 * (e + 5), y + h + i / 5 * (e + 5), e, e}, 0, false, N[ORDER[i]]);
         attire(x + 5 * (e + 5) + 4, y + h, lw - 5 * (e + 5) - 4);
         h += 2 * (e + 5) + 6;
         if (g.quivered()) {

@@ -836,7 +836,8 @@ Placed WorldState::place(const Str& t, double x, double z, double rot, int l) co
     for (const Poi& q : w.pois)
       if (q.id != "start" && q.flat && dist(q.x, q.z, X, Z) < std::max(4., q.flat * .7)) why = "Too close to " + q.name;
     structsNear(X, Z, 2, [&](const Struct& s) {
-      if (s.d->kind == Kind::Free && std::fabs(s.x - X) < 1.1 && std::fabs(s.z - Z) < 1.1) why = "The " + lower(s.d->name) + " is in the way";
+      if (s.d->kind == Kind::Free && std::fabs(s.x - X) < 1.1 && std::fabs(s.z - Z) < 1.1)
+        why = "The " + lower(s.d->name) + " is in the way";
     });
     return done(why);
   }

@@ -254,7 +254,8 @@ void Sim::recastPiece(Player& p, const J& c) {
       const Placed q = [&] {
         WorldState t(world.get());
         for (const auto& [i, o] : st.structs)
-          if (i != id && std::fabs(o->x - old.x) < 5 && std::fabs(o->z - old.z) < 5 && o->d->kind != Kind::Free && o->d->kind != Kind::Wall) t.add(*o);
+          if (i != id && std::fabs(o->x - old.x) < 5 && std::fabs(o->z - old.z) < 5 && o->d->kind != Kind::Free && o->d->kind != Kind::Wall)
+            t.add(*o);
         return t.place(to, old.x + (old.r ? .06 : 0), old.z + (old.r ? 0 : .06), 0, old.l);
       }();
       if (!q.ok && starts(q.why, "That would block")) {

@@ -471,9 +471,11 @@ void Game::move(double dt, double mx, double mz, bool run, double trail, bool ac
         for (const Str& u : m.up) sp *= 1 + D.upg[u].glide * .5;
   }
   const double tx = l > .01 ? mx / l * sp : 0, tz = l > .01 ? mz / l * sp : 0,
-               k = 1 - std::exp(-dt * (ski   ? lrp(8, 2.4 * std::max(.6, 1 + .4 * sk.carve) * (std::hypot(vx, vz) < sp ? 1 + .5 * sk.push : 1), slick)
-                                       : ice ? eq[FEET] && gear(eq[FEET]).carve > 0 ? 11 : 4.5
-                                             : 13));
+               k = 1 -
+                   std::exp(-dt *
+                            (ski   ? lrp(8, 2.4 * std::max(.6, 1 + .4 * sk.carve) * (std::hypot(vx, vz) < sp ? 1 + .5 * sk.push : 1), slick)
+                             : ice ? eq[FEET] && gear(eq[FEET]).carve > 0 ? 11 : 4.5
+                                   : 13));
   vx = lrp(vx, tx, k);
   vz = lrp(vz, tz, k);
   double ax = vx, az = vz;

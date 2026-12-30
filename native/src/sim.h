@@ -317,7 +317,7 @@ struct Sim {
   J save() const;
   const Powers& powers(const Player& p) const;
   double fxOf(const Player& p, Fx k) const { return powers(p)[k]; }
-/** something carved in front that beasts do not like */ bool fierce_(const Player& p) const;
+  /** something carved in front that beasts do not like */ bool fierce_(const Player& p) const;
   bool can(const Player& p, Flag f) const { return powers(p)[f]; }
   double top(const Player& p) const { return 100 + fxOf(p, Fx::hp); }
   bool kin(const Player& p) const { return can(p, Flag::kin) && !(p.foe > clock); }

@@ -333,7 +333,8 @@ void View::setPlan(const Growth& g) {
   G.bad.clear();
   for (const GrowPiece& q : g.add) {
     const Kind k = BUILD(q.t).kind;
-    const M4 at = M4::trs({q.p.x, q.p.y + .01, q.p.z}, axis({0, 1, 0}, k == Kind::Edge || k == Kind::Stair ? q.p.r * PI / 2 : q.p.r), V3(1));
+    const M4 at =
+        M4::trs({q.p.x, q.p.y + .01, q.p.z}, axis({0, 1, 0}, k == Kind::Edge || k == Kind::Stair ? q.p.r * PI / 2 : q.p.r), V3(1));
     const char bad = !g.ok && (!q.p.ok || g.add.size() == 1);
     auto add = [&](const Str& n, double dx = 0) {
       if (const int i = A.model(n); i >= 0) {

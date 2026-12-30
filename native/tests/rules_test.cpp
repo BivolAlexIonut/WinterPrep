@@ -1,3 +1,4 @@
+#include <chrono>
 /** Plays the rules without a window: is everything reachable, do needs last as long as they should, does a save come back
  *  the same, do the crew find their beds, and does nothing break under thousands of random orders.
  *  rules_test game.json [seeds] [steps] */
@@ -297,7 +298,8 @@ static void feels() {
 static void cold() {
   std::printf("clothes against cold\n");
   using Set = std::vector<std::pair<int, Str>>;
-  const Set home{{BODY, "sweater"}, {HEAD, "woolhat"}}, hide{{BODY, "hidecoat"}, {HEAD, "furhat"}, {HANDS, "furmitts"}, {FEET, "hideboots"}},
+  const Set home{{BODY, "sweater"}, {HEAD, "woolhat"}},
+      hide{{BODY, "hidecoat"}, {HEAD, "furhat"}, {HANDS, "furmitts"}, {FEET, "hideboots"}},
       polar{{BODY, "polarcoat"}, {HEAD, "polarhat"}, {HANDS, "furmitts"}, {FEET, "sealboots"}};
   auto run = [&](const Set& w, double t, Sky k, bool wet, const char* a, double secs) {
     Den d = den(7);
@@ -346,6 +348,62 @@ static void cold() {
     std::printf("  %-38s 80 -> %3.0f in %.0f s\n", q.n, e, q.secs);
     ok(e >= q.lo && e <= q.hi, Str(q.n) + fmt(" ends at %.0f", e));
   }
+}
+/** how long one step of the rules takes at worst, in a valley somebody has lived in for a while */
+static void pace() {
+  std::printf("pace\n");
+  Den d = den(7);
+  Sim& s = *d.s;
+  Player& p = *d.p;
+  Vec2d in;
+  house(s, p, 2, &in);
+  for (int i = 0; i < 4; i++) {
+    GrowSpec g;
+    g.plan = i % 2 ? "sun" : "room";
+    const Growth G = grow(s.st, g, in.x + (i < 2 ? 8 : -8), in.z + (i % 2 ? 5 : -5), p.y);
+    if (!G.ok) continue;
+    for (const GrowPiece& q : G.add) {
+      const Bed at{0, 0, q.p.y};
+      s.addStruct(q.t, q.p.x, q.p.z, q.p.r, {}, true, &at, q.p.l);
+    }
+  }
+  auto ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+  std::vector<double> l;
+  double snap = 0;
+  s.t = 13;
+  for (int i = 0; i < 9000; i++) {
+    well(p);
+    p.x = in.x + std::sin(i * .004) * 60;
+    p.z = in.z + std::cos(i * .003) * 60;
+    const double a = ms();
+    s.step(.1);
+    const double b = ms();
+    if (i % 3 == 0) {
+      const Str x = s.snapshot().dump();
+      s.drain();
+    }
+    snap += ms() - b;
+    l.push_back(b - a);
+  }
+  std::vector<double> o = l;
+  std::sort(o.begin(), o.end());
+  double sum = 0;
+  for (double v : l) sum += v;
+  const double a = ms();
+  const Str j = s.save().dump();
+  const double b = ms();
+  const Sim back(J::parse(j));
+  const double c = ms();
+  std::printf("  a step %.3f ms on average, one in a hundred over %.2f, the worst %.2f; news %.3f ms\n", sum / l.size(),
+              o[o.size() * 99 / 100], o.back(), snap / l.size());
+  std::printf("  a save of %.0f kB written in %.1f ms, read in %.1f ms\n", j.size() / 1e3, b - a, c - b);
+  std::vector<std::pair<double, int>> w;
+  for (int i = 0; i < (int)l.size(); i++) w.push_back({-l[i], i});
+  std::sort(w.begin(), w.end());
+  std::printf("  slowest steps:");
+  for (int i = 0; i < 8; i++) std::printf(" %d (%.2f)", w[i].second, -w[i].first);
+  std::printf("\n");
+  ok(sum / l.size() < 2, "the rules are slow");
 }
 /** layers of clothes, kits that belong together, skis and sleds that have been worked on, walls that become doors */
 static void outfit() {
@@ -410,7 +468,9 @@ static void outfit() {
     s.cmd("a", J::obj({{"c", "mod"}, {"i", 0}, {"u", id}}));
     ok(has(p.inv[0].u, id), id + " will not go on the skis");
     const Gear b = gear(p.inv[0]);
-    ok(a.glide != b.glide || a.climb != b.climb || a.carve != b.carve || a.hop != b.hop || a.push != b.push || a.scare != b.scare || a.buoy != b.buoy, id + " changes nothing");
+    ok(a.glide != b.glide || a.climb != b.climb || a.carve != b.carve || a.hop != b.hop || a.push != b.push || a.scare != b.scare ||
+           a.buoy != b.buoy,
+       id + " changes nothing");
     fitted++;
   }
   std::printf("  %d improvements for skis, glide +%.0f%%, jumps %.0f\n", fitted, gear(p.inv[0]).glide * 100, gear(p.inv[0]).hop);
@@ -537,7 +597,8 @@ static void growing() {
           }
         const size_t was = s.st.structs.size();
         s.cmd(p.id, J::obj({{"c", "grow"}, {"x", x}, {"z", z}, {"s", g.json()}}));
-        ok(s.st.structs.size() == was + G.add.size() - G.rm.size(), g.plan + fmt(": %d pieces planned, %d stand", (int)(G.add.size() - G.rm.size()), (int)(s.st.structs.size() - was)));
+        ok(s.st.structs.size() == was + G.add.size() - G.rm.size(),
+           g.plan + fmt(": %d pieces planned, %d stand", (int)(G.add.size() - G.rm.size()), (int)(s.st.structs.size() - was)));
         for (const auto& [id, q] : s.st.structs)
           if (!q->d->hidden && !q->ever) {
             const auto l = s.st.orphans(*q);
@@ -557,15 +618,16 @@ static void growing() {
           }
         ok(!air, g.plan + fmt(": %d pieces hang in the air", air));
         if (g.plan == "veranda" || g.plan == "balcony" || g.plan == "open") draughty = true;
-        if (!draughty) if (g.plan == "room" || g.plan == "sun" || g.plan == "store" || g.plan == "porch" || g.plan == "storey" || g.plan == "tower") {
-          const GrowPiece* f = nullptr;
-          for (const GrowPiece& q : G.add)
-            if (starts(q.t, "floor") || q.t == "loft") f = &q;
-          if (f) {
-            Room* r = s.st.roomAt(f->p.x, f->p.z, f->p.y + .2);
-            ok(r && r->closed, g.plan + ": the wind blows through it");
+        if (!draughty)
+          if (g.plan == "room" || g.plan == "sun" || g.plan == "store" || g.plan == "porch" || g.plan == "storey" || g.plan == "tower") {
+            const GrowPiece* f = nullptr;
+            for (const GrowPiece& q : G.add)
+              if (starts(q.t, "floor") || q.t == "loft") f = &q;
+            if (f) {
+              Room* r = s.st.roomAt(f->p.x, f->p.z, f->p.y + .2);
+              ok(r && r->closed, g.plan + ": the wind blows through it");
+            }
           }
-        }
       }
     }
   }
@@ -609,7 +671,9 @@ static void storms() {
     top += peak;
     after += low / k;
     seeds++;
-    if (seed < 5) std::printf("  seed %d: %d storms in 45 days, deepest %.2f m, mean %.2f m, shallow %.0f%% of the time\n", seed, n, peak, mean / k, low / k * 100);
+    if (seed < 5)
+      std::printf("  seed %d: %d storms in 45 days, deepest %.2f m, mean %.2f m, shallow %.0f%% of the time\n", seed, n, peak, mean / k,
+                  low / k * 100);
   }
   ok(most < 4 && least > 1.8, fmt("a storm every %.1f days", most));
   ok(top / seeds > .6, fmt("the deepest snow is only %.2f m", top / seeds));
@@ -3095,6 +3159,7 @@ int main(int n, char** v) {
   if (want("storms")) storms();
   if (want("growing")) growing();
   if (want("outfit")) outfit();
+  if (want("pace")) pace();
   if (want("camping")) camping();
   if (want("crew")) {
     std::printf("crew\n");

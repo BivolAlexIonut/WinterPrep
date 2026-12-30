@@ -944,9 +944,24 @@ struct Script {
         for (const auto& [ms, n] : lp) parts += fmt(" %s %.1f,", n.c_str(), -ms);
         note(parts);
         const Pools& P = a.view->pools;
-        note(fmt("a picture: solid %.0fk triangles in %d calls, leaves %.0fk in %d, shadows %.0fk + %.0fk in %d, %d copies, %d body parts; submitted in %.2f ms, done in %.1f ms",
-                 P.tris[0] / turns / 1e3, P.calls[0] / turns, P.tris[1] / turns / 1e3, P.calls[1] / turns, P.tris[2] / turns / 1e3, P.tris[3] / turns / 1e3,
-                 (P.calls[2] + P.calls[3]) / turns, P.copies(), a.view->r.calls, sub / turns, whole));
+        note(fmt(
+            "a picture: solid %.0fk triangles in %d calls, leaves %.0fk in %d, shadows %.0fk + %.0fk in %d, %d copies, %d body parts; submitted in %.2f ms, done in %.1f ms",
+            P.tris[0] / turns / 1e3, P.calls[0] / turns, P.tris[1] / turns / 1e3, P.calls[1] / turns, P.tris[2] / turns / 1e3,
+            P.tris[3] / turns / 1e3, (P.calls[2] + P.calls[3]) / turns, P.copies(), a.view->r.calls, sub / turns, whole));
+      } else if (c == "hitches" && a.view && me) { // every kind of creature walks into the picture, one after another: the longest wait
+        double worst = 0, sum = 0;
+        Str who;
+        int n = 0;
+        for (const auto& [k, d] : D.mobs.list) {
+          if (d.mood == "boss" || d.rig == "human" || !A.hasRig(d.rig.empty() ? k : d.rig)) continue;
+          const double t0 = SDL_GetTicksNS() / 1e6;
+          A.rig(d.rig.empty() ? k : d.rig);
+          const double ms = SDL_GetTicksNS() / 1e6 - t0;
+          sum += ms;
+          n++;
+          if (ms > worst) worst = ms, who = k;
+        }
+        note(fmt("%d kinds of creature: %.1f ms in all, the longest wait %.1f ms (%s)", n, sum, worst, who.c_str()));
       } else if (c == "leafthrough") {
         std::vector<Str> q;
         const int step = std::max(1, atoi(r.c_str()));

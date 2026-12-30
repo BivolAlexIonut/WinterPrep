@@ -547,7 +547,9 @@ void Actor::dress(const Outfit& o, int logs, bool skis, int bare) {
       on.erase(L.beard);
     }
   }
-  if (bare < 2 && !cloak && o.eq[FACE] != "facescarf" && !in(o.eq[BODY], {"bearcloak", "polarcoat", "sealcoat", "downparka", "wolfcoat", "gabardine"}) && (L.scarf || !o.eq[BODY].empty() || o.dy[W_SCARF].any()))
+  if (bare < 2 && !cloak && o.eq[FACE] != "facescarf" &&
+      !in(o.eq[BODY], {"bearcloak", "polarcoat", "sealcoat", "downparka", "wolfcoat", "gabardine"}) &&
+      (L.scarf || !o.eq[BODY].empty() || o.dy[W_SCARF].any()))
     put("scarf", o.dy[W_SCARF]);
   if (!bare) put("pack", o.dy[W_PACK]);
   for (int i = 1; i <= logs; i++) put("logs" + std::to_string(i));
@@ -660,7 +662,8 @@ void Actor::submit(Pools& p) const {
           const int h = side ? nHandR : nHandL;
           if (h >= 0) {
             const V3 g = world().at(place(node[h]));
-            p.once(i, M4::trs(g + V3(0, -.02f, 0), yxz(.32 + .22 * std::sin(slide * 2.4 + (side ? PI : 0)), yaw, 0), V3((float)std::max(.9, tall * scale))));
+            p.once(i, M4::trs(g + V3(0, -.02f, 0), yxz(.32 + .22 * std::sin(slide * 2.4 + (side ? PI : 0)), yaw, 0),
+                              V3((float)std::max(.9, tall * scale))));
           }
         }
       }

@@ -228,16 +228,17 @@ void Ui::growing() {
       dabs("Trim", gspec.c2);
       dabs("Roof", gspec.rc);
     }
-    h += c.para("Furniture stays where it is. Walls, windows and roofs in the way come back to you whole.", x, y + h, w, 13.5, Col(mute), PLAIN, 18);
+    h += c.para("Furniture stays where it is. Walls, windows and roofs in the way come back to you whole.", x, y + h, w, 13.5, Col(mute),
+                PLAIN, 18);
     return h;
   });
   // what it comes to, always in sight beside the window
   const Cost price = cut(gnow.cost, std::min(.6, g.fx(Fx::cost)));
   const bool rich = can(price), fine = gnow.ok && !gfar;
-  const Str say = gfar                ? Str("Too far away. Walk closer")
-                  : gnow.ok           ? rich ? Str("It fits. Click to build it") : Str("It fits, but materials are missing")
-                  : gnow.why.empty()  ? Str("Point at the house, or beside the wall it should lean on")
-                                      : gnow.why;
+  const Str say = gfar               ? Str("Too far away. Walk closer")
+                  : gnow.ok          ? rich ? Str("It fits. Click to build it") : Str("It fits, but materials are missing")
+                  : gnow.why.empty() ? Str("Point at the house, or beside the wall it should lean on")
+                                     : gnow.why;
   const auto cs = cost(price);
   double cw = 0;
   for (const Span& q : cs) cw += c.width(q.t, 15, BOLD) + 14;
@@ -251,8 +252,20 @@ void Ui::growing() {
   k.solid(r);
   const double pu = fine && rich ? .5 + .5 * std::sin(k.now * 3) : 0;
   c.shadow(r, 6, 10 + 6 * pu, fine && rich ? Col(0x6fd08a, .25 + .2 * pu) : Col(0, .45));
-  c.box(r, Col(fine && rich ? 0x17382c : fine ? 0x3a2f17 : 0x3a1b1b, .96), Col(fine && rich ? 0x10271f : fine ? 0x2a2210 : 0x2a1313, .96), 6,
-        Col(fine && rich ? 0x5fae7a : fine ? 0xb98f3f : 0xa8523f), 1);
+  c.box(r,
+        Col(fine && rich ? 0x17382c
+            : fine       ? 0x3a2f17
+                         : 0x3a1b1b,
+            .96),
+        Col(fine && rich ? 0x10271f
+            : fine       ? 0x2a2210
+                         : 0x2a1313,
+            .96),
+        6,
+        Col(fine && rich ? 0x5fae7a
+            : fine       ? 0xb98f3f
+                         : 0xa8523f),
+        1);
   c.para(say, r.x + 15, r.y + 10, w - 30, 17, Col(snow), BOLD, 23);
   if (!cs.empty()) k.flow(cs, r.x + 15, r.y + 12 + sh, w - 30, 15, 14, BOLD);
   if (shut) close();
@@ -311,7 +324,9 @@ void Ui::change() {
   if (imId < 0) {
     const auto m = g.mobs.find(-imId);
     if (m == g.mobs.end() || dist(m->second.x, m->second.z, g.x, g.z) > 6) return close();
-    if (k.window("ims", 980, c.H - 110, Kit::Middle, m->second.d->name, nullptr, [&](double x, double y, double w) { return sledPage(m->second, x, y, w); })) close();
+    if (k.window("ims", 980, c.H - 110, Kit::Middle, m->second.d->name, nullptr,
+                 [&](double x, double y, double w) { return sledPage(m->second, x, y, w); }))
+      close();
     return;
   }
   const Struct* s = g.st->get(imId);
@@ -367,7 +382,8 @@ void Ui::change() {
             c.text(e.t, px, r.y + 40, 11.5, e.c, BOLD, 16);
             px += ew + 6;
           }
-        if (k.over(r)) k.tip(on ? Str("As it is now") : nm + ": " + listed(p) + ". What stands here is taken apart, and nothing above it moves");
+        if (k.over(r))
+          k.tip(on ? Str("As it is now") : nm + ": " + listed(p) + ". What stands here is taken apart, and nothing above it moves");
         if (!on && k.click("rc" + q, r)) {
           k.sound("ui");
           send(J::obj({{"c", "recast"}, {"id", imId}, {"to", q}, {"all", all && d.kind == Kind::Cell ? 1 : 0}}));

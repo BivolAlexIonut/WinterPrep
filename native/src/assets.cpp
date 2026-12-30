@@ -1,4 +1,6 @@
 #include "assets.h"
+#include <atomic>
+#include <thread>
 #include <cstring>
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -379,34 +381,54 @@ void Assets::still() {
         }
       }
     std::vector<uint16_t> ix = r.idx;
-    if (finer) { // each model apart, so that its corners stay within reach of short numbers
-      std::vector<SV> V2;
-      std::vector<uint16_t> I2;
-      V2.reserve(v.size() * 2);
-      I2.reserve(ix.size() * 2);
-      for (size_t q = 0; q < models.size(); q++) {
+    if (finer) { // each model apart, so that its corners stay within reach of short numbers; shared out over the machine's cores
+      struct Part {
+        std::vector<SV> v;
+        std::vector<uint16_t> i;
+      };
+      std::vector<Part> made(models.size());
+      auto one = [&](size_t q) {
         Model& m = models[q];
-        const size_t b = (size_t)m.base, e = q + 1 < models.size() ? (size_t)models[q + 1].base : v.size(), at = V2.size();
-        V2.insert(V2.end(), v.begin() + b, v.begin() + e);
-        const int from = (int)I2.size();
+        Part& P = made[q];
+        const size_t b = (size_t)m.base, e = q + 1 < models.size() ? (size_t)models[q + 1].base : v.size();
+        P.v.assign(v.begin() + b, v.begin() + e);
         m.err = 0;
         const bool flat = m.leafy || m.count > 36000 || (e - b) * 2.6 > 65000;
-        if (flat) I2.insert(I2.end(), ix.begin() + m.start, ix.begin() + m.start + m.count);
+        if (flat) P.i.assign(ix.begin() + m.start, ix.begin() + m.start + m.count);
         else {
           std::vector<std::pair<int, int>> c;
-          round_(V2, at, e - b, ix, {{m.start, m.count}}, I2, c, &m.err);
+          round_(P.v, 0, e - b, ix, {{m.start, m.count}}, P.i, c, &m.err);
         }
+      };
+      std::atomic<size_t> next{0};
+      std::vector<std::thread> crew;
+      auto work = [&] {
+        for (size_t q; (q = next++) < models.size();) one(q);
+      };
+      for (int k = 1; k < (int)clamp(std::thread::hardware_concurrency(), 1, 8); k++) crew.emplace_back(work);
+      work();
+      for (std::thread& t : crew) t.join();
+      std::vector<SV> V2;
+      std::vector<uint16_t> I2;
+      size_t nv = 0, ni = 0;
+      for (size_t q = 0; q < models.size(); q++) nv += made[q].v.size(), ni += made[q].i.size() + models[q].count;
+      V2.reserve(nv);
+      I2.reserve(ni);
+      for (size_t q = 0; q < models.size(); q++) {
+        Model& m = models[q];
+        Part& P = made[q];
         const int plain = m.start, plainN = m.count;
-        m.base = (int)at;
-        m.start = from;
-        m.count = (int)I2.size() - from;
-        m.start0 = m.start;
-        m.count0 = m.count;
+        m.base = (int)V2.size();
+        m.start0 = m.start = (int)I2.size();
+        m.count0 = m.count = (int)P.i.size();
+        V2.insert(V2.end(), P.v.begin(), P.v.end());
+        I2.insert(I2.end(), P.i.begin(), P.i.end());
         if (m.err > 0) { // rounding only adds corners, so the plain model is still there: keep its list as well
           m.start0 = (int)I2.size();
           m.count0 = plainN;
           I2.insert(I2.end(), ix.begin() + plain, ix.begin() + plain + plainN);
         }
+        P = {};
       }
       v.swap(V2);
       ix.swap(I2);
@@ -501,6 +523,8 @@ int Assets::add(const Str& name, const Etched& e) {
 }
 void Assets::detail(bool hipoly, bool pbr) {
   if (hipoly != finer) {
+    const bool busy = unpacker.joinable();
+    rest();
     finer = hipoly;
     for (auto& [k, g] : rigs)
       if (g) {
@@ -510,6 +534,7 @@ void Assets::detail(bool hipoly, bool pbr) {
       }
     rigs.clear();
     still();
+    if (busy) prepare();
   }
   if (!pbr || tilesHi) return;
   const Image im = picture("pbr", 1);
@@ -632,11 +657,11 @@ bool Assets::upload(Str& why) {
   icons = texture(ic.w, ic.h, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, ic.px.data(), GL_LINEAR_MIPMAP_LINEAR);
   return true;
 }
-Rig& Assets::rig(const Str& kind) {
-  auto& p = rigs[kind];
-  if (p) return *p;
-  p = std::make_unique<Rig>();
-  Rig& g = *p;
+/** the heavy half of unpacking a body: no drawing, so any core may do it */
+Assets::Spare Assets::unpackRig(const Str& kind) const {
+  Spare o;
+  o.g = std::make_unique<Rig>();
+  Rig& g = *o.g;
   const J& h = head["rigs"][kind];
   std::vector<M4> world;
   for (const J& n : h["nodes"].items()) {
@@ -701,14 +726,74 @@ Rig& Assets::rig(const Str& kind) {
     v.swap(V2);
     ix.swap(I2);
   }
+  o.v.resize(v.size() * sizeof(RV));
+  memcpy(o.v.data(), v.data(), o.v.size());
+  o.i = std::move(ix);
+  return o;
+}
+Rig& Assets::hang(const Str& kind, Spare&& o) {
+  auto& p = rigs[kind];
+  p = std::move(o.g);
+  Rig& g = *p;
   gl.GenVertexArrays(1, &g.vao);
   gl.BindVertexArray(g.vao);
-  buffer(GL_ARRAY_BUFFER, g.vbo, v.data(), v.size() * sizeof(RV));
+  buffer(GL_ARRAY_BUFFER, g.vbo, o.v.data(), o.v.size());
   attribs<RV>();
   gl.EnableVertexAttribArray(5);
   gl.VertexAttribIPointer(5, 4, GL_UNSIGNED_BYTE, sizeof(RV), (const void*)32);
   glAttr(6, 4, GL_UNSIGNED_BYTE, true, sizeof(RV), 36);
-  buffer(GL_ELEMENT_ARRAY_BUFFER, g.ibo, ix.data(), ix.size() * 2);
+  buffer(GL_ELEMENT_ARRAY_BUFFER, g.ibo, o.i.data(), o.i.size() * 2);
   gl.BindVertexArray(0);
   return g;
+}
+Rig& Assets::rig(const Str& kind) {
+  if (auto i = rigs.find(kind); i != rigs.end() && i->second) return *i->second;
+  Spare o;
+  {
+    std::lock_guard<std::mutex> l(spareM);
+    if (auto i = spare.find(kind); i != spare.end()) {
+      o = std::move(i->second);
+      spare.erase(i);
+    }
+  }
+  return hang(kind, o.g ? std::move(o) : unpackRig(kind));
+}
+/** bodies are unpacked on another core while somebody plays, so that nothing stops when the first bear comes out of the wood */
+void Assets::prepare() {
+  rest();
+  std::vector<Str> l;
+  for (const auto& [k, v] : head["rigs"].fields())
+    if (!rigs.count(k) || !rigs[k]) l.push_back(k);
+  stop = false;
+  unpacker = std::thread([this, l] {
+    for (const Str& k : l) {
+      while (!stop && [&] {
+        std::lock_guard<std::mutex> m(spareM);
+        return spare.size() > 2;
+      }())
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      if (stop) return;
+      Spare o = unpackRig(k);
+      std::lock_guard<std::mutex> m(spareM);
+      spare[k] = std::move(o);
+    }
+  });
+}
+/** once a frame: hand one finished body over to the graphics card */
+void Assets::settle() {
+  Spare o;
+  Str k;
+  {
+    std::lock_guard<std::mutex> l(spareM);
+    if (spare.empty()) return;
+    k = spare.begin()->first;
+    o = std::move(spare.begin()->second);
+    spare.erase(spare.begin());
+  }
+  if (!rigs.count(k) || !rigs[k]) hang(k, std::move(o));
+}
+void Assets::rest() {
+  stop = true;
+  if (unpacker.joinable()) unpacker.join();
+  spare.clear();
 }

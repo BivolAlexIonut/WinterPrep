@@ -373,7 +373,9 @@ void App::dodge() {
     slumpT = now;
     once("slump", .5);
     audio.play("cloth");
-    ui->toast(g.kg > g.cap ? g.ski ? "Too much on your back to jump" : "Too much on your back to roll. Put something down" : "Too deep to roll here", "warn");
+    ui->toast(g.kg > g.cap ? g.ski ? "Too much on your back to jump" : "Too much on your back to roll. Put something down"
+                           : "Too deep to roll here",
+              "warn");
     return;
   }
   if (g.stam < cost) {
@@ -669,7 +671,9 @@ void App::planning() {
   Game& g = *game;
   Ui& u = *ui;
   if (kit.overUi()) return; // the ghost waits where it was while something is chosen
-  const Str key = fmt("%d|%d|%d|%d|", (int)std::floor(cur.x * 2), (int)std::floor(cur.z * 2), g.st->version, g.st->level(cur.x, cur.z, g.fy)) + u.gspec.json().dump();
+  const Str key =
+      fmt("%d|%d|%d|%d|", (int)std::floor(cur.x * 2), (int)std::floor(cur.z * 2), g.st->version, g.st->level(cur.x, cur.z, g.fy)) +
+      u.gspec.json().dump();
   u.gfar = dist(g.x, g.z, cur.x, cur.z) > 15;
   if (key != growKey) {
     growKey = key;

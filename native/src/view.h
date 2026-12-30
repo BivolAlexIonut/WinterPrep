@@ -337,7 +337,8 @@ struct View {
   void homely(const Struct& s, double dt);
   double afloatOn(int id, double x, double z, double r, double dt);
   void sledge(int id, const MView& m, double dt);
-  /** what has been done to a sled, drawn where the sled is */ void sledParts(int id, const MView& m, double x, double y, double z, double r, const Look3& o, double dt);
+  /** what has been done to a sled, drawn where the sled is */ void sledParts(int id, const MView& m, double x, double y, double z,
+                                                                              double r, const Look3& o, double dt);
   std::map<int, std::vector<std::pair<Str, int>>> sledUp;
   void r_line(V3 a, V3 b);
   std::map<Str, double> steps;

@@ -1,5 +1,9 @@
 /** Models, animations, pictures and letters, read from the pack made by tools/pack.mjs. */
 #pragma once
+#include <atomic>
+#include <map>
+#include <mutex>
+#include <thread>
 #include "data.h"
 #include "gl.h"
 struct Image {
@@ -84,7 +88,12 @@ struct Assets {
       int m, std::vector<V3>& p, std::vector<V3>& n,
       std::vector<int>& i) const;            /** a model made while playing; -1 when there is no room left */
   int add(const Str& name, const Etched& e); /** animals are unpacked the first time one comes near, not all at start */
-  Rig& rig(const Str& kind);                 /** ground speed at which a gait keeps its feet still, 0 when unknown */
+  Rig& rig(const Str& kind);
+  void prepare();
+  void settle();
+  void rest();
+  ~Assets() { rest(); }
+  /** ground speed at which a gait keeps its feet still, 0 when unknown */
   double gait(const Str& kind, const char* g) const { return head["gaits"][kind][g].num(); }
   bool hasRig(const Str& kind) const { return head["rigs"].has(kind); }
   std::vector<uint8_t> blob(const Str& name) const;
@@ -101,6 +110,17 @@ struct Assets {
   const uint8_t* base = nullptr;
   size_t size = 0;
   std::unordered_map<Str, std::unique_ptr<Rig>> rigs;
+  struct Spare {
+    std::unique_ptr<Rig> g;
+    std::vector<uint8_t> v;
+    std::vector<uint16_t> i;
+  };
+  Spare unpackRig(const Str& kind) const;
+  Rig& hang(const Str& kind, Spare&& o);
+  std::map<Str, Spare> spare; /** unpacked, and waiting for the graphics card */
+  std::mutex spareM;
+  std::thread unpacker;
+  std::atomic<bool> stop{false};
 };
 extern Assets A;
 /** attributes 0..4 of anything that stands still, 5..6 for bones */

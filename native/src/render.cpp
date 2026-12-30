@@ -228,8 +228,9 @@ void Pools::draw(Pass pass) {
     for (size_t a = 0; a < loose.size();) {
       size_t b = a;
       while (b < loose.size() && loose[b].first == loose[a].first) b++;
-      gather(loose[a].first, b - a, [&](size_t i) -> const Inst& { return loose[a + i].second; },
-             [&](size_t i) { return ballOf(loose[a].first, loose[a + i].second); });
+      gather(
+          loose[a].first, b - a, [&](size_t i) -> const Inst& { return loose[a + i].second; },
+          [&](size_t i) { return ballOf(loose[a].first, loose[a + i].second); });
       a = b;
     }
   }

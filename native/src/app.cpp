@@ -1,5 +1,6 @@
 /** The program: sessions, saves, joining and leaving, one frame. */
 #include "app_in.h"
+#include <future>
 const std::vector<Str>& heroIds() {
   static std::vector<Str> l;
   if (l.empty())
@@ -32,7 +33,12 @@ bool App::start(SDL_Window* w, const Str& dir, Str& why) {
   store.open(dir);
   SDL_GetWindowSizeInPixels(win, &W, &H);
   if (!canvas.init(why)) return false;
+  // the first valley is raised on another core while the models are carved on the rest
+  loadSlots();
+  std::future<std::shared_ptr<World>> raised = std::async(
+      std::launch::async, [seed = slots.empty() ? newSeed() : std::max(1, slots[0].seed)] { return std::make_shared<World>(seed); });
   splash("Carving models", .1);
+  A.finer = wanted().hipoly; /* so that they are carved once, and not again */
   if (!A.upload(why)) return false;
   splash("Mixing paint", .45);
   {
@@ -56,10 +62,10 @@ bool App::start(SDL_Window* w, const Str& dir, Str& why) {
   heroId = store.str("hero", "");
   if (!D.heroes.has(heroId)) heroId = heroIds()[0];
   splash("Raising the mountains", .7);
-  loadSlots();
-  valley = std::make_shared<World>(slots.empty() ? newSeed() : std::max(1, slots[0].seed));
+  valley = raised.get();
   splash("Lighting the lamps", .9);
   showDemo();
+  A.prepare();
   return true;
 }
 void App::splash(const Str& what, double k) {
@@ -1077,6 +1083,7 @@ void App::play(double dt) {
   audio.ambience(dt, g.w.wind, fr, v.inside, now);
 }
 void App::frame(double raw) {
+  A.settle();
   const double dt = std::min(.1, raw);
   spent += dt;
   fps = lrp(fps, 1 / std::max(raw, .0005), .05);
