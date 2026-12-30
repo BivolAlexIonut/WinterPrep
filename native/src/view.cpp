@@ -310,6 +310,7 @@ void View::structure(const Struct& s) {
       if (low) sh.sy = .27;
       put("wall_arch", s.x, s.y, s.z, a, 1, sh);
     } else add(low ? s.t == "wall_stone" ? Str("wall_stone_cut") : s.t == "wall_glass" ? Str("wall_glass_cut") : Str("wall_cut") : s.t);
+    if (L > 0 && holds(s.t) && s.t != "wall_stone") put("wall_sill", s.x, s.y, s.z, a, 1, base); // no draught between the storeys
     if (!s.up.empty()) {
       const int cx = s.r ? (int)m::round(s.x / 2) : cellOf(s.x), cz = s.r ? cellOf(s.z) : (int)m::round(s.z / 2);
       auto here = [&](int x, int z) { return st.floors.count(ck(x, z, L)) || st.open(x, z, L); };

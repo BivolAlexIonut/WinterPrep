@@ -64,3 +64,8 @@ def roof_fringe(m):
     """two metres of old grass that hangs out of the turf under the snow; the eave faces -Y"""
     for i in range(17): x = -.97 + 1.94 * (i + m.rng.random()) / 17; m.card(6, (x, -.355, -.09 + m.rng.uniform(-.03, .02)), (m.rng.uniform(-.45, .45), -1, m.rng.uniform(-.35, .1)), m.rng.uniform(.15, .3), W=.8, droop=.42, fold=.05, shade=(.42, .8), rows=2, nrm=Vector((x, 1, -1)), crop=.03)
     return NG
+@model
+def wall_sill(m):
+    """the log between two storeys, where the floor beams rest"""
+    m.rod((-1, 0, -.095), (1, 0, -.095), .142, 'wood2', seg=10); return NG
+lib.PAINT['wall_sill'] = lib.PAINT['wall']
