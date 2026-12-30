@@ -400,7 +400,7 @@ void View::structure(const Struct& s) {
       else {
         Look3 o2 = base;
         o2.fade = s.d->as == "hearth";
-        put(m, s.x, s.y, s.z, a, 1, o2);
+        put(starts(m, "bx_") ? m + "_" + s.t : m, s.x, s.y, s.z, a, 1, o2);
       }
     }
     if (s.d->as == "hearth" || s.d->as == "stove" || s.d->as == "kakkel" || s.d->as == "saunastove") {

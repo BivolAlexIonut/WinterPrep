@@ -204,6 +204,7 @@ void Sim::item(Player& p, const J& c) {
   };
   if (d.wear >= 0) {
     std::swap(*s, p.eq[d.wear]);
+    refit(p);
     dirty.insert(p.id);
     send(J::obj({{"m", "pl"}, {"p", looks(p)}}));
     return fx("cloth", p.x, p.z);

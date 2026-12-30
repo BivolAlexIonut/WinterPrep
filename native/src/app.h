@@ -171,6 +171,9 @@ struct App {
   void standUp();
   Struct* pointed(double r = 1.5);
   void improve();
+  /** what the house would become under the mouse, worked out again only when something changed */ void planning();
+  Str growKey;
+  double growT = 0;
   void skis();
   void dodge();
   void demolish();

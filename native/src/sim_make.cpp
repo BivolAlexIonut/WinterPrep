@@ -182,15 +182,111 @@ void Sim::build(Player& p, const J& c) {
   Struct* o = addStruct(b, pl.x, pl.z, pl.r, std::move(s), true, &at, pl.l);
   o->hp = sturdy(p, *o);
   upd(*o);
-  if (d.kind == Kind::Edge || d.kind == Kind::Cell)
-    for (Player* q : online()) {
-      const Vec2d v = st.collide(q->x, q->z, .3, false, q->y);
-      if (dist(v.x, v.z, q->x, q->z) > .05) {
-        q->x = v.x;
-        q->z = v.z;
-        send(J::obj({{"m", "warp"}, {"x", v.x}, {"z", v.z}, {"soft", 1}}), q->id);
+  if (d.kind == Kind::Edge || d.kind == Kind::Cell) aside();
+}
+void Sim::aside() {
+  for (Player* q : online()) {
+    const Vec2d v = st.collide(q->x, q->z, .3, false, q->y);
+    if (dist(v.x, v.z, q->x, q->z) > .05) {
+      q->x = v.x;
+      q->z = v.z;
+      send(J::obj({{"m", "warp"}, {"x", v.x}, {"z", v.z}, {"soft", 1}}), q->id);
+    }
+  }
+}
+/** a whole room, a storey, a veranda: planned by the same rules the ghost was drawn with, paid for at once */
+void Sim::growHouse(Player& p, const J& c) {
+  const double x = c["x"].num(), z = c["z"].num();
+  if (!std::isfinite(x) || !std::isfinite(z) || !near(p, x, z, 16)) return;
+  const GrowSpec s = GrowSpec::from(c["s"]);
+  const Growth g = grow(st, s, x, z, p.y);
+  if (!g.ok) return toast(g.why, p.id, "warn");
+  const double less = std::min(.6, fxOf(p, Fx::cost));
+  const Cost price = cut(g.cost, less);
+  if (!has(p, price)) return toast("Missing materials", p.id, "warn");
+  pay(p, price);
+  for (int id : g.rm) {
+    if (const Struct* q = st.get(id); q && !q->empty()) continue;
+    ruin(id, 1, &p, true);
+  }
+  int n = 0;
+  for (const GrowPiece& q : g.add) {
+    const BuildDef& d = BUILD(q.t);
+    Struct o;
+    if (less > 0) o.cb = r2(less);
+    if (d.paint) o.c = q.c;
+    if (!d.trim.empty()) o.c2 = q.c2;
+    const Bed at{0, 0, q.p.y};
+    Struct* a = addStruct(q.t, q.p.x, q.p.z, q.p.r, std::move(o), true, &at, q.p.l);
+    a->hp = sturdy(p, *a);
+    upd(*a);
+    if (!q.p.l) st.snow.dig(st, q.p.x, q.p.z, 1.1, 9, .02);
+    bump("b_" + q.t);
+    n++;
+  }
+  aside();
+  bump("grown");
+  xp(p, 8 + n * .8);
+  fx("grown", g.x, g.z, J::obj({{"n", n}, {"y", r2(g.y)}, {"b", s.wall}}));
+  for (const GrowPlan& q : GROWS)
+    if (s.plan == q.id) toast(fmt("%s: %d pieces in place", q.name, std::max(1, n)), p.id, "good");
+}
+/** a wall that becomes a window, a floor that becomes parquet, without anything above it coming down */
+void Sim::recastPiece(Player& p, const J& c) {
+  Struct* s = st.get(c["id"].i());
+  const Str to = c["to"].str();
+  if (!s || !near(p, s->x, s->z, 9) || s->t == to || !::has(recast(s->t), to)) return;
+  const bool fine = starts(to, "floor") || !st.stairs.size() || holds(to);
+  if (!fine) return;
+  std::vector<int> l{s->id};
+  if (c["all"] && starts(s->t, "floor")) l = alike(*s);
+  int n = 0;
+  for (int id : l) {
+    const Struct old = *st.get(id);
+    if (old.t == to || !::has(recast(old.t), to)) continue;
+    const Cost price = cut(BUILD(to).cost, std::min(.6, fxOf(p, Fx::cost)));
+    if (!has(p, price)) {
+      toast(n ? fmt("%d done, then the materials ran out", n) : Str("Missing materials"), p.id, "warn");
+      break;
+    }
+    // stairs that end or begin here need an opening
+    if (isWall(to) && !isDoor(to)) {
+      const Placed q = [&] {
+        WorldState t(world.get());
+        for (const auto& [i, o] : st.structs)
+          if (i != id && std::fabs(o->x - old.x) < 5 && std::fabs(o->z - old.z) < 5 && o->d->kind != Kind::Free && o->d->kind != Kind::Wall) t.add(*o);
+        return t.place(to, old.x + (old.r ? .06 : 0), old.z + (old.r ? 0 : .06), 0, old.l);
+      }();
+      if (!q.ok && starts(q.why, "That would block")) {
+        toast(q.why, p.id, "warn");
+        break;
       }
     }
+    pay(p, price);
+    refund(old, .8, &p);
+    std::vector<int> hung;
+    if (to == "wall_door" || to == "wall_arch" || to == "wall_glass")
+      for (int o : st.orphans(old))
+        if (st.get(o)->d->kind == Kind::Wall && (to != "wall_glass")) hung.push_back(o);
+    for (int o : hung) ruin(o, 1, &p, true);
+    removeStruct(id);
+    Struct q;
+    if (BUILD(to).paint) q.c = old.c;
+    if (!BUILD(to).trim.empty()) q.c2 = old.c2;
+    for (const Str& u : old.up)
+      if (::has(::D.upg[u].fits, to)) q.up.push_back(u);
+    const Bed at{0, 0, old.y};
+    Struct* a = addStruct(to, old.x, old.z, old.r, std::move(q), true, &at, old.l);
+    a->hp = sturdy(p, *a);
+    upd(*a);
+    send(J::obj({{"m", "recast"}, {"was", id}, {"id", a->id}}), p.id);
+    if (!n++) fx("build", old.x, old.z, J::obj({{"b", to}, {"y", r2(old.y)}}));
+  }
+  if (n) {
+    aside();
+    xp(p, 2 + n);
+    bump("recast");
+  }
 }
 void Sim::demolish(Player& p, const J& c) {
   if (c["k"].str() == "mob") {
@@ -199,6 +295,8 @@ void Sim::demolish(Player& p, const J& c) {
       if (m->k == "dogsled" && !m->own.empty()) return;
       if (anyIn(m->inv)) return toast("Empty it first", p.id, "warn");
       const bool big = m->k == "dogsled";
+      for (const Str& u : m->up)
+        for (const auto& [i, n] : ::D.upg[u].cost) give(p, i, iceil(n * .5));
       mobs.erase(m->id);
       if (big) {
         give(p, "plank", 5);
@@ -320,7 +418,36 @@ Str Sim::improve(Player& p, Struct& s, const Str& u) {
   upd(s);
   return "";
 }
+/** what a sled may be given: more room, better runners, a light, a face */
+void Sim::fitOut(Player& p, Mob& m, const Str& u) {
+  const Upg* U = ::D.upg.get(u);
+  auto no = [&](const Str& x) { toast(x, p.id, "warn"); };
+  if (!U || !::has(U->fits, m.k) || !near(p, m.x, m.z, 5)) return;
+  if (::has(m.up, u)) return no("Already done");
+  if (!U->need.empty() && !::has(m.up, U->need)) return no("Needs " + lower(::D.upg[U->need].name) + " first");
+  const Cost price = cut(U->cost, fxOf(p, Fx::upg));
+  if (!has(p, price)) return no("Missing materials");
+  pay(p, price);
+  std::vector<Str> l;
+  for (const Str& o : m.up)
+    if (::D.upg[o].slot != U->slot) l.push_back(o);
+  l.push_back(u);
+  m.up = l;
+  if (U->inv) {
+    m.inv.resize(m.inv.size() + (int)U->inv);
+    send(J::obj({{"m", "cont"}, {"id", "e" + std::to_string(m.id)}, {"inv", invJson(m.inv)}}));
+  }
+  fx("build", m.x, m.z, J::obj({{"b", m.k}, {"y", r2(st.ground(m.x, m.z))}}));
+  xp(p, 6);
+  bump("upgraded");
+  bump("sledup");
+  toast(m.d->name + ": " + lower(U->name) + (U->inv ? fmt(", %d places in all", (int)m.inv.size()) : ""), p.id, "good");
+}
 void Sim::upgrade(Player& p, const J& c) {
+  if (c["id"].i() < 0) {
+    if (Mob* m = mob(-c["id"].i())) fitOut(p, *m, c["u"].str());
+    return;
+  }
   Struct* s = st.get(c["id"].i());
   const Str& u = c["u"].str();
   if (!s || !near(p, s->x, s->z, 9) || s->d->hidden) return;
@@ -418,6 +545,10 @@ void Sim::mod(Player& p, const J& c) {
   if (s->worn() && now != was) s->d = std::max(1., s->d + now - was);
   dirty.insert(p.id);
   bump("modded");
+  if (classOf(s->i) == "skis") {
+    bump("skimod");
+    refit(p);
+  }
   if (rn) bump("runeset");
   if (M->slot == "temper") bump("tempered");
   xp(p, M->slot == "temper" ? 14 : 6);

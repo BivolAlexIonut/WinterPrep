@@ -193,6 +193,7 @@ J Mob::json() const {
                 {"range", range}});
   if (fed > -9) j.set("fed", r3(fed));
   if (hasInv) j.set("inv", invJson(inv));
+  if (!up.empty()) j.set("up", J::list(up));
   return j;
 }
 Mob Mob::from(const J& j) {
@@ -213,6 +214,8 @@ Mob Mob::from(const J& j) {
   m.fed = j["fed"].num(-9);
   m.hasInv = j["inv"].isArr();
   m.inv = invFrom(j["inv"]);
+  for (const J& u : j["up"].items())
+    if (D.upg.has(u.str())) m.up.push_back(u.str());
   m.keep = true;
   return m;
 }
@@ -408,7 +411,7 @@ void Sim::changed(Player& p) {
 J Sim::looks(const Player& p) const {
   J e = J::arr(), d = J::arr();
   for (const Stack& s : p.eq) e.push(s ? s.i : Str());
-  for (int k = 0; k < WORN; k++) d.push(k < 4 && p.eq[k] ? p.eq[k].c.json() : p.own[k].json());
+  for (int k = 0; k < WORN; k++) d.push(WEARS[k] >= 0 && p.eq[WEARS[k]] ? p.eq[WEARS[k]].c.json() : p.own[k].json());
   return J::obj({{"id", p.id},
                  {"name", p.name},
                  {"color", p.color},
@@ -417,6 +420,7 @@ J Sim::looks(const Player& p) const {
                  {"ch", p.ch},
                  {"eq", e},
                  {"dy", d},
+                 {"sk", p.skis},
                  {"pk", p.pack}});
 }
 Player& Sim::join(const Str& id, const Str& name, int color, int hair, const Str& ch) {
@@ -552,9 +556,13 @@ void Sim::state(const Str& id, const Report& s) {
   p.r = s.r;
   wade(p, far);
   if (s.f & F_DODGE && !(p.f & F_DODGE)) {
-    p.stam = std::max(0., p.stam - rollCost(fxOf(p, Fx::dodge)));
+    const bool on = p.f & F_SKI && s.f & F_SKI;
+    p.stam = std::max(0., p.stam - (on ? hopCost(fxOf(p, Fx::dodge), gear(untag(p.skis)).hop) : rollCost(fxOf(p, Fx::dodge))));
     p.puff = clock + .9;
+    p.sliced.clear();
+    if (on) bump("hopped");
   }
+  if (s.f & F_DODGE && s.f & F_SKI) slice(p);
   p.a = s.a.substr(0, 10);
   p.h = (int)clamp(s.h, 0, HOT - 1);
   p.f = s.f;
@@ -562,7 +570,35 @@ void Sim::state(const Str& id, const Report& s) {
 // ---------------------------------------------------------------- what someone can do
 const Powers& Sim::powers(const Player& p) const {
   auto i = pw.find(p.id);
-  return i != pw.end() ? i->second : pw[p.id] = ::powers(p.ch, p.perks);
+  if (i != pw.end()) return i->second;
+  Powers& q = pw[p.id] = ::powers(p.ch, p.perks);
+  dressed(q, p.eq);
+  return q;
+}
+/** clothes changed, or skis: work out again what they do, and let everybody see */
+void Sim::refit(Player& p) {
+  size_t k = 7;
+  for (const Stack& s : p.eq) k = k * 131 + (s ? std::hash<Str>()(s.i) + (broken(s) ? 1 : 0) : 3);
+  const Stack* q = skisOf(p.inv, p.h);
+  const Str sk = q ? tag(*q) : Str();
+  if (k != p.fit) {
+    p.fit = k;
+    int whole = 0;
+    for (const Attire& a : ::D.kits)
+      if (wornOf(a, p.eq) >= a.need) {
+        whole++;
+        double& w = p.warned["kit" + a.id];
+        if (!w) toast(a.name + ": " + lower(a.text), p.id, "good");
+        w = 1;
+      }
+    if (whole) bump("attire");
+    pw.erase(p.id);
+    p.hp = std::min(p.hp, top(p));
+  }
+  if (sk != p.skis) {
+    p.skis = sk;
+    send(J::obj({{"m", "pl"}, {"p", looks(p)}}));
+  }
 }
 /** doing things teaches; what it teaches is up to you */
 void Sim::xp(Player& p, double n) {
@@ -1157,6 +1193,10 @@ J Sim::snapshot() {
       a.push(0);
       a.push(std::to_string((int)m->n));
     }
+    if (m->k == "sled") {
+      a.push(0);
+      a.push(0);
+    }
     if (m->alt) a.push(r1(m->alt));
     else if (m->k == "dog" || m->k == "cat") {
       a.push(0);
@@ -1165,6 +1205,11 @@ J Sim::snapshot() {
     } else if (m->k == "dogsled") {
       a.push(0);
       a.push(std::to_string(r2(pull(*m))));
+    }
+    if (!m->up.empty()) {
+      Str u;
+      for (const Str& q : m->up) u += (u.empty() ? "" : ",") + q;
+      a.push(u);
     }
     e.push(std::move(a));
   }

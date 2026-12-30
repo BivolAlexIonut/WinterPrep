@@ -31,6 +31,8 @@ void Sim::cmd(const Str& id, const J& c) {
       {"renew", &Sim::renew}};
   if (k == "rite") return court.call(p, c);
   if (k == "bigger") return bigger(p);
+  if (k == "grow") return growHouse(p, c);
+  if (k == "recast") return recastPiece(p, c);
   if (k == "horn") {
     const ItemDef* q = held(p);
     if (q && q->tool == "horn") horn(p);
@@ -77,8 +79,8 @@ void Sim::cmd(const Str& id, const J& c) {
       if (c["e"].str() == WARDROBE[i]) e = i;
     if (e < 0) return;
     const Dye v = cleanDye(c["v"]);
-    if (e < 4 && p.eq[e]) {
-      p.eq[e].c = v;
+    if (const int q = WEARS[e]; q >= 0 && p.eq[q]) {
+      p.eq[q].c = v;
       dirty.insert(p.id);
     } else p.own[e] = v;
     bump("dyed");
@@ -921,4 +923,26 @@ void Sim::blaze(double x, double z, Player* by, bool flare) {
       }
     }
   }
+}
+/** steel edges at speed: whoever stands beside the line of a jump is cut */
+void Sim::slice(Player& p) {
+  const Gear g = gear(untag(p.skis));
+  if (g.carve < .9) return;
+  std::vector<Mob*> l;
+  for (auto& [id, m] : mobs)
+    if (m->d->hp > 0 && m->st != "dead" && m->d->mood != "none" && m->own.empty() && m->alt < 1 && !p.sliced.count(id) &&
+        dist(m->x, m->z, p.x, p.z) < 1.25 + m->d->r)
+      l.push_back(m.get());
+  for (Mob* m : l) {
+    p.sliced.insert(m->id);
+    m->bleed = std::max(m->bleed, 4.);
+    hurtMob(*m, 16 + 12 * g.carve, &p, m::atan2(m->x - p.x, m->z - p.z), .5);
+    bump("sliced");
+  }
+}
+bool Sim::fierce_(const Player& p) const {
+  if (p.f & F_SKI && gear(untag(p.skis)).scare > 0) return true;
+  for (const auto& [i, m] : mobs)
+    if ((m->k == "sled" || m->k == "dogsled") && m->own == p.id && ::has(m->up, "sledprow")) return true;
+  return false;
 }

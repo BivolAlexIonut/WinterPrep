@@ -1,6 +1,7 @@
 /** Shows the game: decides what stands where, how people move, what burns, and where the camera is. */
 #pragma once
 #include "game.h"
+#include "grow.h"
 #include "physics.h"
 struct View {
   /** a camera on rails, for filming: angle, tilt, distance and an offset from the player */ struct Take {
@@ -78,6 +79,7 @@ struct View {
   void render(GLuint out = 0);
   void adapt(double raw, double limit);
   void setGhost(const Str& t, const Placed& p);
+  void setPlan(const Growth& g);
   void noGhost() { r.ghost.on = false; }
   Ray ray(double px, double py) const;
   Vec2d pick(double px, double py, double plane, bool flat = false) const;
@@ -335,6 +337,8 @@ struct View {
   void homely(const Struct& s, double dt);
   double afloatOn(int id, double x, double z, double r, double dt);
   void sledge(int id, const MView& m, double dt);
+  /** what has been done to a sled, drawn where the sled is */ void sledParts(int id, const MView& m, double x, double y, double z, double r, const Look3& o, double dt);
+  std::map<int, std::vector<std::pair<Str, int>>> sledUp;
   void r_line(V3 a, V3 b);
   std::map<Str, double> steps;
   std::vector<Shot> arrows;

@@ -140,6 +140,24 @@ double View::afloatOn(int id, double x, double z, double r, double dt) {
   e = std::fabs(e - top) > 1.5 ? top : lrp(e, top, 1 - std::exp(-dt * 7));
   return e;
 }
+void View::sledParts(int id, const MView& m, double x, double y, double z, double r, const Look3& o, double dt) {
+  auto& l = sledUp[id];
+  if (l.size() != m.up.size() || !std::equal(l.begin(), l.end(), m.up.begin(), [](const auto& a, const Str& b) { return a.first == b; })) {
+    for (const auto& [u, h] : l) pools.del(h);
+    l.clear();
+    for (const Str& u : m.up)
+      if (const Upg* U = D.upg.get(u)) l.push_back({u, pools.add(U->model + (m.k == "dogsled" ? "_dog" : ""), x, y, z, r, 1, o)});
+  }
+  for (const auto& [u, h] : l) {
+    pools.put(h, x, y, z, r, 1, o);
+    if (u != "sledlamp") continue;
+    const bool dogs = m.k == "dogsled";
+    const double f = dogs ? 1.44 : 1.24, s = dogs ? 0 : .3, k = night > .15 ? 1 : .35;
+    const V3 v(x + std::sin(r) * f + std::cos(r) * s, y + (dogs ? 1.0 : .94), z + std::cos(r) * f - std::sin(r) * s);
+    lamps.push_back({v.x, v.y + .5, v.z, 0xffbf70, 4.4 * k, 14, .05});
+    (void)dt;
+  }
+}
 /** runners, load, the line to the dogs and the dogs' own lines */
 void View::sledge(int id, const MView& m, double dt) {
   const double y = g.st->ground(m.x, m.z), dr = afloatOn(id, m.x, m.z, m.r, dt);
@@ -177,7 +195,8 @@ void View::sledge(int id, const MView& m, double dt) {
   if (auto c = g.conts.find("e" + std::to_string(id)); c != g.conts.end())
     for (const Stack& s : c->second)
       if (s) full = true;
-  pools.put(sled[-id], x, full ? yy : -50, z, r, 1, o);
+  pools.put(sled[-id], x, full && !::has(m.up, "sledcover") ? yy : -50, z, r, 1, o);
+  sledParts(id, m, x, yy, z, r, o, dt);
   const Str pk = "m" + std::to_string(id);
   double &px = steps[pk + "x"], &pz = steps[pk + "z"];
   const double mv = px ? std::hypot(x - px, z - pz) : 0;

@@ -397,7 +397,7 @@ bool Wild::bite(int id) {
 /** how much this animal has noticed someone: sight, noise and wind together */
 double Wild::notice(Mob& m, const Player& p, double dt) {
   const double l = dist(p.x, p.z, m.x, m.z), a = std::fabs(wrapPi(m::atan2(p.x - m.x, p.z - m.z) - m.r)),
-               see = m.d->sight * s.noise(p) * (1 - s.worn(p, &Gear::sneak)) * (a < 2.1 ? 1 : .5);
+               see = m.d->sight * s.noise(p) * (1 - std::min(.8, s.worn(p, &Gear::sneak))) * (s.fierce_(p) ? .67 : 1) * (a < 2.1 ? 1 : .5);
   double k = 0;
   if (l < see) k += .5 + 1.3 * (1 - l / see);
   const double n = smells(m, p.x, p.z, scent(p) * .8);

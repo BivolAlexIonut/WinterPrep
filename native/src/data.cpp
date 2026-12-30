@@ -1,7 +1,7 @@
 #include "data.h"
 Data D;
-const char* const EQUIP[SLOTS] = {"head", "body", "hands", "feet", "off", "neck"};
-const char* const WARDROBE[WORN] = {"head", "body", "hands", "feet", "scarf", "pack"};
+const char* const EQUIP[SLOTS] = {"head", "body", "hands", "feet", "off", "neck", "legs", "under", "cloak", "face"};
+const char* const WARDROBE[WORN] = {"head", "body", "hands", "feet", "scarf", "pack", "legs", "cloak", "face"};
 int slotOf(const Str& s) {
   for (int i = 0; i < SLOTS; i++)
     if (s == EQUIP[i]) return i;
@@ -119,6 +119,20 @@ void loadData(std::string_view text) {
     N(home);
     N(storm);
     S(cls);
+    N(haste);
+    N(glide);
+    N(climb);
+    N(carve);
+    N(hop);
+    N(push);
+    N(scare);
+    N(buoy);
+    for (const auto& [f, n] : v["fx"].fields()) {
+#define X(q) \
+  if (f == #q) d.fx.push_back({(int)Fx::q, n.num()});
+      FXS(X)
+#undef X
+    }
   }
   for (const auto& v : j["recipes"].items()) {
     Recipe d;
@@ -246,6 +260,17 @@ void loadData(std::string_view text) {
   D.cats = strs(j["cats"]);
   for (const auto& [k, v] : j["crops"].fields())
     D.crops.push_back({k, v["name"].str(), v["seed"].str(), v["out"].str(), v["n"].at(0).num(1), v["n"].at(1).num(1), v["days"].num(1)});
+  for (const auto& v : j["kits"].items()) {
+    Attire d;
+    S(id);
+    S(name);
+    S(icon);
+    S(text);
+    d.of = strs(v["of"]);
+    d.need = v["need"].i(3);
+    d.p = power(v["fx"], v["flags"]);
+    D.kits.push_back(d);
+  }
   for (const auto& v : j["packs"].items()) {
     PackDef d;
     S(name);
@@ -357,6 +382,7 @@ void loadData(std::string_view text) {
     N(ins);
     N(kos);
     N(inv);
+    N(glide);
     d.hp = v["hp"].num(1);
     d.burn = v["burn"].num(1);
     d.heat = v["heat"].num(1);
@@ -392,6 +418,13 @@ void loadData(std::string_view text) {
     N(sneak);
     N(knock);
     N(wind);
+    N(glide);
+    N(climb);
+    N(carve);
+    N(hop);
+    N(push);
+    N(scare);
+    N(buoy);
     S(need);
     S(glow);
     S(rune);
@@ -556,6 +589,35 @@ Powers powers(const Str& ch, const Perks& k) {
   }
   return r;
 }
+int wornOf(const Attire& k, const Stack* eq) {
+  int n = 0;
+  for (int i = 0; i < SLOTS; i++)
+    if (eq[i] && has(k.of, eq[i].i)) n++;
+  return n;
+}
+void dressed(Powers& p, const Stack* eq) {
+  for (int i = 0; i < SLOTS; i++)
+    if (eq[i] && !broken(eq[i]))
+      for (const auto& [f, v] : ITEM(eq[i].i).fx) p.fx[f] += v;
+  for (const Attire& k : D.kits)
+    if (wornOf(k, eq) >= k.need)
+      for (int f = 0; f < (int)Fx::COUNT; f++) p.fx[f] += k.p.fx[f];
+}
+const Stack* skisOf(const Inv& v, int held) {
+  const Stack* b = nullptr;
+  double bs = -9;
+  for (int i = 0; i < (int)v.size(); i++) {
+    if (!v[i] || ITEM(v[i].i).cls != "skis") continue;
+    if (i == held) return &v[i];
+    const Gear g = gear(v[i]);
+    const double s = g.glide * 3 + g.hop * .2 + g.climb * .3 + g.carve * .1 + .01 * v[i].u.size();
+    if (s > bs) {
+      bs = s;
+      b = &v[i];
+    }
+  }
+  return b;
+}
 Cost cut(const Cost& c, double k) {
   if (k <= 0) return c;
   Cost r = c;
@@ -622,6 +684,14 @@ Gear gear(const Stack& s) {
   g.warm = d.warm;
   g.dry = d.dry;
   g.wind = d.wind;
+  g.haste = d.haste;
+  g.glide = d.glide;
+  g.climb = d.climb;
+  g.carve = d.carve;
+  g.hop = d.hop;
+  g.push = d.push;
+  g.scare = d.scare;
+  g.buoy = d.buoy;
   g.armor = d.armor;
   g.sneak = d.sneak;
   g.knock = d.knock;
@@ -648,6 +718,13 @@ Gear gear(const Stack& s) {
     g.warm += q->warm;
     g.dry += q->dry;
     g.wind += q->wind;
+    g.glide += q->glide;
+    g.climb += q->climb;
+    g.carve += q->carve;
+    g.hop += q->hop;
+    g.push += q->push;
+    g.scare += q->scare;
+    g.buoy += q->buoy;
     g.carry += q->carry;
     g.armor += q->armor;
     g.sneak += q->sneak;

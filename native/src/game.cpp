@@ -18,6 +18,7 @@ void Game::player(const J& p) {
   q.on = (bool)p["on"];
   q.ch = p["ch"].str();
   q.pack = p["pk"].i();
+  q.skis = p["sk"].str();
   for (int i = 0; i < SLOTS; i++) q.eq[i] = p["eq"].at(i).str();
   for (int i = 0; i < WORN; i++) q.dy[i] = dyeFrom(p["dy"].at(i));
   if (q.id == me) learn();
@@ -25,6 +26,7 @@ void Game::player(const J& p) {
 void Game::learn() {
   const PView* p = my();
   pw = powers(p ? p->ch : "", perks);
+  dressed(pw, eq);
 }
 void Game::apply(const J& m) {
   const Str& k = m["m"].str();
@@ -141,6 +143,7 @@ void Game::apply(const J& m) {
     kg = m["kg"].num();
     cap = m["cap"].num();
     pack = m["pk"].i();
+    learn();
   } else if (k == "cont" || k == "open") {
     conts[m["id"].str()] = invFrom(m["inv"]);
     if (k == "open") onlyOf = m["only"].str();
@@ -263,6 +266,16 @@ void Game::snap(const J& s, double now) {
     m.alt = e.at(7).num();
     m.own = m.k == "sled" || m.k == "dogsled" ? m.a : e.at(8).str();
     m.hitch = m.k == "dog" ? e.at(9).i() : 0;
+    if (m.k == "sled" || m.k == "dogsled")
+      if (const Str& u = e.at(9).str(); u != m.ups) {
+        m.ups = u;
+        m.up.clear();
+        for (size_t i = 0; i < u.size();) {
+          const size_t j = std::min(u.find(',', i), u.size());
+          m.up.push_back(u.substr(i, j - i));
+          i = j + 1;
+        }
+      }
     if (m.k == "dogsled") {
       if (m.a == me && !me.empty()) {
         if (!ride) glide = std::hypot(vx, vz);
@@ -333,9 +346,14 @@ void Game::sledge(double dt, double mx, double mz, bool run) {
     const double off = wrapPi(std::atan2(mx, mz) - r), rate = lrp(3.1, 1.45, clamp(glide / 11));
     r = wrapPi(r + clamp(off, -rate * dt, rate * dt));
     want = std::fabs(off) > 2.4 ? 2.2 : 1;
-    want = (haul < 1.2   ? 7.6
+    double shod = 1;
+    if (auto s = mobs.find(ride); s != mobs.end())
+      for (const Str& u : s->second.up) shod += D.upg[u].glide;
+    want = shod *
+           (haul < 1.2   ? 7.6
             : haul < 2.3 ? 10.8
-                         : 12.2) *
+            : haul < 4.6 ? 12.2
+                         : 13.4) *
            std::min(1., .4 + haul * .62) * (run ? 1.12 : 1) * (std::fabs(off) > 2.2 ? .35 : 1 - .25 * std::min(1., std::fabs(off) / 1.6));
   }
   {
@@ -407,12 +425,18 @@ void Game::move(double dt, double mx, double mz, bool run, double trail, bool ac
   }
   double sp = 0;
   const bool can = run && stam > 3 && !act;
+  sk = {};
+  if (ski)
+    if (const Stack* q = skisOf(inv, h)) sk = gear(*q);
+  wx = l > .01 ? mx / l : 0;
+  wz = l > .01 ? mz / l : 0;
   if (l > .01) {
     const double ux = mx / l, uz = mz / l;
     if (ski) {
-      sp = (can ? 8.4 : 5.8) * (1 + fx(Fx::ski));
+      sp = (can ? 8.4 : 5.8) * (1 + fx(Fx::ski) + sk.glide + sk.haste);
       const double g = (st->ground(x - ux * .8, z - uz * .8) - st->ground(x + ux * .8, z + uz * .8)) / 1.6;
-      sp *= clamp(1 + g * 1.3, .5, 1.75);
+      const double up = std::min(.75, sk.climb);
+      sp *= g > 0 ? std::min(1.75 + sk.glide, 1 + g * 1.3) : std::max(.5 + .35 * up, 1 + g * 1.3 * (1 - up));
       sp = lrp(1.55, sp, slick);
     } else {
       const double soft = std::min(1., fx(Fx::deep) + (!eq[FEET] ? 0 : eq[FEET].i == "snowshoes" ? .8 : 0));
@@ -427,7 +451,7 @@ void Game::move(double dt, double mx, double mz, bool run, double trail, bool ac
       snowNext = fl || ice || deep > 0 ? 0 : st->drift(x + u0 * .4, z + w0 * .4);
       const double soft = std::min(1., fx(Fx::deep) + (eq[FEET] && eq[FEET].i == "snowshoes" ? .7 : 0)),
                    d = std::max(snowNext, snowHere * .6),
-                   e = ski ? std::max(0., d - .55) * .8 : std::max(0., d * (1 - .75 * soft) - .13) * 2.3;
+                   e = ski ? std::max(0., d - .55) * (sk.buoy > 0 ? .12 : .8) : std::max(0., d * (1 - .75 * soft) - .13) * 2.3;
       sp /= 1 + e;
       if (!ski && d * (1 - .75 * soft) > 1.05) sp *= .5;
     }
@@ -438,19 +462,30 @@ void Game::move(double dt, double mx, double mz, bool run, double trail, bool ac
     if (act) sp *= .22;
     if (swimming()) sp = (can ? 2.7 : 1.75) * (kg > cap ? .55 : 1) * (1 + fx(Fx::swim) * .2) * (vit(V_DIP, 0) > 85 ? .6 : 1);
     else if (deep > .1) sp *= lrp(.9, .5, deep / .95);
-    sp *= 1 + fx(Fx::speed) + (eq[FEET] ? gear(eq[FEET]).haste : 0);
+    double quick = 0;
+    for (const Stack& q : eq)
+      if (q) quick += gear(q).haste;
+    sp *= 1 + fx(Fx::speed) + quick;
+    for (const auto& [i, m] : mobs)
+      if (m.k == "sled" && m.a == me)
+        for (const Str& u : m.up) sp *= 1 + D.upg[u].glide * .5;
   }
   const double tx = l > .01 ? mx / l * sp : 0, tz = l > .01 ? mz / l * sp : 0,
-               k = 1 - std::exp(-dt * (ski   ? lrp(8, 2.4, slick)
-                                       : ice ? 4.5
+               k = 1 - std::exp(-dt * (ski   ? lrp(8, 2.4 * std::max(.6, 1 + .4 * sk.carve) * (std::hypot(vx, vz) < sp ? 1 + .5 * sk.push : 1), slick)
+                                       : ice ? eq[FEET] && gear(eq[FEET]).carve > 0 ? 11 : 4.5
                                              : 13));
   vx = lrp(vx, tx, k);
   vz = lrp(vz, tz, k);
   double ax = vx, az = vz;
   if (dodge > 0) {
-    const double q = 8.6 * (dodge / .42);
+    const double T = ski ? hopTime(sk.hop) : .42, k = std::min(1., dodge / T);
+    const double q = ski ? (9.4 + 1.8 * sk.hop) * (.5 + .5 * k) : 8.6 * k;
     ax = std::sin(dr) * q;
     az = std::cos(dr) * q;
+    if (ski) { /* skis keep what the jump gave them */
+      vx = ax * .85;
+      vz = az * .85;
+    }
   }
   if (std::fabs(shx) + std::fabs(shz) > .05) {
     ax += shx;
@@ -479,7 +514,7 @@ void Game::move(double dt, double mx, double mz, bool run, double trail, bool ac
   }
   running = can && l > .01 && moving > 1.5;
   if (ski && slick < .4) running = false;
-  if (running) stam = std::max(0., stam - dt * (ski ? 4.5 : 8.5));
+  if (running) stam = std::max(0., stam - dt * (ski ? 4.5 * poled(sk.push) : 8.5));
   else if (swimming()) stam = std::max(0., stam - dt * (l > .01 ? 2.6 : 1.1));
   y = lrp(y, fy, 1 - std::exp(-dt * 16));
   if (std::fabs(y - fy) > 2) y = fy;

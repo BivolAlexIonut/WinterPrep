@@ -644,7 +644,7 @@ void Guide::moments() {
   say("clomp", g.ski && g.slick < .3 && g.moving > .3, "i_skis", "No snow here",
       "On bare ground skis are two planks on your feet. Take them off until you see white again.", {{"X", "take them off"}},
       [this] { return !g.ski || g.slick > .7; });
-  say("skis", g.count("skis") > 0, "i_skis", "Skis", "Twice as fast over snow and ice, and they spread your weight.",
+  say("skis", skisOf(g.inv, g.h), "i_skis", "Skis", "Twice as fast over snow and ice, and they spread your weight.",
       {{"X", "put them on"}}, [this] { return g.ski; });
 }
 void Guide::frame(double dt) {

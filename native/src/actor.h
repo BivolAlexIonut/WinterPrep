@@ -17,6 +17,7 @@ class Actor {
   double snowy = 0; /** so large that it must not hide the player */
   bool see = false;
   explicit Actor(const Str& kind, const Str& npc = "");
+  /** metres gone on skis, for the swing of the poles */ double slide = 0;
   /** bent under too much: slower, longer steps */ double burden = 0; /** which foot is down, counted up through the stride */
   int footfall() const { return (int)(phase * 2 + .15) % 2; }
   bool stepping() const { return legsW > .4; }

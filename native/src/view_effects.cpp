@@ -168,6 +168,14 @@ void View::effect(const J& m) {
   else if (k == "varde") {
     fx.burst(G, 120, x, y + 2, z, {4, 6, .25, .03, 2, 0xff9a3c, 1, 0, .7});
     shake = .4;
+  } else if (k == "grown") { // a whole room goes up in a cloud of snow and sawdust
+    const int n = std::min(40, m["n"].i(8));
+    shake = std::max(shake, .22);
+    for (int i = 0; i < n * 5; i++) {
+      const double a = R() * 2 * PI, e = std::sqrt(R()) * std::min(7., 1.5 + n * .12);
+      fx.emit(i % 3 ? Fx3::Soft : Fx3::Chip, x + std::sin(a) * e, y + R() * 2.4, z + std::cos(a) * e,
+              {1.6, 1.8, i % 3 ? .3 : .06, i % 3 ? 1.1 : .04, 1.5, i % 3 ? 0xeef3fau : 0xc79a62u, .6, i % 3 ? .4 : 5., 1.6});
+    }
   } else if (k == "build") fx.burst(S, 9, x, y + .2, z, {1.5, .5, .25, .8, .8, 0xe8eef6, .5, 0, 2});
   else if (k == "demolish") {
     for (int i = 0; i < 18; i++) fx.emit(C, x, y + 1, z, {3, 2.6, .16, .1, 1, i % 2 ? 0xa87b4fu : 0x6b4a30u, 1, 9});
@@ -300,6 +308,7 @@ void View::setGhost(const Str& t, const Placed& p) {
   G.on = true;
   G.ok = p.ok;
   G.parts.clear();
+  G.bad.clear();
   const M4 at = M4::trs({p.x, p.y + .01, p.z}, axis({0, 1, 0}, d.kind == Kind::Edge || d.kind == Kind::Stair ? p.r * PI / 2 : p.r), V3(1));
   auto add = [&](const Str& n, double dx = 0) {
     for (const Str& m : {n, n + "_f"}) {
@@ -314,6 +323,33 @@ void View::setGhost(const Str& t, const Placed& p) {
     under(p.x, p.z, p.y, [&](const char* m, double x, double y, double z, double q) {
       if (const int i = A.model(m); i >= 0) G.parts.push_back({i, M4::trs({x, y, z}, axis({0, 1, 0}, q), V3(1))});
     });
+}
+/** everything a plan would put up, at once; what will not go is red */
+void View::setPlan(const Growth& g) {
+  Ghost& G = r.ghost;
+  G.on = true;
+  G.ok = g.ok;
+  G.parts.clear();
+  G.bad.clear();
+  for (const GrowPiece& q : g.add) {
+    const Kind k = BUILD(q.t).kind;
+    const M4 at = M4::trs({q.p.x, q.p.y + .01, q.p.z}, axis({0, 1, 0}, k == Kind::Edge || k == Kind::Stair ? q.p.r * PI / 2 : q.p.r), V3(1));
+    const char bad = !g.ok && (!q.p.ok || g.add.size() == 1);
+    auto add = [&](const Str& n, double dx = 0) {
+      if (const int i = A.model(n); i >= 0) {
+        G.parts.push_back({i, at * M4::move({dx, 0, 0})});
+        G.bad.push_back(bad);
+      }
+    };
+    if (q.t == "roof" && !g.roof.empty()) continue;
+    add(q.t == "roof" ? Str("roof_ridge_eave") : q.t);
+    if (q.t == "wall_door") add("door", -.45);
+  }
+  for (const RoofPiece& p : g.roof)
+    if (const int i = A.model(p.model); i >= 0) {
+      G.parts.push_back({i, M4::trs({p.x, p.y + .01, p.z}, axis({0, 1, 0}, p.r), V3(1))});
+      G.bad.push_back(false);
+    }
 }
 /** trees coming down, arrows in the air, marks that fade */
 void View::loose(double dt) {

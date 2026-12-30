@@ -158,15 +158,15 @@ void View::limbs(Actor& a, const Str& an, const Str& held, int f, double v, doub
       a.drawTo(std::min(1., s.t / .8));
     } else if (s.a == "bow") a.drawTo(-1);
     if (f & F_DODGE && rollT[key] <= 0) {
-      rollT[key] = .46;
-      a.play("roll", .05, 1, true);
+      rollT[key] = f & F_SKI ? -.55 : .46;
+      if (!(f & F_SKI)) a.play("roll", .05, 1, true);
     }
   } else {
     if (drawK >= 0) a.drawTo(drawK);
     else if (s.a == "bow") a.drawTo(-1);
-    if (g.dodge > 0 && rollT[key] <= 0) {
-      rollT[key] = .46;
-      a.play("roll", .05, 1, true);
+    if (g.dodge > 0 && rollT[key] == 0) {
+      rollT[key] = g.ski ? -.55 : .46;
+      if (!g.ski) a.play("roll", .05, 1, true);
     }
   }
   s.a = me ? (drawK >= 0 ? Str("bow") : an) : an;
@@ -227,6 +227,9 @@ Actor* View::who(PView& p, double dt, bool me) {
   fit.color = p.color;
   fit.hair = p.hair;
   fit.pack = p.pack;
+  fit.skis = p.skis;
+  if (me)
+    if (const Stack* q = skisOf(g.inv, g.h)) fit.skis = tag(*q);
   for (int i = 0; i < SLOTS; i++) fit.eq[i] = p.eq[i];
   for (int i = 0; i < WORN; i++) fit.dy[i] = p.dy[i];
   a.dress(fit, sits || lies || low ? 0 : (int)p.v[V_LOGS], ski, lies ? 2 : sits || low ? 1 : 0);
@@ -313,7 +316,17 @@ Actor* View::who(PView& p, double dt, bool me) {
   a.yaw = me || std::fabs(wrapPi(ro - a.yaw)) > 2.4 || lies || sits ? ro : a.yaw + wrapPi(ro - a.yaw) * (1 - std::exp(-dt * 16));
   const bool run = an == "run", go = in(an, {"walk", "run", "wade"});
   double& roll = rollT[p.id];
-  roll = std::max(0., roll - dt);
+  if (roll < 0) { // a jump on skis: up, a twist into the new line, and a spray where they come down
+    const double k = clamp(1 + roll / .55), up = std::sin(PI * k);
+    a.pos.y += (float)(up * (me ? .3 + .1 * g.sk.hop : .4));
+    a.yaw += std::sin(PI * std::min(1., k * 1.4)) * .5 * (std::fmod(std::floor(a.slide), 2) ? 1 : -1);
+    const bool land = k > .86 && k - dt / .55 <= .86;
+    if (land || k < .06)
+      for (int i = 0; i < (land ? 26 : 10); i++)
+        fx.emit(Fx3::Soft, x + (R() - .5) * 1.1, y + .06, z + (R() - .5) * 1.1, {1.6, 1.5, .16, .8, .8, 0xf2f7fd, .7, 2.2});
+    roll = std::min(0., roll + dt);
+  } else roll = std::max(0., roll - dt);
+  if (ski) a.slide += moved < 2 ? moved : 0;
   double vx = 0, vz = 0;
   if (me) {
     vx = g.moving > .1 ? g.vx : 0;
@@ -445,7 +458,8 @@ void View::sync(double dt) {
         for (const Stack& s : c->second)
           if (s) full = true;
       o.snow = .3;
-      pools.put(sled[-id], m.x, full ? y : -50, m.z, m.r, 1, o);
+      pools.put(sled[-id], m.x, full && !::has(m.up, "sledcover") ? y : -50, m.z, m.r, 1, o);
+      sledParts(id, m, m.x, y, m.z, m.r, o, dt);
       const Str pk = "m" + std::to_string(id);
       double &px = steps[pk + "x"], &pz = steps[pk + "z"];
       const double mv = px ? std::hypot(m.x - px, m.z - pz) : 0;
@@ -679,6 +693,11 @@ void View::sync(double dt) {
   for (auto i = wasDoing.begin(); i != wasDoing.end();)
     if (!g.mobs.count(i->first)) i = wasDoing.erase(i);
     else ++i;
+  for (auto i = sledUp.begin(); i != sledUp.end();)
+    if (!g.mobs.count(i->first)) {
+      for (const auto& [u, h] : i->second) pools.del(h);
+      i = sledUp.erase(i);
+    } else ++i;
   for (auto i = sled.begin(); i != sled.end();)
     if (!g.mobs.count(std::abs(i->first))) {
       pools.del(i->second);

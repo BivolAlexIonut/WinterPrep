@@ -41,7 +41,7 @@ template <class T> struct Table {
   }
   size_t size() const { return list.size(); }
 };
-enum Slot { HEAD, BODY, HANDS, FEET, OFF, NECK, SLOTS };
+enum Slot { HEAD, BODY, HANDS, FEET, OFF, NECK, LEGS, UNDER, CLOAK, FACE, SLOTS };
 extern const char* const EQUIP[SLOTS];
 int slotOf(const Str& s);
 struct ItemDef {
@@ -63,6 +63,9 @@ struct ItemDef {
   std::vector<Str> ammo; /** thrown, it flies so far and comes back; what leaps on from where it lands; what a smith treats it as */
   double home = 0, storm = 0;
   Str cls;
+  /** on skis: speed, uphill, turning, the length of a jump, the poles, what they frighten, what they float on */
+  double glide = 0, climb = 0, carve = 0, hop = 0, push = 0, scare = 0, buoy = 0, haste = 0;
+  std::vector<std::pair<int, double>> fx; /** what wearing it does to a person */
 };
 struct Recipe {
   Str id, out, at, cat, needTool, up;
@@ -151,7 +154,7 @@ struct Upg {
   Str name, desc, slot, need, model, kind;
   std::vector<Str> fits;
   Cost cost;
-  double ins = 0, kos = 0, inv = 0, hp = 1, burn = 1, heat = 1, r = 1, max = 1, speed = 1, calm = 1;
+  double ins = 0, kos = 0, inv = 0, hp = 1, burn = 1, heat = 1, r = 1, max = 1, speed = 1, calm = 1, glide = 0;
   bool hasHeat = false;
 };
 struct Mod {
@@ -161,7 +164,7 @@ struct Mod {
   std::vector<Str> on;
   Cost cost;
   double dmg = 0, power = 0, dur = 0, stam = 0, spd = 0, troll = 0, draw = 0, reach = 0, bleed = 0, guard = 0, warm = 0, dry = 0, carry = 0,
-         armor = 0, sneak = 0, knock = 0, wind = 0;
+         armor = 0, sneak = 0, knock = 0, wind = 0, glide = 0, climb = 0, carve = 0, hop = 0, push = 0, scare = 0, buoy = 0;
 };
 /** one thing a great beast can do. What the numbers mean depends on `k`, see boss.cpp */
 struct BossMove {
@@ -289,10 +292,21 @@ struct Dye {
   bool operator==(const Dye& o) const { return main == o.main && trim == o.trim && pat == o.pat; }
   J json() const { return any() ? J::arr({main, trim, pat}) : J(0); }
 };
-enum Worn { W_HEAD, W_BODY, W_HANDS, W_FEET, W_SCARF, W_PACK, WORN };
+enum Worn { W_HEAD, W_BODY, W_HANDS, W_FEET, W_SCARF, W_PACK, W_LEGS, W_CLOAK, W_FACE, WORN };
+/** which slot a colour belongs to, or -1 for what everybody owns anyway */
+constexpr int WEARS[WORN] = {HEAD, BODY, HANDS, FEET, -1, -1, LEGS, CLOAK, FACE};
 extern const char* const WARDROBE[WORN];
 
+/** clothes that belong together: wear enough of them and they do something more */
+struct Attire {
+  Str id, name, icon, text;
+  std::vector<Str> of;
+  int need = 3;
+  Powers p;
+};
+struct Stack;
 struct Data {
+  std::vector<Attire> kits;
   Table<ItemDef> items;
   std::vector<Recipe> recipes;
   Table<BuildDef> build;
@@ -347,6 +361,9 @@ int spent(const Perks& k, const Str& branch = "");
 /** empty when the skill can be learned, otherwise the reason it cannot */
 Str canLearn(const Perks& k, double xp, const Str& id);
 Powers powers(const Str& hero, const Perks& k);
+/** how many pieces of a kit are worn */ int wornOf(const Attire& k, const Stack* eq);
+/** what clothes and whole kits add to somebody */ void dressed(Powers& p, const Stack* eq);
+/** the skis somebody would use: the ones in hand, or the best in the pack */ const Stack* skisOf(const std::vector<Stack>& v, int held);
 /** a price after savings; nothing ever becomes free */
 Cost cut(const Cost& c, double k);
 Dye cleanDye(const J& v);
@@ -371,7 +388,7 @@ struct Gear {
   const ItemDef* def = nullptr;
   double dmg = 0, power = 0, dur = 0, reach = 0, stam = 1, spd = 0, bleed = 0, troll = 1, draw = .8, guard = 0, warm = 0, dry = 0,
          carry = 0, armor = 0, sneak = 0, knock = 0, crit = 0, leech = 0, chill = 0, sear = 0, loot = 0, mend = 0, haste = 0, learn = 0,
-         regen = 0, dawn = 1, want = 0, swim = 0, wind = 0;
+         regen = 0, dawn = 1, want = 0, swim = 0, wind = 0, glide = 0, climb = 0, carve = 0, hop = 0, push = 0, scare = 0, buoy = 0;
   explicit operator bool() const { return def; }
 };
 /** what an item is worth once its improvements are counted */

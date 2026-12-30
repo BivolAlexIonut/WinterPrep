@@ -968,7 +968,8 @@ void App::play(double dt) {
         }
       }
     }
-  } else v.noGhost();
+  } else if (u.open == "grow") planning();
+  else v.noGhost();
   {
     const Str t = g.tool();
     const bool far = t == "bow" || t == "crossbow" || t == "throw";

@@ -411,6 +411,8 @@ void Ui::tips(const Aim& t, const Struct* hov) {
       const Struct* s = g.st->get(t.id);
       if (s && !s->d->hidden && !s->ever) l.push_back({"U", "Improve"});
     }
+    if (t.k == Aim::MobT)
+      if (auto m = g.mobs.find(t.id); m != g.mobs.end() && (m->second.k == "sled" || m->second.k == "dogsled")) l.push_back({"U", "Improve"});
   } else return;
   double w = 0;
   for (const auto& q : l) w += k.keyW(q.first) + 6 + c.width(q.second, 15, BOLD);

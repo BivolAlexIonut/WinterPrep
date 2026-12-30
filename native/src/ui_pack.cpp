@@ -274,10 +274,10 @@ void Ui::pack() {
       "pack", 980, c.H - 110, Kit::Middle, title,
       [&](double x, double y, double w) {
         if (box) return;
-        double tx = x + w - c.width("Craft", 16, BOLD) - c.width("Coats", 16, BOLD) - c.width("Dye clothes", 16, BOLD) -
+        double tx = x + w - c.width("Craft", 16, BOLD) - c.width("Clothes and skis", 16, BOLD) - c.width("Dye clothes", 16, BOLD) -
                     c.width("Rucksack", 16, BOLD) - 110;
         if (k.tab("pt0", tx, y + 6, "Craft", ptab == "craft")) ptab = "craft";
-        if (k.tab("pt1", tx, y + 6, "Coats", ptab == "gear")) ptab = "gear";
+        if (k.tab("pt1", tx, y + 6, "Clothes and skis", ptab == "gear")) ptab = "gear";
         if (k.tab("pt3", tx, y + 6, "Rucksack", ptab == "bag")) ptab = "bag";
         if (k.tab("pt2", tx, y + 6, "Dye clothes", false)) show("wear");
       },
@@ -298,12 +298,17 @@ void Ui::pack() {
         for (const Stack& q : g.eq)
           if (q) warm += gear(q).warm;
         c.text("Wearing", x, y + h, 14.5, Col(mute), BOLD);
-        c.right("+" + num(warm) + "° warmth", x + lw, y + h, 14.5, Col(snow), BOLD);
+        double shield = 0;
+        for (const Stack& q : g.eq)
+          if (q) shield += gear(q).armor;
+        c.right("+" + num(warm) + "° warmth" + (shield > 0 ? fmt("   %d%% less hurt", (int)m::round(std::min(.5, shield) * 100)) : Str()), x + lw, y + h, 14.5, Col(snow), BOLD);
         h += 25;
-        static const char* const N[SLOTS] = {"head", "body", "hands", "feet", "shield", "charm"};
-        const double e = std::min(62., (lw - 25) / 6);
-        for (int i = 0; i < SLOTS; i++) slot(g.eq[i], "q", i, {x + i * (e + 5), y + h, e, e}, 0, false, N[i]);
-        h += e + 9;
+        static const char* const N[SLOTS] = {"head", "coat", "hands", "feet", "shield", "charm", "legs", "under", "cloak", "face"};
+        static const int ORDER[SLOTS] = {HEAD, FACE, BODY, CLOAK, UNDER, HANDS, LEGS, FEET, OFF, NECK};
+        const double e = std::min(58., (lw - 4 * 5) / 5);
+        for (int i = 0; i < SLOTS; i++) slot(g.eq[ORDER[i]], "q", ORDER[i], {x + i % 5 * (e + 5), y + h + i / 5 * (e + 5), e, e}, 0, false, N[ORDER[i]]);
+        attire(x + 5 * (e + 5) + 4, y + h, lw - 5 * (e + 5) - 4);
+        h += 2 * (e + 5) + 6;
         if (g.quivered()) {
           std::vector<int> qi;
           for (int i = 0; i < (int)g.qv.size(); i++)
@@ -347,6 +352,27 @@ void Ui::pack() {
             bx += bw + 7;
             return k.button(id, r, l, {hot});
           };
+          { // what this box may still become
+            const int cid = std::atoi(cont.c_str() + 1);
+            const MView* mv = cont[0] == 'e' && g.mobs.count(cid) ? &g.mobs.at(cid) : nullptr;
+            const Struct* sv = cont[0] == 's' ? g.st->get(cid) : nullptr;
+            const Str what = mv ? mv->k : sv ? sv->t : Str();
+            int most = 0, may = 0;
+            for (const auto& [id, u] : D.upg.list)
+              if (u.inv && has(u.fits, what)) {
+                most += (int)u.inv;
+                if (!has(mv ? mv->up : sv->up, id)) may += (int)u.inv;
+              }
+            if (most) {
+              const Str l = may ? "Improve: room for " + S(may) + " more" : Str("Improve");
+              if (bt("boxup", l, may > 0)) {
+                const int id = mv ? -cid : cid;
+                close();
+                improve(id);
+                return std::max(h, rh);
+              }
+            }
+          }
           if (bt("all", "Take all", true)) send(J::obj({{"c", "loot"}, {"a", cont}}));
           if (bt("same", "Store matching", false)) send(J::obj({{"c", "stash"}, {"b", cont}, {"same", 1}}));
           if (bt("stash", "Store all but hotbar", false)) send(J::obj({{"c", "stash"}, {"b", cont}}));
@@ -450,6 +476,42 @@ double Ui::recipes(double x, double y, double w) {
   }
   return h;
 }
+/** which clothes belong together, and how far one has come: a small badge for each kit one has begun on */
+double Ui::attire(double x, double y, double w) {
+  double h = 0;
+  std::vector<std::pair<double, const Attire*>> l;
+  for (const Attire& a : D.kits)
+    if (const int n = wornOf(a, g.eq)) l.push_back({-n / (double)a.need, &a});
+  std::stable_sort(l.begin(), l.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+  if (w < 90) return 0;
+  if (l.empty()) return c.para("Clothes that belong together do more. Wear three of a kind.", x, y, w, 12.5, Col(mute), PLAIN, 16);
+  for (size_t i = 0; i < l.size() && i < 3; i++) {
+    const Attire& a = *l[i].second;
+    const int n = wornOf(a, g.eq);
+    const bool on = n >= a.need;
+    const Rect r{x, y + h, w, 38};
+    const double hv = k.ease("kt" + a.id, on ? 1 : 0, 6);
+    if (on) c.shadow(r, 5, 7, Col(gold, .25));
+    c.box(r, Col(on ? 0x2c3d2a : 0x111e34), 5, Col(on ? gold : line, .5 + .5 * hv), 1);
+    c.icon(a.icon, r.x + 3, r.y + 4, 30, on ? 1 : .6);
+    c.text(c.fit(a.name, w - 42, 12.5, BOLD), r.x + 37, r.y + 3, 12.5, Col(on ? 0xffe2a0 : soft), BOLD, 17);
+    for (int j = 0; j < a.need; j++) c.box({r.x + 37 + j * 15., r.y + 24, 12, 6}, Col(j < n ? on ? 0x8fd08a : 0xe0a93a : 0x24344f), 3);
+    if (k.over(r)) {
+      Str t = a.name + ", " + S(n) + " of " + S(a.need) + ". " + a.text + ". ";
+      std::vector<Str> names;
+      for (const Str& q : a.of) names.push_back(lower(ITEM(q).name));
+      k.tip(t + "Any " + S(a.need) + " of: " + joined(names, 12));
+    }
+    h += 42;
+  }
+  return h;
+}
+/** the picture for an improvement: its own when it has one, or what it is mostly made of */
+Str pictureOf(const Str& id) {
+  static const std::vector<Str> own{"sole", "skin", "bind", "pole", "tip"};
+  const Mod& m = D.mods[id];
+  return has(own, m.slot) || id == "steeledge" ? "m_" + id : ITEM(m.cost[0].first).icon;
+}
 double Ui::gearTab(double x, double y, double w) {
   std::vector<std::pair<Str, int>> l;
   auto bench = [](const Stack& q) {
@@ -464,7 +526,7 @@ double Ui::gearTab(double x, double y, double w) {
     if (!bench(g.eq[i]).empty()) l.push_back({"q", i});
   double top_ =
       c.para(
-          "Weapons, tools, shields and runes: stand by a forge and press E. Coats, hats and boots are lined and waxed here, at a workbench.",
+          "Weapons, tools, shields and runes: stand by a forge and press E. Clothes are lined, quilted and waxed here, at a workbench, and skis get their soles, skins and poles.",
           x, y + 6, w, 14.5, Col(soft), PLAIN, 19) +
       14;
   if (l.empty()) return top_;
@@ -510,7 +572,7 @@ double Ui::gearTab(double x, double y, double w) {
         if (D.mods[u].slot == m.slot) swap = true;
     Kit::Card k2;
     k2.id = "mod" + q;
-    k2.icon = ITEM(m.cost[0].first).icon;
+    k2.icon = pictureOf(q);
     k2.title = m.name;
     k2.desc = m.desc + (swap ? ". Replaces what is there" : "");
     if (!on) {

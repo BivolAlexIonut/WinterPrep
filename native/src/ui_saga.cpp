@@ -601,7 +601,7 @@ void Ui::forge() {
               const double hv = k.ease("pt" + parts[i], sel || (k.over(r) && !on) ? 1 : 0, 16);
               if (hv > .02) c.shadow(r, 4, 7, Col(gold, .2 * hv));
               c.box(r, on ? Col(0x1c3324) : Col(dark), 5, Col(on ? 0x3f6b4c : hv > .1 ? gold : line, on ? 1 : .4 + .6 * hv), sel ? 2 : 1);
-              c.icon(ITEM(m.cost[0].first).icon, r.x + 5, r.y + 5, 31);
+              c.icon(pictureOf(parts[i]), r.x + 5, r.y + 5, 31);
               c.text(m.name, r.x + 42, r.y + 3, 15, Col(snow), BOLD, 19);
               c.text(c.fit(m.desc, cw - 50, 12.5), r.x + 42, r.y + 21, 12.5, Col(mute), PLAIN, 16);
               if (on) c.sign("check", r.x + cw - 22, r.y + 5, 14, Col(ok));

@@ -1125,14 +1125,17 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
     ghostP.use();
     ghostP.f("uOk", ghost.ok);
     gl.BindVertexArray(gvao);
-    for (const auto& [m, at] : ghost.parts) {
+    for (size_t gi = 0; gi < ghost.parts.size(); gi++) {
+      const auto& [m, at] = ghost.parts[gi];
       const Model& M = A.models[m];
+      const bool fine = ghost.bad.empty() ? ghost.ok : !ghost.bad[gi];
+      if (!ghost.bad.empty()) ghostP.f("uOk", fine);
       float v[20] = {};
       for (int r = 0; r < 3; r++)
         for (int c = 0; c < 4; c++) v[r * 4 + c] = at.m[c * 4 + r];
       gl.BindBuffer(GL_ARRAY_BUFFER, gvbo);
       gl.BufferData(GL_ARRAY_BUFFER, sizeof v, v, GL_STREAM_DRAW);
-      ghostP.f4("uTintC", V4(ghost.ok ? hexc(0xbfffd0) : hexc(0xff7a6a), M.leafy ? -1 : 1));
+      ghostP.f4("uTintC", V4(fine ? hexc(0xbfffd0) : hexc(0xff7a6a), M.leafy ? -1 : 1));
       gl.DrawElementsInstancedBaseVertex(GL_TRIANGLES, M.count, GL_UNSIGNED_SHORT, (const void*)((size_t)M.start * 2), 1, M.base);
     }
     gl.DepthMask(GL_TRUE);

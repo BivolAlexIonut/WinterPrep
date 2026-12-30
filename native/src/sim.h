@@ -3,7 +3,7 @@
 #include "calendar.h"
 #include "boss.h"
 #include "camp.h"
-#include "state.h"
+#include "grow.h"
 constexpr int INV = 24, HOT = 8;                       /** how fast arrows drop, m/s² */
 constexpr double FALL = 9; /** stamina for one roll */ /** places in a rucksack of this make */
 inline int packSlots(int k) {
@@ -16,9 +16,11 @@ inline double packKg(int k) {
   for (int i = 0; i < k && i < (int)D.packs.size(); i++) n += D.packs[i].kg;
   return n;
 }
-inline double rollCost(double skill) {
-  return std::max(6., 18 - skill);
-} /** weapons that take both hands: the shield hangs on the back meanwhile */
+inline double rollCost(double skill) { return std::max(6., 18 - skill); }
+/** a jump on skis: cheaper than a roll, and good bindings make it cheaper still */
+inline double hopCost(double skill, double hop) { return std::max(5., 14 - skill - hop * 1.5); }
+/** what poles save of your breath */ inline double poled(double push) { return push > 1 ? .5 : push > 0 ? .75 : 1; }
+constexpr double hopTime(double hop) { return .42 + .05 * hop; } /** weapons that take both hands: the shield hangs on the back meanwhile */
 inline bool slung(const Str& i) {
   if (i.empty()) return false;
   const ItemDef& d = ITEM(i);
@@ -75,6 +77,10 @@ struct Player {
   Fishing
       fish; /** gone through the ice: seconds in the hole, hold on the edge 0..1, seconds of climbing, when the ice may crack again; the hole and the way out */
   double sunk = 0, grip = 0, climb = 0, firm = 0, tug = 0, hx = 0, hz = 0, ex = 0, ez = 0;
+  /** what is worn, in one number, and the skis in use; who has been cut in this jump */
+  size_t fit = 0;
+  Str skis;
+  std::set<int> sliced;
   double hurt = 0, slept = 0, puff = 0; /** how far the rucksack has been improved */
   int pack = 0;
   std::map<Str, double> warned, stats;
@@ -108,6 +114,7 @@ struct Mob {
   bool hit = false; /** when it last ate from a hand, and the sled it pulls */
   double fed = -9;
   int hitch = 0;
+  /** what has been done to a sled */ std::vector<Str> up;
   /** steering: speed, turning speed, feeler timer, preferred side, bend, time spent stuck */
   double v = 0, w = 0, probe = 0, side = 0, bend = 0, stuck = 0, hits = 0;
   bool move = false, rest = false, slotted = false;
@@ -303,12 +310,14 @@ struct Sim {
     int h, f;
   };
   void state(const Str& id, const Report& s);
+  void refit(Player& p);
   void cmd(const Str& id, const J& c);
   void step(double dt);
   J snapshot();
   J save() const;
   const Powers& powers(const Player& p) const;
   double fxOf(const Player& p, Fx k) const { return powers(p)[k]; }
+/** something carved in front that beasts do not like */ bool fierce_(const Player& p) const;
   bool can(const Player& p, Flag f) const { return powers(p)[f]; }
   double top(const Player& p) const { return 100 + fxOf(p, Fx::hp); }
   bool kin(const Player& p) const { return can(p, Flag::kin) && !(p.foe > clock); }
@@ -342,7 +351,7 @@ struct Sim {
   void stepHome(double days);
   void feed(Struct& s);
   void spill(Player& p, const Struct& s);
-  std::vector<Mob*> team(const Player& p);
+  std::vector<Mob*> team(const Player& p, const Mob& sled);
   void mount(Player& p, Mob& m);
   void dismount(Mob& m);
   double pull(const Mob& m);
@@ -440,6 +449,11 @@ struct Sim {
   void ruin(int id, double refund, Player* p = nullptr, bool swap = false);
   std::vector<int> alike(const Struct& s);
   Str improve(Player& p, Struct& s, const Str& u);
+  void slice(Player& p);
+  void fitOut(Player& p, Mob& m, const Str& u);
+  void growHouse(Player& p, const J& c);
+  void recastPiece(Player& p, const J& c);
+  void aside(); /** nobody ends up inside a new wall */
   void upgrade(Player& p, const J& c);
   double sturdy(const Player& p, const Struct& s) const { return maxHp(s) * (1 + fxOf(p, Fx::bhp)); }
   void paint(Player& p, const J& c);

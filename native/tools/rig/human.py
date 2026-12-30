@@ -16,6 +16,7 @@ CAPES = ('coat_bear', 'coat_eirik', 'coat_runa', 'npc_haugbui', 'npc_skadi', 'np
 def share(part, w, p):
     """hand the old weights of one point to the new bones"""
     x, y, z = p; o = {}
+    if part.startswith('cloak'): k = st(1.22, .92, z) * st(-.04, .12, y); b = st(1.0, 1.12, z); return {q: v for q, v in dict(cape=k, chest=(1 - k) * b, spine=(1 - k) * (1 - b)).items() if v > 1e-3}
     def add(b, v):
         if v > 1e-3: o[b] = o.get(b, 0) + v
     for b, v in w.items():
@@ -36,6 +37,7 @@ def share(part, w, p):
 def wardrobe(part, c):
     """clothes only this version has"""
     from sculpt import Sculpt
+    import attire; attire.attire(part)
     part('coat_mail', lambda m: (c.coat_(m, 'stone2', 'leather2', 'leather2', z0=.64, w=1.05, belt='leather', mat='metal', collar='stone2', cm='leather', fl=1.06, rough=.003, ts=3), setattr(m, 'bone', 'spine'), [m.ico(.011, (S(a) * .212, -Co(a) * .166, z), 'steel') for a in [-1.05 + .21 * i for i in range(11)] for z in (1.0, 1.05, 1.1, 1.15)]))
     def ghost(m):
         s = Sculpt(.05); s.mat = 'fur'; f = dict(ts=2, rough=.016, freq=22); c.coat_(m, 'stone3', 'white', None, z0=.6, w=1.05, belt='navy', mat='leather', fl=1.08); s.ell((0, .05, 1.22), (.285, .19, .12), 'white', 'spine', **f); s.cap((0, .15, 1.15), (0, .21, .66), .2, .25, 'snow', 'spine', k=.06, **f); s.box((0, -.08, .9), (.9, .42, .62), 'white', 'spine', k=.05, sub=True); s.ell((0, -.02, 1.33), (.12, .12, .1), 'white', 'spine', k=.03, sub=True)

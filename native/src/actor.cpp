@@ -537,11 +537,20 @@ void Actor::dress(const Outfit& o, int logs, bool skis, int bare) {
   put(at(BODY, L.coat), o.dy[W_BODY]);
   put(at(HANDS, L.mitt.empty() ? "mitt_bare" : L.mitt), o.dy[W_HANDS]);
   put(at(FEET, L.boot.empty() ? "boot_leather" : L.boot), o.dy[W_FEET]);
-  if (bare < 2 && !in(o.eq[BODY], {"bearcloak", "polarcoat", "sealcoat"}) && (L.scarf || !o.eq[BODY].empty() || o.dy[W_SCARF].any()))
+  if (!o.eq[LEGS].empty()) put(at(LEGS, ""), o.dy[W_LEGS]);
+  const bool cloak = bare < 2 && !o.eq[CLOAK].empty(), mask = bare < 2 && !o.eq[FACE].empty();
+  if (cloak) put(at(CLOAK, ""), o.dy[W_CLOAK]);
+  if (mask) {
+    put(at(FACE, ""), o.dy[W_FACE]);
+    if (in(o.eq[FACE], {"facescarf", "furmask"})) { /* a beard goes inside */
+      on.erase("beard");
+      on.erase(L.beard);
+    }
+  }
+  if (bare < 2 && !cloak && o.eq[FACE] != "facescarf" && !in(o.eq[BODY], {"bearcloak", "polarcoat", "sealcoat", "downparka", "wolfcoat", "gabardine"}) && (L.scarf || !o.eq[BODY].empty() || o.dy[W_SCARF].any()))
     put("scarf", o.dy[W_SCARF]);
   if (!bare) put("pack", o.dy[W_PACK]);
   for (int i = 1; i <= logs; i++) put("logs" + std::to_string(i));
-  if (skis) put("skis");
   const V4 c(hexc(D.colors[o.color % D.colors.size()]), 1);
   static const uint32_t HC[5] = {0x6b4630, 0xc99a55, 0x3a2c26, 0xa34a2a, 0xb9b4ab};
   const V3 hc = own ? (o.hair > 0 && o.hair < (int)D.hairs.size() && !D.hairs[o.hair].hex.empty() ? hexc(D.hairs[o.hair].hex) : hexc(H.hc))
@@ -569,7 +578,7 @@ void Actor::hold(Str id) {
   gearS = untag(id);
   id = gearS.i;
   const ItemDef* d = id.empty() ? nullptr : D.items.get(id);
-  if (!d || d->wear >= 0 || d->mul || id == "log" || id == "skis" || A.model(d->icon) < 0) id = "";
+  if (!d || d->wear >= 0 || d->mul || id == "log" || d->cls == "skis" || A.model(d->icon) < 0) id = "";
   held = id;
 }
 /** a fist closes on the shaft the same way always; the arms do the rest */
@@ -634,6 +643,28 @@ void Actor::submit(Pools& p) const {
     const M4 at = skin("pack");
     for (int i = 0; i < worn.pack && i < 4; i++)
       if (PK[i] >= 0) p.once(PK[i], at);
+  }
+  if (ws) {
+    const Stack q = untag(worn.skis);
+    const Str base = "sk_" + (q.i.empty() ? Str("skis") : q.i);
+    for (int side = 0; side < 2; side++) {
+      const double x = side ? -.12 : .12;
+      const M4 at = skin(side ? "shinR" : "shinL") * M4::move({x, 0, 0});
+      if (const int b = A.model(base); b >= 0) p.once(b, at);
+      for (const Str& u : q.u) {
+        const Mod& m = D.mods[u];
+        const int i = A.model("sk_" + u);
+        if (i < 0) continue;
+        if (m.slot != "pole") p.once(i, at);
+        else if (side ? held.empty() : !wb && !slung(held)) { // a pole in every hand that is free
+          const int h = side ? nHandR : nHandL;
+          if (h >= 0) {
+            const V3 g = world().at(place(node[h]));
+            p.once(i, M4::trs(g + V3(0, -.02f, 0), yxz(.32 + .22 * std::sin(slide * 2.4 + (side ? PI : 0)), yaw, 0), V3((float)std::max(.9, tall * scale))));
+          }
+        }
+      }
+    }
   }
   if (!held.empty() && nHandR >= 0) { showGear(p, gearS, grab(), 0, 0, "", 0, true); }
   if (!shield.empty()) {

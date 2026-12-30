@@ -315,6 +315,7 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
     if (W.height(p.x, p.z) > .1) p.safe = {p.x, p.z};
   }
   if (p.dead) return;
+  if (tick % 5 == 0 || !p.fit) refit(p);
   // environment
   const double sh = st.shelter(p.x, p.z, p.y);
   const Room* room = st.roomAt(p.x, p.z, p.y);
@@ -351,7 +352,11 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
     });
     if (own) x += fxOf(p, Fx::camp);
   }
-  const double chill = w.wind * 10 * (1 - sh) * (can(p, Flag::star) ? .5 : 1) * (1 + soak * .8) * (1 - .5 * std::min(1., worn(p, &Gear::wind))), felt = air - chill + x;
+  double shield = 1;
+  if (p.f & F_RIDE)
+    for (const auto& [i, m] : mobs)
+      if (m->k == "dogsled" && m->own == p.id && ::has(m->up, "sledfurs")) shield = .5;
+  const double chill = shield * w.wind * 10 * (1 - sh) * (can(p, Flag::star) ? .5 : 1) * (1 + soak * .8) * (1 - .5 * std::min(1., worn(p, &Gear::wind))), felt = air - chill + x;
   p.felt = lrp(p.felt, felt, std::min(1., g * .8));
   p.air = air;
   p.shel = sh;
@@ -419,7 +424,7 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
   const double ms = maxStam(p);
   const bool heavy = weight(p.inv) > cap(p);
   if (run) {
-    p.stam = std::max(0., p.stam - dt * (p.f & F_SKI ? 4.5 : 8.5) * (rune("raidho") ? .8 : 1) * (heavy ? 1.8 : 1));
+    p.stam = std::max(0., p.stam - dt * (p.f & F_SKI ? 4.5 * poled(gear(untag(p.skis)).push) : 8.5) * (rune("raidho") ? .8 : 1) * (heavy ? 1.8 : 1));
     xpAcc += dt;
     if (xpAcc > 6) {
       xpAcc = 0;

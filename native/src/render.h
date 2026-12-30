@@ -115,8 +115,9 @@ struct Outfit {
   Str eq[SLOTS];
   Dye dy[WORN];
   int color = 0, hair = 0, pack = 0;
+  Str skis; /** what is on the feet, and all that has been done to it */
   bool operator==(const Outfit& o) const {
-    if (ch != o.ch || color != o.color || hair != o.hair || pack != o.pack) return false;
+    if (ch != o.ch || color != o.color || hair != o.hair || pack != o.pack || skis != o.skis) return false;
     for (int i = 0; i < SLOTS; i++)
       if (eq[i] != o.eq[i]) return false;
     for (int i = 0; i < WORN; i++)
@@ -257,6 +258,7 @@ class Drifts {
 struct Ghost {
   bool on = false, ok = false;
   std::vector<std::pair<int, M4>> parts;
+  std::vector<char> bad; /** which of them will not go */
 };
 struct Post {
   double expose = 1.3, grey = 0, vig = 0, red = 0, bloom = .2;

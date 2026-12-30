@@ -464,8 +464,9 @@ void Sim::spill(Player& p, const Struct& s) {
 }
 
 // ---------------------------------------------------------------- dogs in harness
-/** the huskies that would pull for somebody, nearest first, four at most */
-std::vector<Mob*> Sim::team(const Player& p) {
+/** the huskies that would pull for somebody, nearest first: four at most, six in a long harness */
+std::vector<Mob*> Sim::team(const Player& p, const Mob& sled) {
+  const size_t most = ::has(sled.up, "longharness") ? 6 : 4;
   std::vector<std::pair<double, Mob*>> l;
   for (auto& [i, m] : mobs)
     if (m->k == "dog" && m->own == p.id && m->st != "hurt" && m->st != "dead")
@@ -473,13 +474,13 @@ std::vector<Mob*> Sim::team(const Player& p) {
   std::sort(l.begin(), l.end(), [](auto& a, auto& b) { return a.first < b.first; });
   std::vector<Mob*> o;
   for (auto& q : l)
-    if (o.size() < 4) o.push_back(q.second);
+    if (o.size() < most) o.push_back(q.second);
   return o;
 }
 void Sim::mount(Player& p, Mob& m) {
   if (m.own == p.id) return dismount(m);
   if (!m.own.empty()) return toast("Somebody else holds the reins", p.id, "warn");
-  const auto l = team(p);
+  const auto l = team(p, m);
   if (l.empty())
     return toast("No dog to pull it. Áilu trades a husky for eight dried meats, and a lost one may be won with food", p.id, "warn");
   if (st.floorAt(p.x, p.z)) return toast("Not indoors", p.id, "warn");

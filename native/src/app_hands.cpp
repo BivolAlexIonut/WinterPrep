@@ -341,6 +341,12 @@ void App::improve() {
   Game& g = *game;
   const Struct* s = pointed();
   if (!s && tgt.k == Aim::StructT) s = g.st->get(tgt.id);
+  double md = 2.6;
+  int mi = 0;
+  for (const auto& [i, m] : g.mobs)
+    if ((m.k == "sled" || m.k == "dogsled") && dist(m.x, m.z, g.x, g.z) < 5)
+      if (const double e = tgt.k == Aim::MobT && tgt.id == i ? 0 : dist(m.x, m.z, cur.x, cur.z); e < (s ? 1. : md)) md = e, mi = i;
+  if (mi) return ui->improve(-mi);
   if (!s) return ui->setModify(true);
   if (dist(s->x, s->z, g.x, g.z) > 8.5) return ui->toast("Too far away", "info");
   if (s->d->hidden || s->ever) return;
@@ -350,23 +356,24 @@ void App::improve() {
 void App::skis() {
   Game& g = *game;
   if (g.sit || g.swimming()) return;
-  if (!g.count("skis")) return ui->toast("You have no skis. Craft them at a workbench, or trade with Áilu", "warn");
+  if (!skisOf(g.inv, g.h)) return ui->toast("You have no skis. Craft them at a workbench, or trade with Áilu", "warn");
   if (!g.ski && g.st->decked(g.x, g.z, g.fy)) return ui->toast("Not indoors", "warn");
   g.ski = !g.ski;
   audio.play("cloth", g.x, g.z);
 }
 void App::dodge() {
   Game& g = *game;
-  const double cost = rollCost(g.fx(Fx::dodge));
+  const double cost = g.ski ? hopCost(g.fx(Fx::dodge), g.sk.hop) : rollCost(g.fx(Fx::dodge));
   if (g.ride) return send(J::obj({{"c", "use"}, {"k", "mob"}, {"id", g.ride}}));
-  if (g.busy() || g.dodge > 0 || g.puff > 0 || g.ski || g.swimming()) return;
+  if (g.busy() || g.dodge > 0 || g.puff > 0 || g.swimming()) return;
+  if (g.ski && g.slick < .4) return;
   if (g.sit) return standUp();
-  if (g.kg > g.cap || g.snowHere > .85) {
+  if (g.kg > g.cap || (!g.ski && g.snowHere > .85)) {
     if (now - slumpT < 1.1) return;
     slumpT = now;
     once("slump", .5);
     audio.play("cloth");
-    ui->toast(g.kg > g.cap ? "Too much on your back to roll. Put something down" : "Too deep to roll here", "warn");
+    ui->toast(g.kg > g.cap ? g.ski ? "Too much on your back to jump" : "Too much on your back to roll. Put something down" : "Too deep to roll here", "warn");
     return;
   }
   if (g.stam < cost) {
@@ -378,12 +385,12 @@ void App::dodge() {
     return;
   }
   g.stam -= cost;
-  g.dodge = .42;
-  g.puff = .6;
-  g.dr = std::hypot(g.vx, g.vz) > .6 ? std::atan2(g.vx, g.vz) : g.r;
+  g.dodge = g.ski ? hopTime(g.sk.hop) : .42;
+  g.puff = g.dodge + .18;
+  g.dr = g.ski && std::hypot(g.wx, g.wz) > .1 ? std::atan2(g.wx, g.wz) : std::hypot(g.vx, g.vz) > .6 ? std::atan2(g.vx, g.vz) : g.r;
   act = {};
   draw = -1;
-  audio.play("dodge");
+  audio.play(g.ski ? "skihop" : "dodge");
 }
 void App::demolish() {
   Game& g = *game;
@@ -439,6 +446,17 @@ void App::press() {
     return;
   }
   if (!ui->building.empty()) return place();
+  if (ui->open == "grow") {
+    ms.l = false;
+    if (kit.overUi()) return;
+    if (ui->gfar) return ui->toast("Too far away", "info");
+    if (!ui->gnow.ok) return ui->toast(ui->gnow.why.empty() ? Str("Point at the house") : ui->gnow.why, "warn");
+    if (!ui->affords(ui->gnow.cost)) return ui->toast("Missing materials", "warn");
+    g.r = std::atan2(cur.x - g.x, cur.z - g.z);
+    send(J::obj({{"c", "grow"}, {"x", cur.x}, {"z", cur.z}, {"s", ui->gspec.json()}}));
+    growKey.clear();
+    return once("hammer", .7);
+  }
   if (ui->modify) {
     ms.l = false;
     if (const Struct* s = view->over(ms.x, ms.y)) {
@@ -646,4 +664,17 @@ void App::swing() {
          }};
   g.a = a;
   if (me) me->strike(a, dur);
+}
+void App::planning() {
+  Game& g = *game;
+  Ui& u = *ui;
+  if (kit.overUi()) return; // the ghost waits where it was while something is chosen
+  const Str key = fmt("%d|%d|%d|%d|", (int)std::floor(cur.x * 2), (int)std::floor(cur.z * 2), g.st->version, g.st->level(cur.x, cur.z, g.fy)) + u.gspec.json().dump();
+  u.gfar = dist(g.x, g.z, cur.x, cur.z) > 15;
+  if (key != growKey) {
+    growKey = key;
+    u.gnow = grow(*g.st, u.gspec, cur.x, cur.z, g.fy);
+    u.placeWhy = u.gnow.why;
+  }
+  view->setPlan(u.gnow);
 }

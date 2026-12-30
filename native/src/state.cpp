@@ -836,7 +836,7 @@ Placed WorldState::place(const Str& t, double x, double z, double rot, int l) co
     for (const Poi& q : w.pois)
       if (q.id != "start" && q.flat && dist(q.x, q.z, X, Z) < std::max(4., q.flat * .7)) why = "Too close to " + q.name;
     structsNear(X, Z, 2, [&](const Struct& s) {
-      if (s.d->kind == Kind::Free && std::fabs(s.x - X) < 1.1 && std::fabs(s.z - Z) < 1.1) why = "Something is in the way";
+      if (s.d->kind == Kind::Free && std::fabs(s.x - X) < 1.1 && std::fabs(s.z - Z) < 1.1) why = "The " + lower(s.d->name) + " is in the way";
     });
     return done(why);
   }
@@ -852,7 +852,7 @@ Placed WorldState::place(const Str& t, double x, double z, double rot, int l) co
     if (open(cx, cz, l)) return bad("The stairs come up here");
     structsNear(X, Z, 1.6, [&](const Struct& s) {
       const bool in = s.d->kind == Kind::Free && std::fabs(s.x - X) < 1.05 && std::fabs(s.z - Z) < 1.05;
-      if (s.l == l && in && !starts(s.t, "rug")) why = "Something is in the way";
+      if (s.l == l && in && !starts(s.t, "rug")) why = "The " + lower(s.d->name) + " is in the way";
       if (s.l == l + 1 && in) why = "Clear the floor above first";
     });
     static const int LO[4] = {0, 3, 2, 1}, HI[4] = {2, 1, 0, 3};
@@ -902,7 +902,7 @@ Placed WorldState::place(const Str& t, double x, double z, double rot, int l) co
       const BuildDef& q = *s.d;
       if (s.l == l && q.kind == Kind::Free && s.t != "post" && q.hasBox && q.box[0] > .1 &&
           sat(me, corners(s.x, s.z, s.r, q.box[0] - .06, q.box[1] - .06)))
-        why = "Something is in the way";
+        why = "The " + lower(q.name) + " is in the way";
     });
     if (t != "wall_arch") {
       static const int LO[4] = {0, 3, 2, 1}, HI[4] = {2, 1, 0, 3};

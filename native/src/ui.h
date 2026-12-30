@@ -5,6 +5,7 @@
 #include "view.h"
 #include "guide.h"
 Str qty(int n, const Str& i);
+Str pictureOf(const Str& mod);
 bool within(const Str& q, const Str& t);
 Str listed(const Cost& c);
 Str joined(const std::vector<Str>& l, size_t most);
@@ -95,6 +96,15 @@ struct Ui {
   }
   void nextPaint(int d);
   bool afford(const Str& b);
+  bool affords(const Cost& c) { return can(cut(c, std::min(.6, g.fx(Fx::cost)))); }
+  /** the house one is about to make larger: what is chosen, and what it would come to where the mouse is */
+  GrowSpec gspec;
+  Growth gnow;
+  bool gfar = false;
+  void growHouse() {
+    gnow = {};
+    show("grow");
+  }
   void improve(int id) {
     imId = id;
     show("im");
@@ -263,7 +273,10 @@ struct Ui {
   double bagTab(double x, double y, double w);
   double gearTab(double x, double y, double w);
   void build();
+  void growing();
   void change();
+  double sledPage(const MView& m, double x, double y, double w);
+  double attire(double x, double y, double w);
   void trade();
   void journal();
   void skills();

@@ -5,6 +5,7 @@ Ui::Ui(Kit& k, Game& g) : k(k), c(k.c), g(g), seen(48 * 48) {
 }
 // ---------------------------------------------------------------- news from the host
 void Ui::hear(const J& m) {
+  if (m["m"].str() == "recast" && imId == m["was"].i()) imId = m["id"].i();
   guide.hear(m);
   const Str& t = m["m"].str();
   if (t == "fx" && m["k"].str() == "page") freshPages.push_back({m["k2"].str(), 0});
@@ -125,6 +126,7 @@ void Ui::frame(double dt, const Aim& t, const Struct* hov, int fps) {
   else if (open == "map") map();
   else if (open == "journal") journal();
   else if (open == "im") change();
+  else if (open == "grow") growing();
   else if (open == "trade") trade();
   else if (open == "skills") skills();
   else if (open == "wear") wear();

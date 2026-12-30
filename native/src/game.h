@@ -49,6 +49,7 @@ struct PView {
   Str ch;
   Str eq[SLOTS];
   Dye dy[WORN];
+  Str skis; /** which skis, and what has been done to them */
   Trace path;
   double x = 0, z = 0, r = 0;
   Str a = "idle", held, heldU;
@@ -66,6 +67,8 @@ struct MView {
   Str a;
   double hp = 1, seen = 0, alt = 0, big = 1;
   int hitch = 0;
+  Str ups; /** what has been done to a sled, in one word and as a list */
+  std::vector<Str> up;
   double dx = 0, dz = 0, lag = 0;
   Str own;
 };
@@ -161,6 +164,8 @@ struct Game {
   int h = 0, f = 0; /** the dog sled one stands on, how many dogs are willing, how fast it goes */
   int ride = 0;
   double haul = 0, glide = 0;
+  /** the skis one stands on; where one wants to go */ Gear sk;
+  double wx = 0, wz = 0;
   bool ski = false; /** skis under the feet: 1 they glide, 0 they only clatter on bare ground */
   double slick = 1;
   double stam = 100, dodge = 0, puff = 0;

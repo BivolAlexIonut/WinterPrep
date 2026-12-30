@@ -347,6 +347,238 @@ static void cold() {
     ok(e >= q.lo && e <= q.hi, Str(q.n) + fmt(" ends at %.0f", e));
   }
 }
+/** layers of clothes, kits that belong together, skis and sleds that have been worked on, walls that become doors */
+static void outfit() {
+  std::printf("clothes, skis and sleds\n");
+  Den d = den(7);
+  Sim& s = *d.s;
+  Player& p = *d.p;
+  s.mobs.clear();
+  auto stock = [&](const Cost& c) {
+    for (const auto& [i, n] : c)
+      for (int left = n; left > 0; left -= ITEM(i).stack) {
+        Stack q;
+        q.i = i;
+        q.n = std::min(left, ITEM(i).stack);
+        p.inv.push_back(q);
+      }
+  };
+  auto wear = [&](const Str& i) {
+    Stack q;
+    q.i = i;
+    q.n = 1;
+    p.inv[0] = q;
+    s.cmd("a", J::obj({{"c", "item"}, {"i", 0}}));
+    p.inv[0].clear();
+  };
+  for (const Attire& a : D.kits) {
+    for (Stack& q : p.eq) q.clear();
+    s.refit(p);
+    const Powers was = s.powers(p);
+    int n = 0;
+    std::set<int> used;
+    for (const Str& i : a.of) {
+      if (!used.insert(ITEM(i).wear).second) continue;
+      wear(i);
+      ok(p.eq[ITEM(i).wear].i == i, i + " cannot be worn");
+      n++;
+    }
+    ok(n >= a.need, a.name + " can never be whole");
+    const Powers now = s.powers(p);
+    double gain = 0;
+    for (int f = 0; f < (int)Fx::COUNT; f++) gain += std::fabs(now.fx[f] - was.fx[f]);
+    ok(gain > .1, a.name + " does nothing");
+    const Sim b(s.save());
+    for (const auto& [id, q] : b.players)
+      for (int e = 0; e < SLOTS; e++) ok(q->eq[e].i == p.eq[e].i, "a save loses clothes");
+  }
+  // every improvement that says it fits skis changes something, and the need is respected
+  Struct bench;
+  s.addStruct("workbench", p.x + 1.5, p.z, 0, bench);
+  Struct* fo = s.addStruct("forge", p.x - 1.6, p.z, 0, bench);
+  fo->up.push_back("anvil");
+  s.addStruct("loom", p.x, p.z + 1.7, 0, bench);
+  p.inv.assign(1, {});
+  p.inv[0].i = "skis";
+  p.inv[0].n = 1;
+  int fitted = 0;
+  for (const auto& [id, m] : D.mods.list) {
+    if (!has(m.on, Str("skis")) || m.slot == "rune" || m.slot == "hole") continue;
+    p.inv.resize(1);
+    stock(m.cost);
+    const Gear a = gear(p.inv[0]);
+    s.cmd("a", J::obj({{"c", "mod"}, {"i", 0}, {"u", id}}));
+    ok(has(p.inv[0].u, id), id + " will not go on the skis");
+    const Gear b = gear(p.inv[0]);
+    ok(a.glide != b.glide || a.climb != b.climb || a.carve != b.carve || a.hop != b.hop || a.push != b.push || a.scare != b.scare || a.buoy != b.buoy, id + " changes nothing");
+    fitted++;
+  }
+  std::printf("  %d improvements for skis, glide +%.0f%%, jumps %.0f\n", fitted, gear(p.inv[0]).glide * 100, gear(p.inv[0]).hop);
+  ok(gear(p.inv[0]).glide > .15 && gear(p.inv[0]).hop > 1, "the best skis are not better");
+  // a jump on skis past a wolf cuts it
+  s.refit(p);
+  Mob& w = s.spawn("wolf", p.x + .9, p.z);
+  const double hp = w.hp;
+  Sim::Report r{p.x, p.z, p.y, p.r, "ski", 0, F_SKI};
+  s.state("a", r);
+  r.f = F_SKI | F_DODGE;
+  s.state("a", r);
+  ok(w.hp < hp, "steel edges do not cut");
+  s.mobs.clear();
+  // sleds
+  for (const char* k : {"sled", "dogsled"}) {
+    Mob& m = s.spawn(k, p.x + 1, p.z + 1);
+    m.hasInv = m.keep = true;
+    m.inv.resize(Str(k) == "sled" ? 20 : 40);
+    const size_t before = m.inv.size();
+    for (int round = 0; round < 3; round++)
+      for (const auto& [id, u] : D.upg.list) {
+        if (!has(u.fits, Str(k)) || has(m.up, id)) continue;
+        if (!u.need.empty() && !has(m.up, u.need)) continue;
+        bool past = false;
+        for (const Str& o : m.up)
+          if (D.upg[o].slot == u.slot && D.upg[o].need == id) past = true;
+        if (past) continue;
+        p.inv.assign(1, {});
+        stock(u.cost);
+        s.cmd("a", J::obj({{"c", "upgrade"}, {"id", -m.id}, {"u", id}}));
+        ok(has(m.up, id), id + Str(" will not go on a ") + k);
+      }
+    std::printf("  %s: %d places, %d improvements\n", k, (int)m.inv.size(), (int)m.up.size());
+    ok(m.inv.size() >= before + 28, "a sled does not get larger");
+    m.inv.back().i = "log";
+    m.inv.back().n = 1;
+    const Sim b(s.save());
+    bool kept = false;
+    for (const auto& [i, q] : b.mobs)
+      if (q->k == k && q->up == m.up && q->inv.size() == m.inv.size()) kept = true;
+    ok(kept, "a save loses what was done to a sled");
+  }
+  // walls and floors that become something else, one after another
+  s.mobs.clear();
+  Vec2d in;
+  if (house(s, p, 1, &in)) {
+    p.x = in.x;
+    p.z = in.z;
+    p.y = s.st.ground(in.x, in.z);
+    int turned = 0;
+    for (int round = 0; round < 6; round++) {
+      std::vector<int> l;
+      for (const auto& [id, q] : s.st.structs)
+        if (!recast(q->t).empty() && dist(q->x, q->z, p.x, p.z) < 8) l.push_back(id);
+      for (int id : l) {
+        const Struct* q = s.st.get(id);
+        if (!q) continue;
+        const auto to = recast(q->t);
+        const Str t = to[(id + round) % to.size()];
+        if (t == q->t) continue;
+        const double x = q->x, z = q->z;
+        const int lv = q->l;
+        p.inv.assign(1, {});
+        stock(BUILD(t).cost);
+        const size_t n = s.st.structs.size();
+        s.cmd("a", J::obj({{"c", "recast"}, {"id", id}, {"to", t}}));
+        bool is = false;
+        s.st.structsNear(x, z, .2, [&](const Struct& e) { is |= e.t == t && e.l == lv; });
+        turned += is;
+        ok(s.st.structs.size() <= n, "a wall became two");
+      }
+    }
+    std::printf("  %d pieces turned into something else\n", turned);
+    ok(turned > 40, "walls will not change");
+  }
+}
+/** rooms, storeys, towers and verandas added to a house that stands: nothing hangs in the air, and what should be closed is closed */
+static void growing() {
+  std::printf("houses that grow\n");
+  std::map<Str, int> tried, did;
+  std::map<Str, std::map<Str, int>> why;
+  Rng R(5);
+  for (int seed : {7, 9, 42, 11}) {
+    for (int round = 0; round < 10; round++) {
+      Den d = den(seed);
+      Sim& s = *d.s;
+      Player& p = *d.p;
+      s.mobs.clear();
+      Vec2d in;
+      if (!house(s, p, 1, &in)) continue;
+      bool draughty = false;
+      for (int step = 0; step < 7; step++) {
+        GrowSpec g;
+        const GrowPlan& P = GROWS[step == 0 ? 0 : (int)(R() * GROWS.size())];
+        g.plan = P.id;
+        g.w = P.sized && R() < .5 ? 1 + (int)(R() * 4) : P.w;
+        g.d = P.deep && R() < .4 ? 1 + (int)(R() * 3) : P.d;
+        g.light = (int)(R() * 4);
+        g.way = R() < .4 ? "wall_door" : R() < .8 ? "wall_arch" : "none";
+        g.whole = R() < .6;
+        g.out = R() < .4;
+        g.floor = R() < .3 ? "floor_plank" : "floor";
+        p.x = in.x + (R() - .5) * 5;
+        p.z = in.z + (R() - .5) * 5;
+        p.y = s.st.ground(p.x, p.z);
+        const double x = in.x + (R() - .5) * 12, z = in.z + (R() - .5) * 12;
+        const Growth G = grow(s.st, g, x, z, p.y);
+        tried[g.plan]++;
+        if (!G.ok) {
+          why[g.plan][G.why]++;
+          ok(!G.why.empty(), "a plan that fails says nothing");
+          continue;
+        }
+        did[g.plan]++;
+        p.inv.assign(40, {});
+        int k = 0;
+        for (const auto& [i, n] : G.cost)
+          for (int left = n; left > 0; left -= ITEM(i).stack) {
+            Stack q;
+            q.i = i;
+            q.n = std::min(left, ITEM(i).stack);
+            p.inv[k++] = q;
+          }
+        const size_t was = s.st.structs.size();
+        s.cmd(p.id, J::obj({{"c", "grow"}, {"x", x}, {"z", z}, {"s", g.json()}}));
+        ok(s.st.structs.size() == was + G.add.size() - G.rm.size(), g.plan + fmt(": %d pieces planned, %d stand", (int)(G.add.size() - G.rm.size()), (int)(s.st.structs.size() - was)));
+        for (const auto& [id, q] : s.st.structs)
+          if (!q->d->hidden && !q->ever) {
+            const auto l = s.st.orphans(*q);
+            (void)l;
+          }
+        // everything stands on something
+        int air = 0;
+        Struct none;
+        none.id = -99;
+        none.x = in.x;
+        none.z = in.z;
+        for (double u : {-9., 0., 9.})
+          for (double v : {-9., 0., 9.}) {
+            none.x = in.x + u;
+            none.z = in.z + v;
+            air += (int)s.st.orphans(none).size();
+          }
+        ok(!air, g.plan + fmt(": %d pieces hang in the air", air));
+        if (g.plan == "veranda" || g.plan == "balcony" || g.plan == "open") draughty = true;
+        if (!draughty) if (g.plan == "room" || g.plan == "sun" || g.plan == "store" || g.plan == "porch" || g.plan == "storey" || g.plan == "tower") {
+          const GrowPiece* f = nullptr;
+          for (const GrowPiece& q : G.add)
+            if (starts(q.t, "floor") || q.t == "loft") f = &q;
+          if (f) {
+            Room* r = s.st.roomAt(f->p.x, f->p.z, f->p.y + .2);
+            ok(r && r->closed, g.plan + ": the wind blows through it");
+          }
+        }
+      }
+    }
+  }
+  for (const auto& [k, n] : tried) {
+    std::printf("  %-8s %d of %d", k.c_str(), did[k], n);
+    std::vector<std::pair<int, Str>> l;
+    for (const auto& [w, c] : why[k]) l.push_back({-c, w});
+    std::sort(l.begin(), l.end());
+    for (size_t i = 0; i < l.size() && i < 4; i++) std::printf("%s %s (%d)", i ? "," : "  -", l[i].second.c_str(), -l[i].first);
+    std::printf("\n");
+    ok(did[k] > 0, k + " never works");
+  }
+}
 /** how often it storms, how deep it gets, and that the snow goes again */
 static void storms() {
   std::printf("storms\n");
@@ -2861,6 +3093,8 @@ int main(int n, char** v) {
   if (want("feels")) feels();
   if (want("cold")) cold();
   if (want("storms")) storms();
+  if (want("growing")) growing();
+  if (want("outfit")) outfit();
   if (want("camping")) camping();
   if (want("crew")) {
     std::printf("crew\n");

@@ -3,6 +3,7 @@
 #pragma once
 #include "app.h"
 #include <fstream>
+#include <sstream>
 #ifdef _WIN32
 #define popen(c, m) _popen(c, "wb")
 #define pclose _pclose
@@ -372,6 +373,59 @@ struct Script {
           for (const auto& [i, m] : sim->mobs)
             if (m->k == r) a.game->send(J::obj({{"c", "use"}, {"k", "mob"}, {"id", i}}));
         } else l.insert(l.begin() + at, "usenear " + Str(r == "drift" ? "lifeboat" : "whale"));
+      } else if (c == "dress" && me) { // what is worn, from top to toe, nothing else
+        for (Stack& e : me->eq) e.clear();
+        std::stringstream q(r);
+        for (Str i; q >> i;) {
+          Stack e = untag(i);
+          if (D.items.has(e.i) && ITEM(e.i).wear >= 0) me->eq[ITEM(e.i).wear] = e;
+        }
+        sim->refit(*me);
+        sim->changed(*me);
+      } else if (c == "made" && me) { // a thing with everything already done to it: skis:tarred,poles
+        const Stack e = untag(r);
+        for (Stack& q : me->inv)
+          if (!q) {
+            q = e;
+            break;
+          }
+        sim->refit(*me);
+        sim->changed(*me);
+      } else if (c == "fit" && me) { // improvements for everything of a kind near by: fit chest shelves dividers
+        std::stringstream q(r);
+        Str kind;
+        q >> kind;
+        for (Str u; q >> u;) {
+          for (auto& [i, m] : sim->mobs)
+            if (m->k == kind && dist(m->x, m->z, me->x, me->z) < 12) {
+              m->up.push_back(u);
+              if (D.upg[u].inv) m->inv.resize(m->inv.size() + (int)D.upg[u].inv);
+            }
+          for (auto& [i, e] : sim->st.structs)
+            if (e->t == kind && dist(e->x, e->z, me->x, me->z) < 14) {
+              e->up.push_back(u);
+              if (D.upg[u].inv && e->hasInv) e->inv.resize(e->inv.size() + (int)D.upg[u].inv);
+              sim->upd(*e);
+            }
+        }
+      } else if (c == "grow" && me) { // grow <dx> <dz> {"plan":"room","w":3,"d":2}: paid for by nobody
+        double x = 0, z = 0;
+        sscanf(r.c_str(), "%lf %lf", &x, &z);
+        const J j = J::parse(r.substr(std::min(r.find('{'), r.size())));
+        const Growth w = grow(sim->st, GrowSpec::from(j), me->x + x, me->z + z, me->y);
+        const Inv was = me->inv;
+        me->inv.clear();
+        for (const auto& [i, n] : w.cost)
+          for (int k = n; k > 0; k -= ITEM(i).stack) {
+            Stack q;
+            q.i = i;
+            q.n = std::min(k, ITEM(i).stack);
+            me->inv.push_back(q);
+          }
+        if (w.ok) sim->cmd(me->id, J::obj({{"c", "grow"}, {"x", me->x + x}, {"z", me->z + z}, {"s", j}}));
+        else note("grow: " + w.why);
+        me->inv = was;
+        sim->changed(*me);
       } else if (c == "wear" && me) {
         for (int i = 0; i < (int)me->inv.size(); i++)
           if (me->inv[i] && me->inv[i].i == r) a.game->send(J::obj({{"c", "item"}, {"i", i}}));
