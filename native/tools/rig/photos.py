@@ -23,7 +23,9 @@ def load(src, name, *kinds):
     for k in kinds:
         f = [p for p in glob.glob(f'{src}/{name}_*') if f'_{k}_' in os.path.basename(p)[len(name):]]
         if f:
-            im = Image.open(f[0]); a = np.asarray(im, np.float32); a = a / (65535 if a.max() > 255 else 255)
+            im = Image.open(f[0])
+            if im.size != (N, N): im = (im if im.mode in ('RGB', 'L') else im.convert('F')).resize((N, N), Image.LANCZOS) # some were photographed a few rows short
+            a = np.asarray(im, np.float32); a = a / (65535 if a.max() > 255 else 255)
             return a[..., 0] if a.ndim == 3 and k in ('rough', 'ao', 'disp') else a
     return None
 def flat(a, k):
@@ -31,6 +33,7 @@ def flat(a, k):
     l = a @ LUM; m = l.mean(); b = G(l, N / 7, mode='wrap'); return a * ((m / np.maximum(b, 1e-4)) ** k)[..., None]
 def sat(a, k): l = (a @ LUM)[..., None]; return np.maximum(0, l + (a - l) * k)
 def save(out, i, a, nx, ny, z):
+    assert a.shape[:2] == nx.shape == ny.shape == z.shape == (N, N), i
     q = lambda v: (np.clip(v, 0, 1) * 255 + .5).astype(np.uint8)
     Image.fromarray(q(a)).save(f'{out}/a_{i:02d}.jpg', quality=84, subsampling=1, optimize=True); Image.fromarray(np.dstack([q(nx * .5 + .5), q(ny * .5 + .5), q(z)])).save(f'{out}/n_{i:02d}.jpg', quality=82, subsampling=0, optimize=True)
 def photo(job):

@@ -648,7 +648,10 @@ void Assets::photos(int px) {
   auto work = [&] {
     for (int l; (l = next++) < L;) {
       const Image a = picture(fmt("mat.a_%02d", l).c_str(), 3), b = picture(fmt("mat.n_%02d", l).c_str(), 3);
-      if (a.w < px || b.w < px) continue;
+      if (a.w < px || a.h != a.w || b.w != a.w || b.h != a.w) {
+        SDL_Log("surface %d has the wrong size", l);
+        continue;
+      }
       const bool thing = l < 20;
       // together: colour, roughness or height, slope
       std::vector<float> t((size_t)px * px * 6);
