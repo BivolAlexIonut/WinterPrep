@@ -262,7 +262,11 @@ Spot edgeNear(const WorldState& st, double x, double z, int l) {
   return b;
 }
 } // namespace
-Growth grow(const WorldState& real, const GrowSpec& s, double x, double z, double y) {
+Growth grow(const WorldState& real, const GrowSpec& wish, double x, double z, double y) {
+  GrowSpec s = wish;
+  s.w = (int)clamp(s.w, 1, 6);
+  s.d = (int)clamp(s.d, 1, 5);
+  s.light = (int)clamp(s.light, 0, 3);
   Draft D_(real, s, x, z);
   Draft& d = D_;
   WorldState& st = d.st;

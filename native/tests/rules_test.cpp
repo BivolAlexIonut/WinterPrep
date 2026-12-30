@@ -2984,7 +2984,32 @@ static void fuzz(int seed, int steps) {
       if (dist(g.x, g.z, p.x, p.z) < 6) it.push_back(k);
     auto one = [&](std::vector<int>& l) { return l.empty() ? pick(500) : l[pick(l.size())]; };
     J c = J::obj();
-    switch (pick(31)) {
+    switch (pick(34)) {
+      case 31: {
+        GrowSpec g;
+        g.plan = GROWS[pick(GROWS.size())].id;
+        g.w = pick(9) - 1;
+        g.d = pick(8) - 1;
+        g.light = pick(5) - 1;
+        g.whole = pick(2);
+        g.out = pick(2);
+        g.way = pick(2) ? "wall_door" : pick(2) ? "none" : "wall_arch";
+        const double x = p.x + (R() - .5) * 14, z = p.z + (R() - .5) * 14;
+        if (pick(3)) // often enough somebody can pay for it
+          for (const auto& [i, n] : grow(s.st, g, x, z, p.y).cost) s.give(p, i, n, -1, true);
+        c = J::obj({{"c", "grow"}, {"x", x}, {"z", z}, {"s", g.json()}});
+        break;
+      }
+      case 32: {
+        const Struct* q = s.st.get(one(st));
+        const auto to = q ? recast(q->t) : std::vector<Str>{};
+        if (to.empty()) break;
+        const Str t = to[pick(to.size())];
+        for (const auto& [i, n] : BUILD(t).cost) s.give(p, i, n, -1, true);
+        c = J::obj({{"c", "recast"}, {"id", q->id}, {"to", t}, {"all", pick(2)}});
+        break;
+      }
+      case 33: c = J::obj({{"c", "upgrade"}, {"id", -one(mo)}, {"u", D.upg.list[pick(D.upg.size())].first}}); break;
       case 26: {
         static const char* W[] = {"morning", "noon", "midnight", "night", "rest", "never"};
         c = J::obj({{"c", "until"}, {"k", W[pick(6)]}});
