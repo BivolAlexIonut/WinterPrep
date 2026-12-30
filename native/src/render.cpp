@@ -26,13 +26,9 @@ const Quality& qualityOf(const Str& id) {
 
 // ---------------------------------------------------------------- still things
 Pools::~Pools() {
-  for (auto& p : pools) {
-    gl.DeleteVertexArrays(1, &p->vao);
-    gl.DeleteBuffers(1, &p->vbo);
-  }
-  if (lvao) {
-    gl.DeleteVertexArrays(1, &lvao);
-    gl.DeleteBuffers(1, &lvbo);
+  if (vao) {
+    gl.DeleteVertexArrays(1, &vao);
+    gl.DeleteBuffers(1, &vbo);
   }
 }
 Pools::Inst Pools::inst(const M4& m, V4 a) {
@@ -58,13 +54,6 @@ int Pools::poolFor(int model, bool dim) {
   auto p = std::make_unique<Pool>();
   p->model = model;
   p->dim = dim;
-  gl.GenVertexArrays(1, &p->vao);
-  gl.GenBuffers(1, &p->vbo);
-  gl.BindVertexArray(p->vao);
-  stillAttribs();
-  gl.BindBuffer(GL_ARRAY_BUFFER, p->vbo);
-  instAttribs(0);
-  gl.BindVertexArray(0);
   pools.push_back(std::move(p));
   return where[k] = (int)pools.size() - 1;
 }
@@ -72,8 +61,8 @@ void Pools::place(Ref& r, int pool, int tag) {
   Pool& p = *pools[pool];
   r = {pool, (int)p.v.size()};
   p.v.push_back({});
+  p.ball.push_back({});
   p.ids.push_back(tag);
-  p.dirty = true;
 }
 void Pools::drop(Ref r) {
   if (r.pool < 0) return;
@@ -81,12 +70,13 @@ void Pools::drop(Ref r) {
   const int l = (int)p.v.size() - 1;
   if (r.at != l) {
     p.v[r.at] = p.v[l];
+    p.ball[r.at] = p.ball[l];
     const int t = p.ids[r.at] = p.ids[l];
     (t & 1 ? hs[t >> 1].b : hs[t >> 1].a).at = r.at;
   }
   p.v.pop_back();
+  p.ball.pop_back();
   p.ids.pop_back();
-  p.dirty = true;
 }
 static bool lowly(const Str& m) {
   for (const char* p : {"rug", "pick_", "i_arrow", "icehole", "tuft", "twigs", "pebbles"})
@@ -136,16 +126,13 @@ void Pools::matrix(int id, const M4& m, V4 a) {
       i->p[0] = p0;
       i->p[1] = p1;
       i->p[2] = p2;
-      pools[r.pool]->dirty = true;
+      pools[r.pool]->ball[r.at] = ballOf(pools[r.pool]->model, *i);
     }
 }
 void Pools::flash(int id, double v) {
   if (id <= 0) return;
   for (Ref r : {hs[id].a, hs[id].b})
-    if (Inst* i = get(r)) {
-      i->a[2] = (float)v;
-      pools[r.pool]->dirty = true;
-    }
+    if (Inst* i = get(r)) i->a[2] = (float)v;
 }
 void Pools::del(int id) {
   if (id <= 0 || hs[id].a.pool < 0) return;
@@ -181,40 +168,89 @@ double Pools::hit(int id, const Ray& ray, double grow) const {
   }
   return t0;
 }
+V4 Pools::ballOf(int model, const Inst& i) {
+  const Model& M = A.models[model];
+  const V3 c = (M.lo + M.hi) * .5f, h = (M.hi - M.lo) * .5f;
+  const float* m = i.m;
+  const V3 at(m[0] * c.x + m[1] * c.y + m[2] * c.z + m[3], m[4] * c.x + m[5] * c.y + m[6] * c.z + m[7],
+              m[8] * c.x + m[9] * c.y + m[10] * c.z + m[11]);
+  const float sx = m[0] * m[0] + m[4] * m[4] + m[8] * m[8], sy = m[1] * m[1] + m[5] * m[5] + m[9] * m[9],
+              sz = m[2] * m[2] + m[6] * m[6] + m[10] * m[10];
+  return V4(at, len(h) * std::sqrt(std::max(sx, std::max(sy, sz))));
+}
 void Pools::draw(Pass pass) {
   const bool leaves = pass == Leaves || pass == LeafShadow, sh = pass == Shadow || pass == LeafShadow;
-  for (auto& q : pools) {
-    Pool& p = *q;
-    const Model& m = A.models[p.model];
-    if (p.v.empty() || m.leafy != leaves || (sh && p.dim)) continue;
-    gl.BindVertexArray(p.vao);
-    if (p.dirty) {
-      p.dirty = false;
-      gl.BindBuffer(GL_ARRAY_BUFFER, p.vbo);
-      const size_t n = p.v.size();
-      if (n > p.cap) p.cap = std::max<size_t>(16, n * 3 / 2);
-      gl.BufferData(GL_ARRAY_BUFFER, p.cap * sizeof(Inst), nullptr, GL_DYNAMIC_DRAW);
-      gl.BufferSubData(GL_ARRAY_BUFFER, 0, n * sizeof(Inst), p.v.data());
-    }
-    gl.DrawElementsInstancedBaseVertex(GL_TRIANGLES, m.count, GL_UNSIGNED_SHORT, (const void*)((size_t)m.start * 2), (GLsizei)p.v.size(),
-                                       m.base);
+  // six planes of the view, pointing inward
+  V4 side[6];
+  for (int k = 0; k < 6; k++) {
+    const int row = k / 2;
+    const float sg = k & 1 ? -1.f : 1.f;
+    const float* m = eye.vp.m;
+    V4 p(m[3] + sg * m[row], m[7] + sg * m[4 + row], m[11] + sg * m[8 + row], m[15] + sg * m[12 + row]);
+    const float l = std::max(1e-9f, len(p.xyz()));
+    side[k] = V4(p.x / l, p.y / l, p.z / l, p.w / l);
   }
-  if (leaves || loose.empty()) return;
-  if (!lvao) {
-    gl.GenVertexArrays(1, &lvao);
-    gl.GenBuffers(1, &lvbo);
-    gl.BindVertexArray(lvao);
+  auto seen = [&](const V4& b, float more) {
+    if (eye.all) return true;
+    for (const V4& p : side)
+      if (p.x * b.x + p.y * b.y + p.z * b.z + p.w < -(b.w + more)) return false;
+    return true;
+  };
+  stream.clear();
+  batches.clear();
+  /** copies of one model, near ones first: the round ones, then those too far away for it to show */
+  auto gather = [&](int model, size_t n, const auto& inst, const auto& ball) {
+    const Model& m = A.models[model];
+    order.clear();
+    for (size_t i = 0; i < n; i++) {
+      const Inst& q = inst(i);
+      const V4 b = ball(i);
+      if (seen(b, .3f + (q.p[2] ? 1.f : 0.f) + q.a[1] * .25f)) order.push_back({len(b.xyz() - eye.at) - b.w, (int)i});
+    }
+    if (order.empty()) return;
+    std::sort(order.begin(), order.end());
+    const float far = m.count0 == m.count ? -1e9f : eye.metre > 0 ? (float)(m.err * eye.metre * 2) : -1e9f;
+    size_t at = 0;
+    while (at < order.size()) {
+      const bool plain = eye.all ? false : order[at].first > far;
+      Batch q{model, (int)stream.size(), 0, plain, order[at].first};
+      for (; at < order.size() && (eye.all ? false : order[at].first > far) == plain; at++, q.n++) stream.push_back(inst(order[at].second));
+      batches.push_back(q);
+    }
+  };
+  for (const auto& q : pools) {
+    const Pool& p = *q;
+    if (p.v.empty() || A.models[p.model].leafy != leaves || (sh && p.dim)) continue;
+    gather(p.model, p.v.size(), [&](size_t i) -> const Inst& { return p.v[i]; }, [&](size_t i) { return p.ball[i]; });
+  }
+  if (!leaves && !loose.empty()) { // things in hands and in the air, the same kinds together
+    std::stable_sort(loose.begin(), loose.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    for (size_t a = 0; a < loose.size();) {
+      size_t b = a;
+      while (b < loose.size() && loose[b].first == loose[a].first) b++;
+      gather(loose[a].first, b - a, [&](size_t i) -> const Inst& { return loose[a + i].second; },
+             [&](size_t i) { return ballOf(loose[a].first, loose[a + i].second); });
+      a = b;
+    }
+  }
+  if (batches.empty()) return;
+  std::stable_sort(batches.begin(), batches.end(), [](const Batch& a, const Batch& b) { return a.d < b.d; });
+  if (!vao) {
+    gl.GenVertexArrays(1, &vao);
+    gl.GenBuffers(1, &vbo);
+    gl.BindVertexArray(vao);
     stillAttribs();
   }
-  gl.BindVertexArray(lvao);
-  gl.BindBuffer(GL_ARRAY_BUFFER, lvbo);
-  std::vector<Inst> l;
-  for (const auto& o : loose) l.push_back(o.second);
-  gl.BufferData(GL_ARRAY_BUFFER, l.size() * sizeof(Inst), l.data(), GL_STREAM_DRAW);
-  for (size_t i = 0; i < loose.size(); i++) {
-    const Model& m = A.models[loose[i].first];
-    instAttribs(i * sizeof(Inst));
-    gl.DrawElementsInstancedBaseVertex(GL_TRIANGLES, m.count, GL_UNSIGNED_SHORT, (const void*)((size_t)m.start * 2), 1, m.base);
+  gl.BindVertexArray(vao);
+  gl.BindBuffer(GL_ARRAY_BUFFER, vbo);
+  gl.BufferData(GL_ARRAY_BUFFER, stream.size() * sizeof(Inst), stream.data(), GL_STREAM_DRAW);
+  for (const Batch& q : batches) {
+    const Model& m = A.models[q.model];
+    instAttribs(q.first * sizeof(Inst));
+    const int count = q.plain ? m.count0 : m.count, start = q.plain ? m.start0 : m.start;
+    gl.DrawElementsInstancedBaseVertex(GL_TRIANGLES, count, GL_UNSIGNED_SHORT, (const void*)((size_t)start * 2), q.n, m.base);
+    tris[pass] += count / 3. * q.n;
+    calls[pass]++;
   }
 }
 
@@ -785,15 +821,11 @@ bool Renderer::init(const Quality& qu, Str& why) {
     gl.GenFramebuffers(1, &envFbo);
     envAt = -1;
   }
-  const float W = 130;
-  const float wv[] = {-W, 0, -W, 0, 1, 0, -W, 0, W, 0, 1, 0, W, 0, -W, 0, 1, 0, W, 0, W, 0, 1, 0};
   gl.GenVertexArrays(1, &wvao);
   gl.GenBuffers(1, &wvbo);
   gl.BindVertexArray(wvao);
   gl.BindBuffer(GL_ARRAY_BUFFER, wvbo);
-  gl.BufferData(GL_ARRAY_BUFFER, sizeof wv, wv, GL_STATIC_DRAW);
-  glAttr(0, 3, GL_FLOAT, false, 24, 0);
-  glAttr(1, 3, GL_FLOAT, false, 24, 12);
+  glAttr(0, 3, GL_FLOAT, false, 12, 0);
   gl.GenVertexArrays(1, &fvao);
   gl.GenBuffers(1, &fvbo);
   gl.BindVertexArray(fvao);
@@ -939,14 +971,18 @@ void Renderer::scenery(Pools& pools, const std::vector<Actor*>& actors, const Te
   if (cover) gl.Enable(GL_SAMPLE_ALPHA_TO_COVERAGE);
   leaf.use();
   pools.draw(Pools::Leaves);
+  lap(mirrored ? "mirror leaves" : "leaves");
   if (cover) gl.Disable(GL_SAMPLE_ALPHA_TO_COVERAGE);
   gl.ColorMask(1, 1, 1, 1);
   gl.Enable(GL_CULL_FACE);
   still.use();
   pools.draw(Pools::Solid);
+  lap(mirrored ? "mirror solid" : "solid");
   people(skin, actors, false, false);
+  lap(mirrored ? "mirror people" : "people");
   land.use();
   ground.draw(land, view);
+  lap(mirrored ? "mirror land" : "land");
 }
 GLuint Renderer::stand(Pools& pools, const std::vector<Actor*>& a, FrameData d, int px) {
   if (!standP.id && !standP.make("stand", head(&q) + G_FULL_VS, head(&q) + G_STAND_FS)) return 0;
@@ -993,6 +1029,7 @@ GLuint Renderer::stand(Pools& pools, const std::vector<Actor*>& a, FrameData d, 
   gl.DepthFunc(GL_LEQUAL);
   gl.DepthMask(GL_TRUE);
   gl.Disable(GL_CULL_FACE);
+  pools.eye.all = true;
   leaf.use();
   pools.draw(Pools::Leaves);
   gl.Enable(GL_CULL_FACE);
@@ -1022,6 +1059,13 @@ GLuint Renderer::stand(Pools& pools, const std::vector<Actor*>& a, FrameData d, 
   full();
   gl.ActiveTexture(GL_TEXTURE0);
   return stOut.tex;
+}
+void Renderer::lap(const char* n) {
+  if (!timing) return;
+  gl.Finish();
+  const double t = SDL_GetTicksNS() / 1e6;
+  if (n) laps[n] += t - lapT;
+  lapT = t;
 }
 void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, const Terrain& ground, const Tracks& tracks, bool shadows,
                     int winW, int winH, GLuint out) {
@@ -1053,12 +1097,15 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
   bindTex(15, ground.high);
   calls = 0;
   gl.BindSampler(12, 0);
+  lap(nullptr);
   surroundings(1);
+  lap("surroundings");
   bindTex(11, env, GL_TEXTURE_CUBE_MAP);
   if (shadows) {
     bindTex(2, 0);
     sm.bind();
     gl.Clear(GL_DEPTH_BUFFER_BIT);
+    pools.eye = {f.shadow, V3(0), 0, false};
     depth.use();
     pools.draw(Pools::Shadow);
     people(depthSkin, actors, false, true);
@@ -1066,6 +1113,7 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
     depthLeaf.use();
     pools.draw(Pools::LeafShadow);
     gl.Enable(GL_CULL_FACE);
+    lap("shadows");
   }
   bindTex(2, sm.depth);
   if (q.soft) {
@@ -1088,24 +1136,36 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
     gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     gl.Enable(GL_CLIP_DISTANCE0);
     gl.CullFace(GL_FRONT);
+    pools.eye = {g.vp, g.eye.xyz(), 0, false};
     scenery(pools, actors, ground, true, g.vp);
     gl.CullFace(GL_BACK);
     gl.Disable(GL_CLIP_DISTANCE0);
     bindTex(14, mir.tex);
     gl.GenerateMipmap(GL_TEXTURE_2D);
     frame(f);
+    lap("mirror");
   }
   const Target& T = q.msaa ? ms : hdr;
   T.bind();
   gl.ClearColor(f.fog.x, f.fog.y, f.fog.z, 0);
   gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  pools.eye = {f.vp, f.eye.xyz(), winH / (2 * tanY), false};
   scenery(pools, actors, ground, false, f.vp);
-  water.use();
-  water.f4("uAt", {f.focus.x, 0, f.focus.z, 0});
-  water.f4("uMir", V4(1. / T.w, 1. / T.h, mirror ? 1 : 0, 0));
-  gl.BindVertexArray(wvao);
-  gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+  if (!wet.empty()) {
+    water.use();
+    water.f4("uAt", {0, 0, 0, 0});
+    water.f4("uMir", V4(1. / T.w, 1. / T.h, mirror ? 1 : 0, 0));
+    gl.BindVertexArray(wvao);
+    if (wetV) {
+      wetV = 0;
+      gl.BindBuffer(GL_ARRAY_BUFFER, wvbo);
+      gl.BufferData(GL_ARRAY_BUFFER, wet.size() * sizeof(V3), wet.data(), GL_DYNAMIC_DRAW);
+    }
+    gl.DrawArrays(GL_TRIANGLES, 0, (GLsizei)wet.size());
+  }
+  lap("water");
   if (q.rich) people(fur, actors, true, false);
+  lap("fur");
   gl.Disable(GL_CULL_FACE);
   flush(under);
   gl.Enable(GL_CULL_FACE);
@@ -1153,6 +1213,7 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
   }
   bindTex(0, q.pbr && A.tilesHi ? A.tilesHi : A.tiles, GL_TEXTURE_2D_ARRAY);
   fx.draw();
+  lap("particles");
   gl.BindSampler(12, 0);
   if (q.msaa) {
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, ms.fbo);
@@ -1170,6 +1231,7 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
     p.f2("uPx", px, py);
     full();
   };
+  lap("resolve");
   if (q.ao) {
     const V4 pr(tanX, tanY, nearZ, farZ);
     aoP.use();
@@ -1184,6 +1246,7 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
     aoBlur.f4("uPr", pr);
     pass(aoBlur, aoB, aoA.tex, 1. / aoA.w, 1. / aoA.h);
   }
+  lap("contact shadows");
   if (q.bloom) {
     GLuint src = hdr.tex;
     for (int i = 0; i < 5; i++) {
@@ -1194,6 +1257,7 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
       src = bl[i].tex;
     }
   }
+  lap("bloom");
   gl.BindFramebuffer(GL_FRAMEBUFFER, out);
   gl.Viewport(0, 0, winW, winH);
   final.use();
@@ -1213,5 +1277,6 @@ void Renderer::draw(Pools& pools, const std::vector<Actor*>& actors, Fx3& fx, co
   final.f("uAoK", q.ao ? .85 : 0);
   final.f("uAces", q.aces ? 1 : 0);
   full();
+  lap("final");
   gl.ActiveTexture(GL_TEXTURE0);
 }

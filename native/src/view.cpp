@@ -614,10 +614,6 @@ void View::update(double dt, double rdt) {
   drifts.follow(*g.st, g.x, g.z, dt);
   r.deepTex = drifts.tex;
   sparks.clear();
-  if ((waterT -= rdt) < 0) {
-    waterT = .25;
-    r.water_ = q.mirror && waterNear();
-  }
   cutaway();
   sync(dt);
   phys.step(dt, {g.x, g.y, g.z});
@@ -717,6 +713,8 @@ void View::update(double dt, double rdt) {
   f.right = {V.m[0], V.m[4], V.m[8], 0};
   f.up = {V.m[1], V.m[5], V.m[9], 0};
   f.focus = V4(V3(g.x, g.y, g.z), hearth.on || bath.on || take.on ? 0 : 1);
+  findWater();
+  r.water_ = q.mirror && !r.wet.empty();
   light(dt);
 }
 void View::light(double dt) {
@@ -818,11 +816,36 @@ void View::adapt(double raw, double limit) {
   }
 }
 /** is there water to mirror anything in this picture */
-bool View::waterNear() const {
-  for (int i = -6; i <= 6; i++)
-    for (int j = -6; j <= 6; j++) {
-      const double x = g.x + i * 6, z = g.z + j * 6;
-      if (seen(x, z, 4) && g.world->isWater(x, z)) return true;
+/** the squares of eight metres in sight that hold any water. Land does not move, so each square is looked at once */
+void View::findWater() {
+  constexpr double T = 8;
+  constexpr int N = (int)(HALF * 2 / T) + 40;
+  if (wetMap.empty()) wetMap.assign((size_t)N * N, 0);
+  const int cx = ifloor(g.x / T), cz = ifloor(g.z / T), R = 16;
+  const float* m = vp.m;
+  std::vector<V3> l;
+  for (int i = cx - R; i <= cx + R; i++)
+    for (int j = cz - R; j <= cz + R; j++) {
+      const double x = i * T, z = j * T;
+      { // against the sides of the picture, with a square's half diagonal to spare
+        const float X = (float)(x + T / 2), Z = (float)(z + T / 2), cX = m[0] * X + m[8] * Z + m[12], cY = m[1] * X + m[9] * Z + m[13],
+                    W_ = m[3] * X + m[11] * Z + m[15], e = 6.f * (1 + std::fabs(m[0]) + std::fabs(m[5]));
+        if (W_ < -e || std::fabs(cX) > W_ + e || std::fabs(cY) > W_ + e) continue;
+      }
+      const int a = i + N / 2, b = j + N / 2;
+      if (a < 0 || b < 0 || a >= N || b >= N) continue;
+      char& w = wetMap[(size_t)b * N + a];
+      if (!w) {
+        w = 1;
+        for (double u = 0; u <= T && w == 1; u += 1)
+          for (double v = 0; v <= T && w == 1; v += 1)
+            if (g.world->height(x + u, z + v) < .12) w = 2;
+      }
+      if (w < 2) continue;
+      const V3 p(x, 0, z), r_(x + T, 0, z), f(x, 0, z + T), e(x + T, 0, z + T);
+      for (const V3& c : {p, f, r_, r_, f, e}) l.push_back(c);
     }
-  return false;
+  if (l.size() == r.wet.size() && (l.empty() || !memcmp(l.data(), r.wet.data(), l.size() * sizeof(V3)))) return;
+  r.wet.swap(l);
+  r.wetV = 1;
 }

@@ -252,10 +252,10 @@ struct View {
   };
   std::map<int, Idle> idles;
   std::map<Str, double> hatSnow;
-  double waterT = 0;
   int roofSnow = 0;
   std::vector<V4> sparks;
-  bool waterNear() const;
+  void findWater();
+  std::vector<char> wetMap;
   struct Ring {
     double x, z, t, s;
   };

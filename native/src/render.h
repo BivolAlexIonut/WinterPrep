@@ -61,8 +61,19 @@ class Pools {
     if (model >= 0) loose.push_back({model, inst(m, a)});
   }
   void clearOnce() { loose.clear(); }
+  /** who is looking: only what lies in this view is drawn, the nearest first. `metre` is how many dots a metre fills at a metre's
+   *  distance; where rounding an edge would move it less than half a dot, the plain model does. 0: the plain model everywhere */
+  struct Eye {
+    M4 vp;
+    V3 at;
+    double metre = 0;
+    bool all = false; /** no questions asked: a picture of one thing on its own */
+  } eye;
   enum Pass { Solid, Leaves, Shadow, LeafShadow };
   void draw(Pass p);
+  /** what one picture took: triangles and calls by pass (solid, leaves, their shadows), for whoever wants to know */
+  double tris[4] = {};
+  int calls[4] = {};
   int copies() const {
     int n = 0;
     for (const auto& q : pools) n += (int)q->v.size();
@@ -77,11 +88,9 @@ class Pools {
   struct Pool {
     int model;
     bool dim;
-    GLuint vao = 0, vbo = 0;
     std::vector<Inst> v;
+    std::vector<V4> ball; /** a sphere round each copy */
     std::vector<int> ids;
-    bool dirty = true;
-    size_t cap = 0;
   };
   struct Ref {
     int pool = -1, at = 0;
@@ -100,7 +109,16 @@ class Pools {
   std::vector<Handle> hs{1};
   std::vector<int> freeIds;
   std::vector<std::pair<int, Inst>> loose;
-  GLuint lvao = 0, lvbo = 0;
+  GLuint vao = 0, vbo = 0;
+  struct Batch {
+    int model, first, n;
+    bool plain;
+    float d;
+  };
+  std::vector<Inst> stream; /** everything one pass shows, copy after copy */
+  std::vector<Batch> batches;
+  std::vector<std::pair<float, int>> order;
+  static V4 ballOf(int model, const Inst& i);
 };
 
 /** what one garment looks like on one body */
@@ -285,7 +303,15 @@ class Renderer {
                int px); /** what the view decides for each picture: the snow map, and whether water is near enough to mirror */
   GLuint deepTex = 0;
   bool water_ = false;
+  /** corners of the squares where water shows, three for a triangle; the picture asks nothing of water that is not there */
+  std::vector<V3> wet;
+  int wetV = 0;
   double snowy = 0;
+  /** for the bench: how long each part of a picture takes, when every part is waited for */
+  bool timing = false;
+  std::map<Str, double> laps;
+  double lapT = 0;
+  void lap(const char* n);
   double nearZ = .5, farZ = 260, tanX = 1, tanY = 1;
 
   private:

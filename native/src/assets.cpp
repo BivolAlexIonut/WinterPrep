@@ -156,7 +156,7 @@ static Image picture(const char* name, int ch) {
  *  Both sides of an edge come to the same answer from its ends alone, so nothing tears. */
 template <class V> static void round_(std::vector<V>& v, size_t base, size_t verts, std::vector<uint16_t>& idx,
                                       const std::vector<std::pair<int, int>>& ranges, std::vector<uint16_t>& out,
-                                      std::vector<std::pair<int, int>>& cut) {
+                                      std::vector<std::pair<int, int>>& cut, float* apart = nullptr) {
   struct P3 {
     int32_t x, y, z;
     bool operator==(const P3& o) const { return x == o.x && y == o.y && z == o.z; }
@@ -231,6 +231,7 @@ template <class V> static void round_(std::vector<V>& v, size_t base, size_t ver
     const V3 a(A0.p[0], A0.p[1], A0.p[2]), b(B0.p[0], B0.p[1], B0.p[2]);
     const float wa = dot(b - a, na), wb = dot(a - b, nb);
     const V3 m = (a + b) * .5f - (na * wa + nb * wb) * .125f;
+    if (apart) *apart = std::max(*apart, len(na * wa + nb * wb) * .125f);
     V c = A0;
     c.p[0] = m.x;
     c.p[1] = m.y;
@@ -388,19 +389,33 @@ void Assets::still() {
         const size_t b = (size_t)m.base, e = q + 1 < models.size() ? (size_t)models[q + 1].base : v.size(), at = V2.size();
         V2.insert(V2.end(), v.begin() + b, v.begin() + e);
         const int from = (int)I2.size();
+        m.err = 0;
         const bool flat = m.leafy || m.count > 36000 || (e - b) * 2.6 > 65000;
         if (flat) I2.insert(I2.end(), ix.begin() + m.start, ix.begin() + m.start + m.count);
         else {
           std::vector<std::pair<int, int>> c;
-          round_(V2, at, e - b, ix, {{m.start, m.count}}, I2, c);
+          round_(V2, at, e - b, ix, {{m.start, m.count}}, I2, c, &m.err);
         }
+        const int plain = m.start, plainN = m.count;
         m.base = (int)at;
         m.start = from;
         m.count = (int)I2.size() - from;
+        m.start0 = m.start;
+        m.count0 = m.count;
+        if (m.err > 0) { // rounding only adds corners, so the plain model is still there: keep its list as well
+          m.start0 = (int)I2.size();
+          m.count0 = plainN;
+          I2.insert(I2.end(), ix.begin() + plain, ix.begin() + plain + plainN);
+        }
       }
       v.swap(V2);
       ix.swap(I2);
-    }
+    } else
+      for (Model& m : models) {
+        m.start0 = m.start;
+        m.count0 = m.count;
+        m.err = 0;
+      }
     if (stillVbo) {
       gl.DeleteBuffers(1, &stillVbo);
       gl.DeleteBuffers(1, &stillIbo);
@@ -478,6 +493,8 @@ int Assets::add(const Str& name, const Etched& e) {
     madeV += v.size();
     madeI += ix.size();
   }
+  m.start0 = m.start;
+  m.count0 = m.count;
   byName[name] = (int)models.size();
   models.push_back(m);
   return (int)models.size() - 1;

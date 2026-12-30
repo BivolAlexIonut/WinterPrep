@@ -915,6 +915,38 @@ struct Script {
         b = t();
         const World w(sim->seed + 1);
         note(fmt("rules %.3f ms a tick, picture prepared in %.3f ms a frame, a new valley in %.0f ms", rules, view, t() - b));
+        for (double& q : a.view->pools.tris) q = 0;
+        for (int& q : a.view->pools.calls) q = 0;
+        a.view->r.calls = 0;
+        const int turns = 6;
+        gl.Finish();
+        b = t();
+        double sub = 0;
+        for (int i = 0; i < turns; i++) {
+          a.view->update(1 / 60., 1 / 60.);
+          const double c0 = t();
+          a.view->render(0);
+          sub += t() - c0;
+        }
+        gl.Finish();
+        const double whole = (t() - b) / turns;
+        a.view->r.timing = true;
+        a.view->r.laps.clear();
+        for (int i = 0; i < 4; i++) {
+          a.view->update(1 / 60., 1 / 60.);
+          a.view->render(0);
+        }
+        a.view->r.timing = false;
+        Str parts = "parts, ms:";
+        std::vector<std::pair<double, Str>> lp;
+        for (const auto& [n, ms] : a.view->r.laps) lp.push_back({-ms / 4, n});
+        std::sort(lp.begin(), lp.end());
+        for (const auto& [ms, n] : lp) parts += fmt(" %s %.1f,", n.c_str(), -ms);
+        note(parts);
+        const Pools& P = a.view->pools;
+        note(fmt("a picture: solid %.0fk triangles in %d calls, leaves %.0fk in %d, shadows %.0fk + %.0fk in %d, %d copies, %d body parts; submitted in %.2f ms, done in %.1f ms",
+                 P.tris[0] / turns / 1e3, P.calls[0] / turns, P.tris[1] / turns / 1e3, P.calls[1] / turns, P.tris[2] / turns / 1e3, P.tris[3] / turns / 1e3,
+                 (P.calls[2] + P.calls[3]) / turns, P.copies(), a.view->r.calls, sub / turns, whole));
       } else if (c == "leafthrough") {
         std::vector<Str> q;
         const int step = std::max(1, atoi(r.c_str()));

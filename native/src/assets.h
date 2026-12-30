@@ -9,6 +9,9 @@ struct Image {
 struct Model {
   Str name;
   int base = 0, start = 0, count = 0;
+  /** the same model before its edges were rounded, and how far, in metres, the two are ever apart */
+  int start0 = 0, count0 = 0;
+  float err = 0;
   V3 lo, hi;
   bool leafy = false;
   int leaf = -1, thin = -1; /** how wide it is at 32 heights: left, right, back, front. Only for things one holds */
