@@ -81,6 +81,7 @@ struct Player {
   size_t fit = 0;
   Str skis;
   std::set<int> sliced;
+  /** what is happening to the warmth just now, in points a minute */ double trend = 0;
   double hurt = 0, slept = 0, puff = 0; /** how far the rucksack has been improved */
   int pack = 0;
   std::map<Str, double> warned, stats;

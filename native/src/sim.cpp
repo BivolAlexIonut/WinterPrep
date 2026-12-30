@@ -1160,7 +1160,7 @@ J Sim::snapshot() {
                    R0(q->stam),
                    R0(q->wet),
                    R0(q->kos),
-                   R0(q->felt),
+                   R0(clamp(q->trend, -999, 999)),
                    R0(q->air),
                    r1(q->shel),
                    std::ceil(q->down),

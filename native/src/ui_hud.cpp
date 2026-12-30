@@ -44,18 +44,19 @@ void Ui::sky() {
                                                           : N[std::max(0, (int)w.kind)];
   c.text(sky + ", " + deg(g.vit(V_AIR, 0)), tx, ty, 15, Col(mute), PLAIN, 19);
   ty += 20;
-  const double f = g.vit(V_SHOW, 0), e = g.vit(V_FELT, 0) - 8;
+  const double f = g.vit(V_SHOW, 0), e = g.vit(V_TREND, 0);
   double x = tx + c.text("Feels ", tx, ty, 15, Col(mute), PLAIN, 19);
   x += c.text(deg(f), x, ty, 15, Col(f < -10 ? 0x8fd0f0 : f < 8 ? 0xcfe6f5 : 0xffc78a), BOLD, 19);
-  const bool full = g.vit(V_WARM, 90) > 98.5 && e > 0;
+  // what the ring is really doing, not what the clothes ought to do
+  const bool full = g.vit(V_WARM, 90) > 98.5 && e > -2;
   c.text(full      ? ", you are warm"
-         : e > 6   ? ", warming up"
-         : e > 0   ? ", holding"
-         : e > -10 ? ", cooling"
+         : e > 2   ? ", warming up"
+         : e > -2  ? ", holding"
+         : e > -14 ? ", cooling"
                    : ", freezing",
          x, ty, 15,
-         Col(e > 0     ? mute
-             : e > -10 ? 0xa8cbe8
+         Col(e > -2    ? mute
+             : e > -14 ? 0xa8cbe8
                        : 0xff9d8e),
          PLAIN, 19);
   ty += 20;

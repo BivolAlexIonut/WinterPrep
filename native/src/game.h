@@ -11,7 +11,7 @@ enum Vit {
   V_STAM,
   V_WET,
   V_KOS,
-  V_FELT,
+  V_TREND, /** what is happening to the warmth, points a minute */
   V_AIR,
   V_SHEL,
   V_DOWN,

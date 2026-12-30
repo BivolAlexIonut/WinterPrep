@@ -297,6 +297,7 @@ static double thick(double k) { return k < 13 ? k : 13 + 27 * (1 - std::exp(-(k 
 void Sim::stepPlayer(Player& p, double dt, double g) {
   const bool run = p.f & F_RUN && p.a != "idle";
   const World& W = *world;
+  const double warm0 = p.warm;
   if (p.down) {
     p.down -= dt;
     if (p.down <= 0) die(p, "their wounds");
@@ -383,6 +384,7 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
     p.warned["stiff"] = clock + 150;
     toast("Your clothes are freezing stiff on you. Fire, or dry ones, now", p.id, "warn");
   }
+  p.trend = lrp(p.trend, (p.warm - warm0) / std::max(g, 1e-6) * 60, 1 - std::exp(-g / 1.5));
   p.heat = std::max(0., p.heat - g);
   p.wet = clamp(p.wet -
                     g * (bath        ? 20
