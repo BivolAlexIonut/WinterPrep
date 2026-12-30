@@ -734,8 +734,10 @@ void View::light(double dt) {
   const double sr = m::round(clamp(zoom * 1.12, 15, 40) / 3) * 3, S = sr * 2 / q.shadow, fwd = sr * .22;
   const V3 c(m::round((g.x - std::sin(yaw) * fwd) / S) * S, g.y, m::round((g.z - std::cos(yaw) * fwd) / S) * S);
   if (tick % q.shadowEvery == 0) f.shadow = M4::ortho(sr, sr, 1, 130) * M4::look(c + sunDir * 70, c);
-  const V3 sc = moon ? V3(.56, .70, 1) : SUNC(alt);
-  const double sunI = moon ? 1.35 * smooth(.5, .9, moonK) * (1 - cl * .7) : 3.5 * sunUp * (1 - cl * .82);
+  // while the sun is just under the ridge the whole southern sky is a lamp: rose light from low down, long soft shade
+  const double tw = moon ? 0 : smooth(-5.5, -3, alt) * (1 - sunUp);
+  const V3 sc = moon ? V3(.56, .70, 1) : mix(SUNC(alt), V3(1, .80, .78), tw);
+  const double sunI = moon ? 1.35 * smooth(.5, .9, moonK) * (1 - cl * .7) : 3.5 * sunUp * (1 - cl * .82) + 1.15 * tw * (1 - cl * .7);
   const V3 sky = mix(SKYC(alt), V3(.62, .68, .76), cl * .4 * day), gnd = GNDC(alt);
   const double hemi = lrp(1.08, 1.42, day) * lrp(1, .8, cl * (1 - day)) * lrp(1, .62, inside * .8);
   const V3 fog = mix(FOGC(alt), V3(.60, .67, .76) * lrp(.16, 1, day), clamp(cl * .7));

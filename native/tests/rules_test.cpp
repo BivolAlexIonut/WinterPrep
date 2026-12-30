@@ -591,6 +591,72 @@ static void outfit() {
   }
 }
 /** rooms, storeys, towers and verandas added to a house that stands: nothing hangs in the air, and what should be closed is closed */
+/** roofs over any plan at all: no hole, no step where two wings meet, smoke that comes out above it */
+static void roofs() {
+  std::printf("roofs that meet\n");
+  Rng R(17);
+  Den d = den(7);
+  Sim& s = *d.s;
+  int spans = 0, plans = 0;
+  for (int round = 0; round < 260; round++) {
+    std::set<std::pair<int, int>> on;
+    const int n = 1 + (int)(R() * 4);
+    for (int k = 0; k < n; k++) { // rectangles thrown on top of each other, sometimes with a corner bitten off
+      const int x0 = (int)(R() * 7), z0 = (int)(R() * 7), w = 1 + (int)(R() * 5), h = 1 + (int)(R() * 5);
+      for (int x = x0; x < x0 + w; x++)
+        for (int z = z0; z < z0 + h; z++)
+          if (R() > .03) on.insert({x, z});
+    }
+    WorldState& st = s.st;
+    std::vector<int> made;
+    const Bed at{0, 0, 60};
+    for (const auto& [x, z] : on) made.push_back(s.addStruct("roof", x * 2 + 1, z * 2 + 1, 0, {}, false, &at, 0)->id);
+    const auto all = roofForms(st);
+    size_t tiles = 0;
+    for (const RoofForm& f : all) {
+      if (std::fabs(f.y - 60) > .01) continue;
+      plans++;
+      spans += (int)f.spans.size();
+      tiles += f.tiles.size();
+      bool low = false, high = false, bare = false, torn = false;
+      for (const RoofForm::Tile& t : f.tiles) {
+        bare |= t.in.empty();
+        for (double u = .05; u < 2; u += .19)
+          for (double v = .05; v < 2; v += .19) {
+            const double h = f.h(t, t.x * 2 + u, t.z * 2 + v);
+            low |= h < PITCH * .049;
+            high |= h > PITCH * 12;
+            // steep steps only where a gable stands: along the line between two tiles, never inside one
+            const double h2 = f.h(t, t.x * 2 + std::min(1.999, u + .01), t.z * 2 + v), h3 = f.h(t, t.x * 2 + u, t.z * 2 + std::min(1.999, v + .01));
+            torn |= std::fabs(h2 - h) > PITCH * .011 || std::fabs(h3 - h) > PITCH * .011;
+          }
+      }
+      ok(!bare && !low, "a tile without a roof over it");
+      ok(!high, "a roof as high as a church");
+      ok(!torn, "a roof with a step in the middle of a tile");
+    }
+    ok(tiles == on.size(), "every tile belongs to one roof");
+    for (int id : made) st.remove(id);
+  }
+  std::printf("  %d roofs, %d ridges\n", plans, spans);
+  // smoke
+  Den e = den(9);
+  Vec2d in;
+  if (!house(*e.s, *e.p, 1, &in)) return ok(false, "no house to light a fire in");
+  for (const auto& [k, b] : D.build.list) {
+    if (!b.flue.kind) continue;
+    Struct* q = e.s->addStruct(k, in.x, in.z, 0, {}, false, nullptr, 0);
+    const auto all = roofForms(e.s->st);
+    const Flue f = flueOf(e.s->st, all, *q);
+    ok(f.kind && f.roof > -1e8, (k + " has no way out for its smoke indoors").c_str());
+    ok(f.y1 > f.roof + .5 && f.y0 < f.y1, (k + " smokes under the roof").c_str());
+    e.s->st.remove(q->id);
+    Struct* o = e.s->addStruct(k, in.x + 40, in.z, 0, {}, false, nullptr, 0);
+    const Flue g = flueOf(e.s->st, all, *o);
+    ok(b.flue.kind == Flue::Hood ? !g.kind : g.kind != Flue::None && g.y1 > g.y0, (k + " under the open sky").c_str());
+    e.s->st.remove(o->id);
+  }
+}
 static void growing() {
   std::printf("houses that grow\n");
   std::map<Str, int> tried, did;
@@ -3224,6 +3290,7 @@ int main(int n, char** v) {
   if (want("feels")) feels();
   if (want("cold")) cold();
   if (want("storms")) storms();
+  if (want("roofs")) roofs();
   if (want("growing")) growing();
   if (want("outfit")) outfit();
   if (want("pace")) pace();

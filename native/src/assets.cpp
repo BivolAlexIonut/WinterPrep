@@ -407,7 +407,10 @@ void Assets::still() {
         const size_t b = (size_t)m.base, e = q + 1 < models.size() ? (size_t)models[q + 1].base : v.size();
         P.v.assign(v.begin() + b, v.begin() + e);
         m.err = 0;
-        const bool flat = m.leafy || m.count > 36000 || (e - b) * 2.6 > 65000;
+        // trunks and stones are made round already
+        static const char* const ROUND[] = {"spruce", "pine", "birch", "sapling", "rock", "boulder", "mossrock", "crag", "pick_stone", "pebbles", "lit_stones", "flue_stone", "hearth"};
+        const bool done = std::any_of(std::begin(ROUND), std::end(ROUND), [&](const char* q_) { return starts(m.name, q_); });
+        const bool flat = m.leafy || done || m.count > 36000 || (e - b) * 2.6 > 65000;
         if (flat) P.i.assign(ix.begin() + m.start, ix.begin() + m.start + m.count);
         else {
           std::vector<std::pair<int, int>> c;
@@ -629,6 +632,7 @@ void Assets::photos(int px) {
   bool s3 = false;
   gl.GetIntegerv(GL_NUM_EXTENSIONS, &n);
   for (int i = 0; i < n && !s3; i++) s3 = !strcmp((const char*)gl.GetStringi(GL_EXTENSIONS, (GLuint)i), "GL_EXT_texture_compression_s3tc");
+  if (SDL_getenv("MORKETID_PLAIN")) s3 = false; // for measuring on machines without a graphics card, which unpack slowly
   int levels = 1;
   while (px >> levels) levels++;
   auto wide = [&](int m) { return std::max(1, px >> m); };
@@ -720,7 +724,7 @@ void Assets::photos(int px) {
     for (GLenum w : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) gl.TexParameteri(GL_TEXTURE_2D_ARRAY, w, GL_REPEAT);
     gl.TexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     gl.TexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    gl.TexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY, px > 512 ? 6 : 3);
+    gl.TexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY, px > 512 ? 4 : 2);
   }
   sharp = px;
 }

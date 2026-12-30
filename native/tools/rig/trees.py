@@ -29,26 +29,26 @@ def tube(m, P, r, col, seg=9, mat='bark', flare=0, rough=.06):
     return m
 def at(P, t): k = t * (len(P) - 1); i = min(len(P) - 2, int(k)); return P[i].lerp(P[i + 1], k - i)
 def spruce(m, h, r, levels, per=6):
-    R = m.rng; b = R.uniform(-.09, .09); tr = .185 * h / 7; P = smooth([(b * S(i * 1.1), b * Co(i * 1.4), h * .97 * i / 4 - (.12 if i == 0 else 0)) for i in range(5)], 3)
+    R = m.rng; b = R.uniform(-.09, .09); tr = .185 * h / 7; P = smooth([(b * S(i * 1.1), b * Co(i * 1.4), h * .97 * i / 4 - (.12 if i == 0 else 0)) for i in range(5)], 2)
     tube(m, P, lambda t: tr * (1 - t) ** .85 + .012, lambda t: mixc('5b4a3c', '6e5a48', t), 9, flare=.75 if h > 3 else .3)
     for i in range(levels):
         t = i / (levels - 1); z = (.075 + .885 * t ** .94); L = r * ((1 - t) ** .80 + .10) * (.84 if t < .1 and h > 4 else 1); n = max(4, round(per * (1.12 - t * .5))); q = at(P, z)
         for k in range(n):
             a = 2 * PI * (k + .5 * (i % 2)) / n + R.uniform(-.24, .24); el = -.30 + t * 1.0 + R.uniform(-.1, .1); d = Vector((Co(a), S(a), el)); l = L * R.uniform(.84, 1.14); s = Vector((-S(a), Co(a), 0)); p = q + Vector((0, 0, R.uniform(-.09, .09)))
-            m.card((i + k) % 2, p, d, l, W=.66, droop=(.10 if t > .6 else -.05) + .18 * (1 - t), fold=.16, shade=(.24 + t * .22, .80 + t * .26), rows=3 if t < .62 else 2)
-            if t < .80: tilt = 1 if (i + k) % 2 else -1; m.card((i + k + 1) % 2, p + d * l * .10 - Vector((0, 0, .04)), d + Vector((0, 0, -.16)), l * .84, up=Vector((0, 0, .42)) + s * tilt, W=.56, droop=.16, fold=.12, shade=(.2 + t * .2, .66 + t * .24), rows=2)
+            m.card((i + k) % 2, p, d, l, W=.66, droop=(.10 if t > .6 else -.05) + .18 * (1 - t), fold=.16, shade=(.24 + t * .22, .80 + t * .26), rows=3 if t < .45 else 2)
+            if t < .72 and (i + k) % 2 == 0: tilt = 1 if i % 2 else -1; m.card((i + k + 1) % 2, p + d * l * .10 - Vector((0, 0, .04)), d + Vector((0, 0, -.16)), l * .84, up=Vector((0, 0, .42)) + s * tilt, W=.56, droop=.16, fold=.12, shade=(.2 + t * .2, .66 + t * .24), rows=2)
     top = P[-1] - Vector((0, 0, h * .07)); m.card(0, top, (0, 0, 1), h * .15, up=(1, 0, 0), W=.46, droop=0, shade=(.75, 1.05), rows=2); m.card(1, top, (0, 0, 1), h * .15, up=(0, 1, 0), W=.46, droop=0, shade=(.75, 1.05), rows=2)
     if h > 4:
         for i in range(5): a = i * 2.4 + R.random(); z = .03 + .022 * i; q = at(P, z); L = R.uniform(.25, .55); tube(m, smooth([q, q + Vector((Co(a) * L * .6, S(a) * L * .6, -.02)), q + Vector((Co(a + .2) * L, S(a + .2) * L, -.1))], 2), lambda t: .012 * (1 - t) + .003, lambda t: '6d5f52', 4)
     return dict(ao=.5, ao_dist=.6)
 def pine(m, h):
-    R = m.rng; b = R.uniform(-.32, .32); P = smooth([(b * S(i / 5 * 2.6), .18 * S(i * 1.3), h * i / 5 - (.14 if i == 0 else 0)) for i in range(6)], 3); r0 = .2 * h / 6.8
+    R = m.rng; b = R.uniform(-.32, .32); P = smooth([(b * S(i / 5 * 2.6), .18 * S(i * 1.3), h * i / 5 - (.14 if i == 0 else 0)) for i in range(6)], 2); r0 = .2 * h / 6.8
     tube(m, P, lambda t: r0 * (1 - .82 * t) + .01, lambda t: mixc('57483b', '9a6340', max(0, min(1, (t - .22) / .34))), 10, flare=.6)
     def tuft(p, s, up=.5):
         for k in range(8): a = k * PI / 4 + R.random(); e = R.uniform(-.25, .7) + up * .3; m.card(2, p - Vector((0, 0, s * .12)), (Co(a), S(a), e), s * R.uniform(.82, 1.12), W=.86, droop=.12, fold=.1, shade=(.36, 1.02), rows=1, nrm=p - Vector((0, 0, s * .5)), crop=.07)
         m.card(2, p, (.05, .05, 1), s * .9, up=(1, 0, 0), W=.86, droop=0, shade=(.5, 1.05), rows=1, nrm=p - Vector((0, 0, s * .5)), crop=.07)
     def limb(p, d, L, r, depth=0):
-        a = math.atan2(d.y, d.x); q1 = p + Vector((Co(a) * L * .5, S(a) * L * .5, L * d.z * .3)); q2 = p + Vector((Co(a + .15) * L, S(a + .15) * L, L * (d.z * .6 + .16))); Q = smooth([p, q1, q2], 3); tube(m, Q, lambda t: r * (1 - t * .72), lambda t: mixc('9a6340', '7a5a44', t), 6 if depth == 0 else 5); return Q
+        a = math.atan2(d.y, d.x); q1 = p + Vector((Co(a) * L * .5, S(a) * L * .5, L * d.z * .3)); q2 = p + Vector((Co(a + .15) * L, S(a + .15) * L, L * (d.z * .6 + .16))); Q = smooth([p, q1, q2], 2); tube(m, Q, lambda t: r * (1 - t * .72), lambda t: mixc('9a6340', '7a5a44', t), 6 if depth == 0 else 4); return Q
     for i in range(10):
         a = i * 2.4 + R.uniform(-.3, .3); t = .46 + .48 * i / 10; q = at(P, t); L = R.uniform(1.0, 1.55) * (1.36 - t * .78); Q = limb(q, Vector((Co(a), S(a), R.uniform(.2, .6))), L, .052); tuft(Q[-1], R.uniform(.62, .84))
         for j in range(2 if L > .85 else 1): u = .5 + .22 * j; e = at(Q, u); aa = a + (.9 if j % 2 else -.9) + R.uniform(-.2, .2); W = limb(e, Vector((Co(aa), S(aa), .5)), L * .42, .024, 1); tuft(W[-1], R.uniform(.46, .62))
@@ -56,12 +56,12 @@ def pine(m, h):
     for i in range(6): a = i * 2.1 + 1; q = at(P, .2 + .045 * i); L = R.uniform(.28, .6); tube(m, smooth([q, q + Vector((Co(a) * L * .55, S(a) * L * .55, .03)), q + Vector((Co(a + .3) * L, S(a + .3) * L, -.03))], 2), lambda t: .018 * (1 - t) + .004, lambda t: '7d6f63', 5)
     return dict(ao=.5, ao_dist=.6)
 def birch(m, h):
-    R = m.rng; lean = R.uniform(-.32, .32); P = smooth([(lean * (i / 6) ** 2 * 1.5 + .05 * S(i * 2.1), .1 * S(i * .85), h * i / 6 - (.12 if i == 0 else 0)) for i in range(7)], 2)
+    R = m.rng; lean = R.uniform(-.32, .32); P = smooth([(lean * (i / 6) ** 2 * 1.5 + .05 * S(i * 2.1), .1 * S(i * .85), h * i / 6 - (.12 if i == 0 else 0)) for i in range(7)], 1)
     tube(m, P, lambda t: .125 * (1 - t) ** .8 + .008, lambda t: mixc('6a625c', 'e4e0d6', max(0, min(1, (t - .035) / .09))) if t < .6 else mixc('e4e0d6', '6a5148', (t - .6) / .4), 9, 'birch', flare=.55)
     for i in range(7): t = R.uniform(.08, .5); a = R.random() * 6.28; q = at(P, t); rr = .125 * (1 - t) ** .8; m.box((.05, .02, .035), q + Vector((Co(a) * rr, S(a) * rr, 0)), '2c2724', (0, 0, math.degrees(a) + 90), bevel=.008, mat='bark')
     for i in range(15):
-        a = i * 2.4 + R.uniform(-.2, .2); t = .30 + .66 * i / 15; L = R.uniform(.85, 1.35) * (1.3 - t * .72); p = at(P, t); d = Vector((Co(a), S(a), 0)); Q = smooth([p, p + d * L * .34 + Vector((0, 0, L * .42)), p + d * L * .72 + Vector((0, 0, L * .74)), p + d * L * .98 + Vector((0, 0, L * .84))], 2); r0 = .028 * (1.25 - t)
-        tube(m, Q, lambda u: r0 * (1 - u) + .0035, lambda u: mixc('b9aea4', '5a443c', min(1, u * 1.8)) if t < .55 else mixc('6f5a50', '54403a', u), 5, 'bark')
+        a = i * 2.4 + R.uniform(-.2, .2); t = .30 + .66 * i / 15; L = R.uniform(.85, 1.35) * (1.3 - t * .72); p = at(P, t); d = Vector((Co(a), S(a), 0)); Q = smooth([p, p + d * L * .34 + Vector((0, 0, L * .42)), p + d * L * .72 + Vector((0, 0, L * .74)), p + d * L * .98 + Vector((0, 0, L * .84))], 1); r0 = .028 * (1.25 - t)
+        tube(m, Q, lambda u: r0 * (1 - u) + .0035, lambda u: mixc('b9aea4', '5a443c', min(1, u * 1.8)) if t < .55 else mixc('6f5a50', '54403a', u), 4, 'bark')
         for k in range(6):
             u = .26 + .14 * k; e = at(Q, u); aa = a + (1 if k % 2 else -1) * R.uniform(.25, 1.05); m.card(3, e, (Co(aa), S(aa), R.uniform(-.05, .75)), L * R.uniform(.62, .95), W=.82, droop=R.uniform(.12, .42), fold=.05, shade=(.62, .98), rows=2 if k > 3 else 1, crop=.09)
         m.card(3, Q[-2], Q[-1] - Q[-2] + Vector((0, 0, .02)), L * .55, W=.8, droop=.35, fold=.04, shade=(.7, 1), rows=2, crop=.09)

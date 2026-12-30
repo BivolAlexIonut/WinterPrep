@@ -29,9 +29,9 @@ def birch(m):
     R = random.Random(5)
     def tw(p, a, L, r, d):
         P = p
-        for i in range(3): a += R.uniform(-.13, .13); e = P + Vector((math.sin(a) * L / 3, math.cos(a) * L / 3, 0)); m.rod(P, e, r * (1 - .22 * i), '4b3a35' if d < 2 else '5d443d', r2=r * (1 - .22 * (i + 1)), seg=4, mat='plain'); P = e; (d < 5 and i < 2) and tw(e, a + (1 if (i + d) % 2 else -1) * R.uniform(.35, .75), L * R.uniform(.5, .74), r * .55, d + 1)
+        for i in range(3): a += R.uniform(-.13, .13); e = P + Vector((math.sin(a) * L / 3, math.cos(a) * L / 3, 0)); m.rod(P, e, r * (1 - .22 * i), '6b564c' if d < 2 else '86695d', r2=r * (1 - .22 * (i + 1)), seg=4, mat='plain'); P = e; (d < 5 and i < 2) and tw(e, a + (1 if (i + d) % 2 else -1) * R.uniform(.35, .75), L * R.uniform(.5, .74), r * .55, d + 1)
         if d < 4: tw(P, a + R.uniform(-.2, .2), L * .62, r * .42, d + 2)
-    tw(Vector((0, 0, 0)), 0, .46, .011, 0); tw(Vector((0, .05, 0)), .42, .40, .0085, 1); tw(Vector((0, .08, 0)), -.45, .38, .0085, 1)
+    tw(Vector((0, 0, 0)), 0, .46, .010, 0); tw(Vector((0, .05, 0)), .42, .40, .007, 1); tw(Vector((0, .08, 0)), -.45, .38, .007, 1)
 cards.c_birch = birch
 def juniper(m):
     R = random.Random(7)
