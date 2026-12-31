@@ -37,6 +37,10 @@ jobs:
     needs: exe
     runs-on: windows-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        set: ['smoke again crafts', 'farm book north', 'house roofs names']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -44,6 +48,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: tests, path: tests }
       - name: Listen to every sound
+        if: startsWith(matrix.set, 'smoke')
         shell: pwsh
         run: .\tests\audio_test.exe
       - name: A graphics driver made of software, build machines have no card
@@ -55,8 +60,9 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"; $env:GALLIUM_DRIVER = "llvmpipe"; $env:SDL_AUDIO_DRIVER = "dummy"; New-Item -ItemType Directory shots | Out-Null; Set-Location shots
-          foreach ($s in 'smoke', 'again', 'crafts', 'farm', 'book', 'north', 'house', 'roofs', 'names') { $p = Start-Process ..\game\Morketid.exe -ArgumentList "--script ..\native\tests\$s.txt --size 1280x720 --dir profile" -PassThru -RedirectStandardOutput "$s.out" -RedirectStandardError "$s.err"; if (-not $p.WaitForExit(400000)) { $p.Kill(); Get-Content "$s.out", "$s.err"; Get-ChildItem *.bmp | Sort-Object LastWriteTime | Select-Object -Last 4 | Format-Table Name, LastWriteTime; throw "$s did not finish" }; Get-Content "$s.out", "$s.err", profile\log.txt; if ($p.ExitCode -ne 0) { throw "$s ended with $($p.ExitCode)" } }
+          foreach ($s in '${{ matrix.set }}'.Split(' ')) { $p = Start-Process ..\game\Morketid.exe -ArgumentList "--script ..\native\tests\$s.txt --size 1280x720 --dir profile" -PassThru -RedirectStandardOutput "$s.out" -RedirectStandardError "$s.err"; if (-not $p.WaitForExit(400000)) { $p.Kill(); Get-Content "$s.out", "$s.err"; Get-ChildItem *.bmp | Sort-Object LastWriteTime | Select-Object -Last 4 | Format-Table Name, LastWriteTime; throw "$s did not finish" }; Get-Content "$s.out", "$s.err", profile\log.txt; if ($p.ExitCode -ne 0) { throw "$s ended with $($p.ExitCode)" } }
       - name: A server started from a black window, and a friend who joins it
+        if: startsWith(matrix.set, 'smoke')
         shell: pwsh
         run: |
           $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"; $env:GALLIUM_DRIVER = "llvmpipe"; $env:SDL_AUDIO_DRIVER = "dummy"; Set-Location shots
@@ -66,4 +72,4 @@ jobs:
           if ($q = Get-Process Morketid -ErrorAction SilentlyContinue) { if (-not $q.WaitForExit(100000)) { Get-Date; Get-ChildItem server | Format-Table Name, LastWriteTime; $q.Threads | Format-Table Id, ThreadState, WaitReason; $q.Kill(); throw "the server does not close" } }; $w = Get-Content server\w-1.json -Raw | ConvertFrom-Json; if ($w.players.Count -ne 1) { throw "the friend was not saved" }; "one friend in the save, day $([math]::Floor($w.t) + 1)"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: cpp-screenshots, path: shots, if-no-files-found: ignore }
+        with: { name: 'cpp-screenshots-${{ strategy.job-index }}', path: shots, if-no-files-found: ignore }
