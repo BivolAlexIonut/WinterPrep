@@ -216,8 +216,8 @@ struct Physics::Impl {
         const Qt q = ::axis({0, 1, 0}, a);
         if (k == Kind::Cell) return still(box(1, .1, 1), {s.x, s.y + FLOOR_TOP - .1, s.z}, {});
         if (k == Kind::Edge) {
-          const double h = s.t == "fence" || s.t == "railing" ? .5 : 1.2;
-          if (s.t == "wall_door" || s.t == "gate" || s.t == "wall_arch") {
+          const double h = isLow(s.t) ? .5 : 1.2;
+          if (isDoor(s.t) || s.t == "wall_arch") {
             StaticCompoundShapeSettings c;
             for (int i : {-1, 1}) c.AddShape(Vec3(.75f * i, 0, 0), Quat::sIdentity(), box(.25, h, .09));
             if (!s.open && s.t != "wall_arch") c.AddShape(Vec3::sZero(), Quat::sIdentity(), box(.5, h, .06));

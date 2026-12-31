@@ -78,28 +78,22 @@ void Sim::wake(Player& p) {
     bump("slept");
     if (st.tentAt(p.x, p.z)) bump("camped");
   }
-  if (s) {
-    const double w = (s->d->hasBox && s->d->box[0] ? s->d->box[0] : .4) + .5, c = m::cos(s->r), q = m::sin(s->r);
-    const double O[7][2] = {{w, 0}, {-w, 0}, {w, .7}, {-w, .7}, {0, 1.5}, {w, -.7}, {-w, -.7}};
-    bool ok = false;
-    for (const auto& o : O) {
-      const double x = s->x + o[0] * c + o[1] * q, z = s->z - o[0] * q + o[1] * c;
-      const Vec2d v = st.collide(x, z, .3, false, s->y);
-      if (dist(v.x, v.z, x, z) < .06 && st.sight(s->x, s->z, x, z, s->y) && std::fabs(st.stand(x, z, s->y) - s->y) < .4) {
-        p.x = x;
-        p.z = z;
-        ok = true;
-        break;
-      }
-    }
-    if (!ok && p.hasBed) {
+  if (s) { // up on the side one lay down from: there was a way there, so there is a way back
+    const bool same = p.hasBed && dist(p.bed.x, p.bed.z, s->x, s->z) < 4.5 && std::fabs(p.bed.y - s->y) < 1.2;
+    if (same && st.roomy(p.bed.x, p.bed.z, p.bed.y)) {
       p.x = p.bed.x;
       p.z = p.bed.z;
-    }
-    p.y = st.stand(p.x, p.z, s->y);
-  }
+      p.y = st.stand(p.x, p.z, p.bed.y);
+    } else settle(p, same ? p.bed.x : s->x, same ? p.bed.z : s->z, same ? p.bed.y : s->y);
+  } else settle(p, p.hasBed ? p.bed.x : p.x, p.hasBed ? p.bed.z : p.z, p.hasBed ? p.bed.y : p.y);
   send(J::obj({{"m", "sleep"}, {"on", 0}, {"x", p.x}, {"z", p.z}, {"y", p.y}}), p.id);
   sleepers();
+}
+void Sim::settle(Player& p, double x, double z, double y) {
+  const Vec2d v = st.freeSpot(x, z, y);
+  p.x = v.x;
+  p.z = v.z;
+  p.y = st.stand(v.x, v.z, y);
 }
 void Sim::sleepers() {
   int n = 0, of = 0;
@@ -209,6 +203,7 @@ void Sim::respawn(Player& p) {
   p.x = b.x;
   p.z = b.z;
   p.y = st.stand(b.x, b.z, b.y);
+  if (!st.roomy(b.x, b.z, p.y)) settle(p, b.x, b.z, p.y);
   p.hp = top(p) * .65;
   p.warm = 70;
   p.food = std::max(45., p.food);

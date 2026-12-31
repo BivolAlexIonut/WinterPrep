@@ -91,12 +91,84 @@ void Ui::slot(const Stack& s, const Str& cn, int i, Rect r, int num, bool on, co
   if (!s && empty) c.center(empty, r.x + r.w / 2, r.y + r.h - 19, 12, Col(mute));
   if (num) c.text(S(num), r.x + 5, r.y + 1, 12, Col(mute), BOLD, 16);
   if (!o || !s) return;
+  k.ptr = std::max(k.ptr, 1);
   for (int b : {0, 2})
     if (k.in.hit[b] && !hand.held) {
       hand = {cn, i, b, k.in.mx, k.in.my, false, true};
       ask = {"slot", k.now, false};
     }
-  if (cn == "h" && !hand.on) k.tip(ITEM(s.i).name);
+  if (cn == "h" && open.empty() && !hand.on) k.tip(ITEM(s.i).name);
+}
+/** what can be made with a thing in it: recipes first, then buildings */
+const std::vector<Ui::Use>& Ui::usesOf(const Str& i) {
+  auto [at, fresh] = usedIn.try_emplace(i);
+  if (!fresh) return at->second;
+  std::vector<Use>& l = at->second;
+  std::set<Str> seen{i};
+  for (const Recipe& r : D.recipes)
+    if (std::any_of(r.in.begin(), r.in.end(), [&](const auto& q) { return q.first == i; }) && !ITEM(r.out).name.empty() &&
+        seen.insert(r.out).second)
+      l.push_back({ITEM(r.out).icon, ITEM(r.out).name, &r.in});
+  for (const auto& [id, b] : D.build.list)
+    if (!b.hidden && !b.name.empty() && std::any_of(b.cost.begin(), b.cost.end(), [&](const auto& q) { return q.first == i; }) &&
+        seen.insert(id).second)
+      l.push_back({b.icon.empty() ? id : b.icon, b.name, &b.cost});
+  return l;
+}
+/** the name of what lies under the mouse, and what may become of it */
+void Ui::slotCard() {
+  const Stack s = open.empty() || overSlot.i < 0 || hand.on || ask.shown || !pop.empty() ? Stack{} : at(overSlot.c, overSlot.i);
+  const Str key = s ? overSlot.c + "/" + S(overSlot.i) + s.i : Str();
+  if (key != cardOf) {
+    cardOf = key;
+    cardT = k.now;
+  }
+  if (!s || k.now - cardT < .14) return;
+  const ItemDef& d = ITEM(s.i);
+  const double w = 316, in = w - 24, pop_ = clamp((k.now - cardT - .14) / .12);
+  std::vector<std::pair<bool, const Use*>> l;
+  for (const Use& u : usesOf(s.i)) l.push_back({can(*u.price), &u});
+  std::stable_sort(l.begin(), l.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+  const int most = 12, n = std::min(most, (int)l.size());
+  Str line;
+  for (const Str& f : facts(s)) line += (line.empty() ? "" : ", ") + f;
+  Str sub = s.n > 1 ? S(s.n) + " pieces, " + num(r1(s.n * d.kg)) + " kg" : num(d.kg) + " kg";
+  const double fh = line.empty() ? 0 : c.paraH(line, in, 14, BOLD, 18) + 2,
+               uh = n ? 25 + (n + 1) / 2 * 29. + (l.size() > (size_t)n ? 19 : 0) : 22, h = 58 + fh + uh + 8;
+  double x = k.in.mx + 26, y = k.in.my + 14;
+  if (x + w > c.W - 6) x = k.in.mx - w - 14;
+  x = std::max(6., x);
+  y = clamp(y, 6, std::max(6., c.H - h - 6));
+  const double al = std::exchange(c.alpha, c.alpha * pop_);
+  c.shadow({x, y, w, h}, 6, 14, Col(0, .6));
+  c.box({x, y, w, h}, Col(0x16263f, .985), Col(0x0b1526, .985), 6, Col(gold, .55), 1.2);
+  c.icon(d.icon, x + 9, y + 8, 42);
+  c.text(c.fit(d.name, in - 50, 17.5, TITLE), x + 60, y + 9, 17.5, Col(snow), TITLE, 23);
+  c.text(sub, x + 60, y + 32, 13.5, Col(mute), BOLD, 18);
+  double q = y + 58;
+  if (fh > 0) {
+    c.para(line, x + 12, q, in, 14, Col(gold), BOLD, 18);
+    q += fh;
+  }
+  c.box({x + 12, q, in, 1}, Col(0x42608f, .8), 0);
+  if (!n)
+    c.text(d.food || d.water || d.hp || d.rest ? "Not used to make anything else" : "Nothing is made from it", x + 12, q + 4, 13.5,
+           Col(mute), PLAIN, 18);
+  else {
+    c.text("You can make", x + 12, q + 4, 13.5, Col(mute), BOLD, 18);
+    if (l[0].first) c.right("green: you have it all", x + w - 12, q + 4, 12.5, Col(ok), PLAIN, 18);
+    q += 25;
+    for (int i = 0; i < n; i++) {
+      const double u = x + 10 + i % 2 * (in / 2 + 2), v = q + i / 2 * 29.;
+      const bool now_ = l[i].first;
+      c.box({u, v, in / 2, 27}, Col(now_ ? 0x1f3d33 : 0x122138, .9), 4);
+      c.icon(l[i].second->icon, u + 2, v + 1, 25);
+      c.text(c.fit(l[i].second->name, in / 2 - 34, 13.5, BOLD), u + 30, v, 13.5, Col(now_ ? 0xbfeccb : 0xc3cfe0), BOLD, 27);
+    }
+    q += (n + 1) / 2 * 29.;
+    if (l.size() > (size_t)n) c.text("and " + S((int)l.size() - n) + " more", x + 12, q, 13, Col(mute), PLAIN, 19);
+  }
+  c.alpha = al;
 }
 /** what a click on a slot does when nothing was dragged */
 void Ui::slotUsed(const Str& cn, int i, int b) {
@@ -192,31 +264,9 @@ static Str needs(const Cost& c) {
   for (const auto& [i, n] : c) o += (o.empty() ? "" : ", ") + qty(n, i);
   return o;
 }
-double Ui::info(double x, double y, double w) {
-  Str cn = overSlot.c;
-  int i = overSlot.i;
-  if (i < 0 || !at(cn, i)) {
-    cn = sel.first;
-    i = sel.second;
-  }
-  const Stack s = at(cn, i);
+/** what a thing is worth, in a few words */
+std::vector<Str> Ui::facts(const Stack& s) const {
   std::vector<Str> f;
-  if (!s) {
-    const double h =
-        c.paraH(
-            cont.empty()
-                ? "Hover for details. Click to use food or put on clothes, drag to move, right-click to drop. Hold the button on a thing to learn where it comes from."
-                : "Click to move a stack across. Drag to place it. Right-click takes half.",
-            w - 22, 15) +
-        16;
-    c.box({x, y, w, std::max(78., h)}, Col(0x0d1a2e, .8), 4);
-    c.para(
-        cont.empty()
-            ? "Hover for details. Click to use food or put on clothes, drag to move, right-click to drop. Hold the button on a thing to learn where it comes from."
-            : "Click to move a stack across. Drag to place it. Right-click takes half.",
-        x + 11, y + 8, w - 22, 15, Col(soft));
-    return std::max(78., h);
-  }
   const ItemDef& d = ITEM(s.i);
   const Gear q = gear(s);
   auto pc = [](double v) { return S((int)m::round(v * 100)) + "%"; };
@@ -254,6 +304,35 @@ double Ui::info(double x, double y, double w) {
   if (d.might) f.push_back("+" + pc(d.might) + " harder blows");
   if (d.luck) f.push_back("+" + pc(d.luck) + " luck");
   if (d.fuel) f.push_back("burns " + num(d.fuel) + " s");
+  return f;
+}
+double Ui::info(double x, double y, double w) {
+  Str cn = overSlot.c;
+  int i = overSlot.i;
+  if (i < 0 || !at(cn, i)) {
+    cn = sel.first;
+    i = sel.second;
+  }
+  const Stack s = at(cn, i);
+  std::vector<Str> f;
+  if (!s) {
+    const double h =
+        c.paraH(
+            cont.empty()
+                ? "Hover for details. Click to use food or put on clothes, drag to move, right-click to drop. Hold the button on a thing to learn where it comes from."
+                : "Click to move a stack across. Drag to place it. Right-click takes half.",
+            w - 22, 15) +
+        16;
+    c.box({x, y, w, std::max(78., h)}, Col(0x0d1a2e, .8), 4);
+    c.para(
+        cont.empty()
+            ? "Hover for details. Click to use food or put on clothes, drag to move, right-click to drop. Hold the button on a thing to learn where it comes from."
+            : "Click to move a stack across. Drag to place it. Right-click takes half.",
+        x + 11, y + 8, w - 22, 15, Col(soft));
+    return std::max(78., h);
+  }
+  const ItemDef& d = ITEM(s.i);
+  f = facts(s);
   f.push_back(num(d.kg) + " kg");
   Str line, mods;
   for (const Str& t : f) line += (line.empty() ? "" : ", ") + t;
@@ -269,7 +348,8 @@ double Ui::info(double x, double y, double w) {
 }
 void Ui::pack() {
   const bool box = !cont.empty();
-  const Str title = box ? contName : Str("Pack");
+  const Struct* own = box && cont[0] == 's' ? g.st->get(std::atoi(cont.c_str() + 1)) : nullptr;
+  const Str title = !box ? Str("Pack") : own ? titleOf(*own) : contName;
   const bool shut = k.window(
       "pack", 980, c.H - 110, Kit::Middle, title,
       [&](double x, double y, double w) {
@@ -326,7 +406,6 @@ void Ui::pack() {
             const Stack& q = g.qv[qi[n]];
             const Rect r{x + (n % 10) * (qs + 4), y + h + (n / 10) * (qs + 4), qs, qs};
             slot(q, "v", qi[n], r, 0, q.i == g.am[0] || q.i == g.am[1]);
-            if (k.over(r)) k.tip(ITEM(q.i).name + (cont.empty() ? ". Click to shoot this kind first" : ". Click to put it away"));
           }
           h += qi.empty() ? 0 : (qi.size() + 9) / 10 * (qs + 4) + 6;
         }
@@ -336,7 +415,34 @@ void Ui::pack() {
         if (box) {
           const Inv& v = arr(cont);
           rh = 9;
-          c.text(contName, rx, y + rh, 14.5, Col(mute), BOLD);
+          const int nid = cont[0] == 's' ? std::atoi(cont.c_str() + 1) : 0;
+          const Struct* ns = nid ? g.st->get(nid) : nullptr;
+          const bool nameable = ns && canName(*ns);
+          if (naming != nid) naming = 0;
+          if (nameable && naming) {
+            if (k.in.esc || (k.focus != "boxname" && !k.ringing)) naming = 0;
+            const Rect fr{rx, y + rh - 4, std::min(rw - 178, 270.), 32};
+            const bool go = k.field("boxname", fr, nameF, 28, ns->d->name);
+            if (k.button("boxok", {fr.x + fr.w + 6, fr.y, 74, 32}, "Keep", {true, false, 15}) || go) {
+              send(J::obj({{"c", "name"}, {"id", nid}, {"x", nameF}}));
+              k.sound("page");
+              k.focus.clear();
+              naming = 0;
+            }
+            rh += 10;
+          } else {
+            c.text(contName, rx, y + rh, 14.5, Col(mute), BOLD);
+            if (nameable) {
+              const Rect br{rx + c.width(contName, 14.5, BOLD) + 10, y + rh - 3, c.width("Rename", 13.5, BOLD) + 18, 24};
+              if (k.button("rename", br, "Rename", {false, false, 13.5})) {
+                naming = nid;
+                nameF = ns->name;
+                k.focus = "boxname";
+                k.ringing = true;
+              }
+              if (k.over(br)) k.tip("Give it a name of its own: Food, Ore, Ann’s things");
+            }
+          }
           if (!g.onlyOf.empty()) c.right(g.onlyOf + " only", rx + rw, y + rh, 14.5, Col(snow), BOLD);
           rh += 25;
           const int n = std::max(1, (int)((rw + 4) / 58));

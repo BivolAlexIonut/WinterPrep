@@ -3,6 +3,7 @@
  *  the same, do the crew find their beds, and does nothing break under thousands of random orders.
  *  rules_test game.json [seeds] [steps] */
 #include "sim.h"
+#include "trace.h"
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -279,13 +280,13 @@ static void feels() {
     int f;
     bool h;
     double lo, hi;
-  } L[] = {{"day 2, noon", 2.45, Sky::Clear, 0, false, -14, -3},
-           {"day 5, night", 5.95, Sky::Clear, 0, false, -31, -9},
-           {"day 12, noon", 12.45, Sky::Clear, 0, false, -30, -9},
-           {"day 12, night", 12.95, Sky::Clear, 0, false, -40, -15},
-           {"day 12, storm", 12.45, Sky::Blizzard, 0, false, -46, -18},
-           {"day 5, noon by a campfire", 5.45, Sky::Clear, 1, false, -8, 22},
-           {"day 5, night, house without fire", 5.95, Sky::Clear, 0, true, -20, 8},
+  } L[] = {{"day 2, noon", 2.45, Sky::Clear, 0, false, -18, -5},
+           {"day 5, night", 5.95, Sky::Clear, 0, false, -37, -12},
+           {"day 12, noon", 12.45, Sky::Clear, 0, false, -36, -12},
+           {"day 12, night", 12.95, Sky::Clear, 0, false, -46, -18},
+           {"day 12, storm", 12.45, Sky::Blizzard, 0, false, -52, -22},
+           {"day 5, noon by a campfire", 5.45, Sky::Clear, 1, false, -10, 22},
+           {"day 5, night, house without fire", 5.95, Sky::Clear, 0, true, -28, 4},
            {"day 5, night, house, one fire", 5.95, Sky::Clear, 1, true, 14, 25},
            {"day 5, night, house, three fires", 5.95, Sky::Clear, 3, true, 16, 26}};
   for (const auto& q : L) {
@@ -591,6 +592,210 @@ static void outfit() {
   }
 }
 /** rooms, storeys, towers and verandas added to a house that stands: nothing hangs in the air, and what should be closed is closed */
+/** a gate in a fence: six sticks, shut it stops you and the goat, open it lets you through; and names on chests */
+static void gates() {
+  std::printf("gates and names\n");
+  Den d = den(7);
+  Sim& s = *d.s;
+  Player& p = *d.p;
+  s.mobs.clear();
+  const BuildDef& b = D.build["fencegate"];
+  ok(b.cost.size() == 1 && b.cost[0].first == "stick" && b.cost[0].second == 6, "a fence gate is made of six sticks");
+  ok(isDoor("fencegate") && isLow("fencegate"), "a fence gate opens, and one can look over it");
+  const Vec2d in = seg(s, {p.x, p.z});
+  p.x = in.x;
+  p.z = in.z;
+  p.y = s.world->height(p.x, p.z);
+  p.inv.assign(24, {});
+  p.inv[0].i = "stick";
+  p.inv[0].n = 10;
+  const Placed at = s.st.place("fencegate", p.x, p.z + 1, 0);
+  ok(at.ok, "no place for a gate: " + at.why);
+  s.cmd(p.id, J::obj({{"c", "build"}, {"b", "fencegate"}, {"x", p.x}, {"z", p.z + 1}, {"r", 0}}));
+  for (int i = 0; i < 80; i++) s.step(.1);
+  Struct* g = nullptr;
+  for (auto& [id, q] : s.st.structs)
+    if (q->t == "fencegate") g = q.get();
+  ok(g != nullptr, "the gate was not built");
+  if (!g) return;
+  ok(countItem(p.inv, "stick") == 4, fmt("the gate cost %d sticks", 10 - countItem(p.inv, "stick")).c_str());
+  auto through = [&] { // straight through the middle, a step at a time
+    const double a = yawOf(*g), nx = m::sin(a), nz = m::cos(a);
+    double x = g->x - nx * 1.2, z = g->z - nz * 1.2;
+    for (int i = 0; i < 60; i++) {
+      const Vec2d v = s.st.collide(x + nx * .05, z + nz * .05, .3, false, g->y);
+      x = v.x;
+      z = v.z;
+    }
+    return (x - g->x) * nx + (z - g->z) * nz > .8;
+  };
+  ok(!through(), "a shut gate stops nobody");
+  p.x = g->x + 1;
+  p.z = g->z + 1;
+  s.cmd(p.id, J::obj({{"c", "use"}, {"k", "struct"}, {"id", g->id}}));
+  ok(g->open && through(), "an open gate lets nobody through");
+  s.cmd(p.id, J::obj({{"c", "use"}, {"k", "struct"}, {"id", g->id}}));
+  ok(!g->open && !through(), "the gate does not shut again");
+  // names
+  const Bed w{0, 0, p.y};
+  for (const char* t : {"chest", "storecrate", "bigcrate", "seachest"}) {
+    Struct e;
+    e.hasInv = true;
+    e.inv.resize(D.build[t].inv);
+    Struct* c = s.addStruct(t, p.x + 1.5, p.z, 0, e, true, &w, 0);
+    s.cmd(p.id, J::obj({{"c", "name"}, {"id", c->id}, {"x", "  Mat pentru <iarnă> "}}));
+    ok(c->name == "Mat pentru iarnă" && titleOf(*c) == c->name, Str(t) + " is called " + c->name);
+    s.cmd(p.id, J::obj({{"c", "name"}, {"id", c->id}, {"x", "ååååååååååååååååååååååååååååå"}}));
+    ok(c->name.size() == 40, "a long name is cut in the middle of a letter");
+    const J j = c->json();
+    ok(j["name"].str() == c->name || j["s"]["name"].str() == c->name, "the name is not kept in the save");
+    s.cmd(p.id, J::obj({{"c", "name"}, {"id", c->id}, {"x", ""}}));
+    ok(titleOf(*c) == D.build[t].name, "without a name it is what it is");
+    s.takeAway(c->id);
+  }
+  s.cmd(p.id, J::obj({{"c", "name"}, {"id", g->id}, {"x", "Porten"}}));
+  ok(g->name.empty(), "a gate got a name");
+}
+/** a skier in a friend's camp, seen over a line that hiccups: even, close to the truth, and never lost for good */
+static void line() {
+  std::printf("friends on skis\n");
+  for (double jitter : {.0, .03, .08})
+    for (double speed : {3.5, 10., 16.}) {
+      Rng R(3);
+      Trace p;
+      Clock c;
+      double told = -1, x = 0, z = 0, r = 0, was = 0, sum = 0, sq = 0, late = 0;
+      int n = 0;
+      const double theirs = 1234.5; // their clock runs from another beginning
+      struct Msg {
+        double at, x, t;
+      };
+      std::vector<Msg> toCamp, toMe;
+      double lastA = 0, lastB = 0;
+      for (int k = 0; k < 400; k++) { // twenty times a second they say where they are; the line keeps the order
+        const double t = k * .05;
+        lastA = std::max(lastA, t + .02 + R() * jitter);
+        toCamp.push_back({lastA, t * speed, t + theirs});
+      }
+      for (int k = 1; k < 200; k++) { // ten times a second the camp passes on the newest
+        const double t = k * .1;
+        const Msg* m = nullptr;
+        for (const Msg& q : toCamp)
+          if (q.at <= t) m = &q;
+        lastB = std::max(lastB, t + .02 + R() * jitter);
+        if (m) toMe.push_back({lastB, m->x, m->t});
+      }
+      size_t i = 0;
+      for (int f = 0; f < 18 * 60; f++) {
+        const double now = f / 60.;
+        for (; i < toMe.size() && toMe[i].at <= now; i++)
+          if (toMe[i].t != told) {
+            told = toMe[i].t;
+            p.push(c.here(now, told), toMe[i].x, 0, 0);
+          }
+        p.sample(now - .15, x, z, r);
+        if (now > 3) {
+          const double v = (x - was) * 60;
+          sum += v;
+          sq += v * v;
+          n++;
+          late = std::max(late, std::fabs(now * speed - x) / speed);
+        }
+        was = x;
+      }
+      const double m = sum / n, dev = std::sqrt(std::max(0., sq / n - m * m)) / m;
+      ok(dev < (jitter > .05 ? .45 : .12),
+         fmt("at %.1f m/s with %.0f ms of hiccups they jerk by %.0f%%", speed, jitter * 1000, dev * 100).c_str());
+      ok(late < .45, fmt("they are seen %.2f s late", late).c_str());
+      std::printf("  %4.1f m/s, %2.0f ms: uneven by %.1f%%, at most %.2f s behind\n", speed, jitter * 1000, dev * 100, late);
+    }
+  // the line is dead for three seconds, and the skier goes on
+  Den d = den(7);
+  Sim& s = *d.s;
+  Player& p = *d.p;
+  s.mobs.clear();
+  const double x0 = p.x, z0 = p.z;
+  for (int i = 0; i < 10; i++) {
+    s.step(.1);
+    s.state(p.id, {x0, z0, p.y, 0, "ski", 0, F_SKI, i * .1});
+  }
+  for (int i = 0; i < 30; i++) s.step(.1);
+  s.state(p.id, {x0 + 30, z0, p.y, 0, "ski", 0, F_SKI, 4});
+  ok(dist(p.x, p.z, x0 + 30, z0) < 1, "after a gap in the line a skier stays lost for ever");
+  s.step(.1);
+  s.state(p.id, {x0 + 90, z0, p.y, 0, "ski", 0, F_SKI, 4.1});
+  ok(dist(p.x, p.z, x0 + 30, z0) < 1, "a leap of sixty metres is believed");
+}
+/** up from every bed, wherever it stands and however full the room is: on this side of the walls, with room to walk */
+static void beds() {
+  std::printf("getting up\n");
+  Rng R(9);
+  int nights = 0, tight = 0;
+  for (int seed : {7, 42}) {
+    Den d = den(seed);
+    Sim& s = *d.s;
+    Player& p = *d.p;
+    s.mobs.clear();
+    Vec2d in;
+    if (!house(s, p, 0, &in)) continue;
+    std::vector<int> made;
+    for (int round = 0; round < 80; round++) {
+      for (int id : made) s.takeAway(id);
+      made.clear();
+      static const char* const BEDS[] = {"bed", "doublebed", "bunkbed", "bedroll"};
+      static const char* const STUFF[] = {"chest", "wardrobe", "table", "cupboard", "barrel", "storecrate", "bookshelf", "bigcrate"};
+      const double y = s.st.stand(in.x, in.z, 99);
+      auto put = [&](const char* t, double q) -> Struct* {
+        for (int k = 0; k < 30; k++) {
+          const double x = in.x + (R() - .5) * 7, z = in.z + (R() - .5) * 5, r = q >= 0 ? q : (int)(R() * 4) * PI / 2;
+          if (!s.st.roomAt(x, z, y) || s.st.roomAt(x, z, y) != s.st.roomAt(in.x, in.z, y)) continue;
+          bool clash = false;
+          for (int id : made)
+            if (const Struct* o = s.st.get(id)) clash |= dist(o->x, o->z, x, z) < .85;
+          if (clash) continue;
+          const Bed at{0, 0, y};
+          Struct* o = s.addStruct(t, x, z, r, {}, true, &at, 0);
+          made.push_back(o->id);
+          return o;
+        }
+        return nullptr;
+      };
+      Struct* b = put(BEDS[(int)(R() * 4)], -1);
+      if (!b) continue;
+      const int n = (int)(R() * 9);
+      for (int i = 0; i < n; i++) put(STUFF[(int)(R() * 8)], -1);
+      // somewhere beside the bed where one can really come from
+      const Vec2d from = s.st.freeSpot(b->x + (R() - .5), b->z + (R() - .5), y);
+      if (!s.st.roomy(from.x, from.z, y) || s.st.roomAt(from.x, from.z, y) != s.st.roomAt(in.x, in.z, y)) continue;
+      p.x = from.x;
+      p.z = from.z;
+      p.y = s.st.stand(p.x, p.z, y);
+      p.warm = 80;
+      const Room* room = s.st.roomAt(p.x, p.z, p.y);
+      s.cmd(p.id, J::obj({{"c", "use"}, {"k", "struct"}, {"id", b->id}}));
+      if (!p.sleep) continue;
+      nights++;
+      const int how = round % 4;
+      if (how == 1 || how == 3) { // somebody builds where they came from
+        const Bed at{0, 0, y};
+        made.push_back(s.addStruct("barrel", p.bed.x, p.bed.z, 0, {}, true, &at, 0)->id);
+        tight++;
+      }
+      if (how < 2) s.cmd(p.id, J::obj({{"c", "wake"}}));
+      else { // or the line goes while they sleep, and they come back
+        const Str id = p.id;
+        s.leave(id);
+        s.join(id, "Back", 0, 0, "");
+      }
+      const Vec2d v = s.st.collide(p.x, p.z, .3, false, p.y);
+      ok(dist(v.x, v.z, p.x, p.z) < .07, "up from bed and into something");
+      ok(s.st.roomAt(p.x, p.z, p.y) == room, "up from bed on the wrong side of a wall");
+      ok(std::fabs(p.y - y) < .5, "up from bed on another floor");
+      ok(s.st.reach(p.x, p.z, p.y, 28) >= std::min(28, how == 1 || how == 3 ? 6 : 28), "up from bed with nowhere to go");
+    }
+  }
+  std::printf("  %d nights, %d with the way blocked\n", nights, tight);
+}
 /** roofs over any plan at all: no hole, no step where two wings meet, smoke that comes out above it */
 static void roofs() {
   std::printf("roofs that meet\n");
@@ -3291,6 +3496,9 @@ int main(int n, char** v) {
   if (want("feels")) feels();
   if (want("cold")) cold();
   if (want("storms")) storms();
+  if (want("gates")) gates();
+  if (want("line")) line();
+  if (want("beds")) beds();
   if (want("roofs")) roofs();
   if (want("growing")) growing();
   if (want("outfit")) outfit();

@@ -62,6 +62,7 @@ struct Player {
   double drop = 0;
   bool hasBed = false;
   Bed bed;
+  double told = 0; /** when they were where they are, on their own clock */
   int sleep = 0, lie = 0;
   double down = 0;
   bool dead = false;
@@ -310,6 +311,7 @@ struct Sim {
     double x, z, y, r;
     Str a;
     int h, f;
+    double t = 0; /** on their own clock */
   };
   void state(const Str& id, const Report& s);
   void refit(Player& p);
@@ -479,6 +481,8 @@ struct Sim {
   void trade(Player& p, const J& c);
   void sleepIn(Player& p, Struct& s);
   void sleepers();
+  /** stand somewhere one can walk away from, as near as may be, on this side of the walls */
+  void settle(Player& p, double x, double z, double y);
   void pickup(Player& p, int gid);
   void die(Player& p, const Str& why);
   void respawn(Player& p);

@@ -4,7 +4,7 @@
 #include <string>
 inline const char* const G_FRAME = R"(
 const int LAMPS=6;
-layout(std140) uniform Frame { mat4 uVP; mat4 uShadow; vec4 uEye; vec4 uFwd; vec4 uFocusV; vec4 uSunD; vec4 uSunL; vec4 uHemiS; vec4 uHemiG; vec4 uFogC; vec4 uWindV; vec4 uMisc; vec4 uRight; vec4 uUp; vec4 uLP[LAMPS]; vec4 uLC[LAMPS]; vec4 uPaint[24]; vec4 uMore; vec4 uMist; };
+layout(std140) uniform Frame { mat4 uVP; mat4 uShadow; vec4 uEye; vec4 uFwd; vec4 uFocusV; vec4 uSunD; vec4 uSunL; vec4 uHemiS; vec4 uHemiG; vec4 uFogC; vec4 uWindV; vec4 uMisc; vec4 uRight; vec4 uUp; vec4 uLP[LAMPS]; vec4 uLC[LAMPS]; vec4 uPaint[24]; vec4 uMore; vec4 uMist; vec4 uLB[LAMPS]; };
 #define uClip uMore.z
 #define uTime uEye.w
 #define uFocus uFocusV.xyz
@@ -27,6 +27,8 @@ layout(std140) uniform Frame { mat4 uVP; mat4 uShadow; vec4 uEye; vec4 uFwd; vec
 inline const char* const G_COMMON = R"(
 uniform sampler2DArray uTex,uAlb,uMat; uniform sampler2DShadow uShadowMap; uniform sampler2D uShadowRaw; uniform samplerCube uEnv;
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+/** a lamp in a closed room stays in it: walls and ceiling hold the light */
+float lampIn(int i,vec3 P){ vec4 b=uLB[i]; if(b.z<=b.x) return 1.; vec2 q=max(b.xy-P.xz,P.xz-b.zw); return 1.-smoothstep(.17,.30,max(max(q.x,q.y),P.y-uLP[i].y-1.75)); }
 float tn(vec2 p){ return clamp((texture(uTex,vec3(p,0.)).r-.5)*3.4+.5,0.,1.); }
 vec3 aurora(vec2 p,float t){ float a=tn(p*vec2(.0052,.0021)+vec2(t*.0011,t*.0005)); float b=tn(p*vec2(.013,.0035)+vec2(-t*.0018,.3)); float c=smoothstep(.40,.78,a*.62+b*.45); return mix(vec3(.05,.95,.48),vec3(.34,.30,.95),smoothstep(.52,.9,tn(p*.003+t*.0006)))*c; }
 vec3 aur_(vec2 p){ return uAurora<.003?vec3(0.):aurora(p,uTime)*uAurora; }
@@ -51,13 +53,13 @@ vec3 lightM(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float metal,float ao){ vec
  vec3 d=mix(uHemiG.rgb,uHemiS.rgb,.5*N.y+.5)*ao;
 #endif
  float nl=dot(N,uSun); float a=max(rough*rough,.02); if(nl>0.&&uSunL.r+uSunL.b>.002){ vec3 e=uSunL.rgb*nl*shade(P,N); d+=e; if(rough>0.) s+=e*ggx(N,V,uSun,a,F0); }
- for(int i=0;i<LAMPS;i++){ if(uLP[i].w<=0.) break; vec3 l=uLP[i].xyz-P; float r=length(l); if(r>uLP[i].w) continue; l/=r; float k=dot(N,l); if(k<=0.) continue; float w=r/uLP[i].w; w=clamp(1.-w*w*w*w,0.,1.); vec3 e=uLC[i].rgb*k*pow(max(r,.85),-1.7)*w*w; d+=e; if(rough>0.) s+=e*ggx(N,V,l,a,F0); } return d*kd/3.14159+s; }
+ for(int i=0;i<LAMPS;i++){ if(uLP[i].w<=0.) break; vec3 l=uLP[i].xyz-P; float r=length(l); if(r>uLP[i].w) continue; l/=r; float k=dot(N,l); if(k<=0.) continue; float w=r/uLP[i].w; w=clamp(1.-w*w*w*w,0.,1.); w*=w*lampIn(i,P); vec3 e=uLC[i].rgb*k*pow(max(r,.85),-1.7)*w; d+=e; if(rough>0.) s+=e*ggx(N,V,l,a,F0); } return d*kd/3.14159+s; }
 vec3 light(vec3 alb,vec3 N,vec3 V,vec3 P,float rough){ return lightM(alb,N,V,P,rough,0.,1.); }
 float fogAt(vec3 P){ float z=dot(P-uEye.xyz,uFwd.xyz)*uFogC.w; return 1.-exp(-z*z); }
 #if FOG
 /** air one can see: thicker in hollows and over water, bright towards the sun, glowing round every lamp */
 vec4 finish(vec3 c,vec3 P){ vec3 v=P-uEye.xyz; float L=length(v); v/=L; float f=fogAt(P); float lo=clamp(1.-(P.y-uMist.y)*.22,0.,1.),n=uMist.x>.02?tn(P.xz*.018+uTime*vec2(.004,.0025))*.7+tn(P.xz*.052-uTime*vec2(.006,.003))*.5:.6; float m=uMist.x*lo*lo*smoothstep(.25,1.1,n+.25)*(1.-exp(-L*.09)); float k=1.-(1.-f)*(1.-m); float g=max(dot(v,uSun),0.); vec3 air=uFogC.rgb*(1.+.25*lo)+uSunL.rgb*(.035*pow(g,3.)+.10*pow(g,14.)); c=mix(c,air,k);
- for(int i=0;i<LAMPS;i++){ if(uLP[i].w<=0.) break; vec3 q=uEye.xyz-uLP[i].xyz; float b=dot(v,q),h2=dot(q,q)-b*b,h=sqrt(max(h2,.0)+.16); float t=(atan((L+b)/h)-atan(b/h))/h; c+=uLC[i].rgb*t*uMist.z*(1.+3.*uMist.x); } return vec4(c,1.-k); }
+ for(int i=0;i<LAMPS;i++){ if(uLP[i].w<=0.) break; vec3 q=uEye.xyz-uLP[i].xyz; float b=dot(v,q),h2=dot(q,q)-b*b,h=sqrt(max(h2,.0)+.16); float t=(atan((L+b)/h)-atan(b/h))/h*lampIn(i,P); c+=uLC[i].rgb*t*uMist.z*(1.+3.*uMist.x); } return vec4(c,1.-k); }
 #else
 vec4 finish(vec3 c,vec3 P){ float f=fogAt(P); return vec4(mix(c,uFogC.rgb,f),1.-f); }
 #endif
@@ -87,7 +89,7 @@ void main(){ vI=vec4(uSnowy,0.,0.,uSee); vP=vec2(0.); vM=1.-uv1.y; vT=uv; vL=flo
 #endif
  mat4 b=uB[jo.x]*we.x+uB[jo.y]*we.y+uB[jo.z]*we.z+uB[jo.w]*we.w; mat4 m=uM*b; vW=(m*vec4(q,1.)).xyz; gl_ClipDistance[0]=uClip>.5?vW.y-.03:1.; vN=normalize(mat3(m)*nor); gl_Position=SPACE*vec4(vW,1.); })";
 inline const char* const G_CUT = R"(
-void cut(){ if(vI.w>1.5){ vec2 q=mod(gl_FragCoord.xy,4.); if(mod(q.x*2.+q.y*3.+floor(q.y*.5),8.)<4.5) discard; return; } if(vI.w>.5&&uCut>.01){ vec3 a=uFocus+vec3(0.,.9,0.),d=uEye.xyz-a; float t=dot(vW-a,d)/dot(d,d); if(t>.018){ float r=length(vW-a-d*t); float k=1.-smoothstep(1.4,3.2,r); vec2 q=mod(gl_FragCoord.xy,4.); float b=mod(q.x*2.+q.y*3.+floor(q.y*.5),8.)/8.+.06; if(k*uCut*.92>b) discard; } } }
+void cut(){ if(vI.w>1.5){ vec2 q=mod(gl_FragCoord.xy,4.); if(mod(q.x*2.+q.y*3.+floor(q.y*.5),8.)<4.5) discard; return; } if(vI.w>.5&&uCut>.01){ vec3 a=uFocus+vec3(0.,.9,0.),d=uEye.xyz-a; float t=dot(vW-a,d)/dot(d,d); if(t>.018){ float r=length(vW-a-d*t); float k=vI.w<.9?1.-smoothstep(.6,1.25,r):1.-smoothstep(1.4,3.2,r); float b=fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))*.94+.06; if(k*uCut*.92>b) discard; } } }
 )";
 inline const char* const G_LIT_FS = R"(
 in vec3 vN; in vec4 vC; in vec2 vT,vP; in float vL,vM; out vec4 o; uniform vec4 uDy1,uDy2; uniform float uPat;
@@ -234,7 +236,10 @@ void main(){ vec2 p=vW.xz; vec3 v=normalize(uEye.xyz-vW); vec2 px=v.xz/max(.3,v.
 inline const char* const G_DOT_VS = R"(
 layout(location=0) in vec4 at; layout(location=1) in vec4 col; out vec4 vC; out vec2 v; void main(){ v=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; vC=col; gl_Position=uVP*vec4(at.xyz+(uRight.xyz*v.x+uUp.xyz*v.y)*at.w*.5,1.); })";
 inline const char* const G_DOT_FS = R"(
-in vec4 vC; in vec2 v; out vec4 o; uniform float uHard; void main(){ float a=1.-smoothstep(uHard,1.,length(v)); if(a<.01) discard; o=vec4(vC.rgb,vC.a*a); })";
+in vec4 vC; in vec2 v; out vec4 o; uniform float uHard; float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } float vn(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+1.),f.x),f.y); }
+void main(){ float a=1.-smoothstep(uHard,1.,length(v)); if(a<.01) discard;
+ if(uHard<.05){ vec2 q=v*1.3+floor(fract(vC.r*251.)*64.)*vec2(7.,3.)+40.; vec2 w=vec2(vn(q*1.4+3.),vn(q*1.4+17.))-.5; float r=length(v); a=(1.-smoothstep(.05,.95,length(v+w*1.5)))*(1.-r*r*r*r)*(.35+1.1*vn(q*2.6)); if(a<.01) discard; } // a wisp, not a ball
+ o=vec4(vC.rgb,vC.a*a); })";
 inline const char* const G_SNOW_VS = R"(
 layout(location=0) in vec4 at; uniform vec4 uC,uOff; out float vA; out vec2 v; void main(){ v=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; float rnd=at.w; vec3 B=vec3(46.,22.,46.); vec3 p=at.xyz*B+uOff.xyz*(.7+rnd*.6); p.x+=sin(uTime*1.3+rnd*40.)*.4; p.z+=cos(uTime*1.1+rnd*70.)*.4; p=mod(p-uC.xyz,B)-B*vec3(.5,.12,.5)+uC.xyz; vA=step(rnd,uC.w)*(.55+.45*fract(rnd*17.)); if(vA<.01){ gl_Position=vec4(2.,2.,2.,1.); return; } gl_Position=uVP*vec4(p+(uRight.xyz*v.x+uUp.xyz*v.y)*(.045+.06*fract(rnd*31.))*.5,1.); })";
 inline const char* const G_SNOW_FS = R"(

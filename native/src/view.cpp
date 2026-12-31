@@ -300,15 +300,14 @@ void View::structure(const Struct& s) {
       double& now = swingD.try_emplace(s.id, std::pair{o, 0.}).first->second.first;
       put("door", p.x, s.y, p.z, a + now, 1, sh);
       leaves[s.id] = {l.back(), p.x, s.y, p.z, a, s.id, sh};
-    } else if (s.t == "gate") {
-      add("gate");
+    } else if (s.t == "gate" || s.t == "fencegate") {
+      add(s.t);
       const Vec2d p = at(-.77, 0);
       double& now = swingD.try_emplace(s.id, std::pair{o, 0.}).first->second.first;
-      put("gate_leaf", p.x, s.y, p.z, a + now, 1, base);
+      put(s.t + "_leaf", p.x, s.y, p.z, a + now, 1, base);
       leaves[s.id] = {l.back(), p.x, s.y, p.z, a, s.id, base};
     } else if (s.t == "wall_arch") {
-      if (low) sh.sy = .27;
-      put("wall_arch", s.x, s.y, s.z, a, 1, sh);
+      put(low ? "wall_arch_cut" : "wall_arch", s.x, s.y, s.z, a, 1, sh);
     } else add(low ? s.t == "wall_stone" ? Str("wall_stone_cut") : s.t == "wall_glass" ? Str("wall_glass_cut") : Str("wall_cut") : s.t);
     if (L > 0 && holds(s.t) && s.t != "wall_stone") put("wall_sill", s.x, s.y, s.z, a, 1, base); // no draught between the storeys
     if (!s.up.empty()) {
@@ -373,6 +372,7 @@ void View::structure(const Struct& s) {
     Look3 o = base;
     if (!starts(s.t, "rug"))
       o.fade = d.ceiling || s.d->as == "hearth" || s.d->as == "stove" || s.d->as == "kakkel" || s.d->as == "saunastove" || s.t == "forge";
+    o.tight = true;
     static const std::unordered_map<Str, std::pair<double, double>> HINGE{
         {"chest", {.46, .29}}, {"seachest", {.47, .3}}, {"ironchest", {.55, .35}}, {"dragonchest", {.52, .31}}};
     if (auto hg = HINGE.find(s.t); hg != HINGE.end() && A.model(s.t + "_b") >= 0) {
@@ -400,7 +400,7 @@ void View::structure(const Struct& s) {
       } else if (u == "kettle" && s.d->as == "campfire") add("up_tripod");
       else {
         Look3 o2 = base;
-        o2.fade = s.d->as == "hearth";
+        o2.fade = o2.tight = s.d->as == "hearth";
         put(starts(m, "bx_") ? m + "_" + s.t : m, s.x, s.y, s.z, a, 1, o2);
       }
     }
@@ -766,6 +766,7 @@ void View::light(double dt) {
   for (int i = 0; i < LAMPS; i++) {
     if (i >= q.lights || i >= (int)lamps.size()) {
       f.lampAt[i] = {};
+      f.lampBox[i] = {};
       f.lampCol[i] = {};
       continue;
     }
@@ -773,6 +774,18 @@ void View::light(double dt) {
     const double fl =
         1 + (std::sin(time * 11 + l.x * 7) * .5 + std::sin(time * 23 + l.z * 5) * .3 + std::sin(time * 5.3 + l.x) * .4) * l.flick;
     f.lampAt[i] = {l.x, l.y, l.z, l.r};
+    f.lampBox[i] = {};
+    if (const Room* q = l.loose ? nullptr : g.st->roomAt(l.x, l.z, l.y - .5); q && q->closed && !q->cells.empty()) {
+      V4& b = f.lampBox[i];
+      b = {1e6, 1e6, -1e6, -1e6};
+      for (int k : q->cells) {
+        const Cell c = unck(k);
+        b.x = std::min(b.x, (float)(c.x * CELL));
+        b.y = std::min(b.y, (float)(c.z * CELL));
+        b.z = std::max(b.z, (float)((c.x + 1) * CELL));
+        b.w = std::max(b.w, (float)((c.z + 1) * CELL));
+      }
+    }
     f.lampCol[i] = V4(hexc(l.c) * (l.i * fl * lrp(1.15, .5, day * (1 - inside * .6)) * clamp((46 - dist(l.x, l.z, g.x, g.z)) / 10)), 0);
   }
   const double ws = w.wind * 11, amt = w.snow < .04 ? 0 : clamp(w.snow * (w.kind == Sky::Blizzard ? 1 : .62));

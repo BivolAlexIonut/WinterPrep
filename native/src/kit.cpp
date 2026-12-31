@@ -40,6 +40,7 @@ double Kit::hold(const Str& id, bool in0, double secs, bool& done) {
   auto& [v, seen] = holds[id];
   if (frameN - seen > 3) v = 0;
   seen = frameN;
+  if (in0 && live()) ptr = std::max(ptr, 1);
   if (in0 && live() && in.hit[0] && active.empty()) {
     active = id;
     activeButton = 0;
@@ -77,6 +78,7 @@ void Kit::start(double n, double d) {
   dt = d;
   solids.clear();
   hint.clear();
+  ptr = 0;
   layer = 0;
   wheelNext.clear();
 }
@@ -161,6 +163,7 @@ void Kit::finish() {
 }
 bool Kit::click(const Str& id, Rect r, int b) {
   const bool o = over(r);
+  if (o && !b && id != "shade") ptr = std::max(ptr, 1);
   if (o && in.hit[b] && active.empty()) {
     active = id;
     activeButton = b;
@@ -233,6 +236,7 @@ static int letters(const Str& s) {
   return n;
 }
 bool Kit::field(const Str& id, Rect r, Str& v, int most, const Str& hint_, bool digits) {
+  if (over(r)) ptr = 3;
   if (over(r) && in.hit[0]) {
     focus = id;
     ringing = true;
@@ -282,6 +286,7 @@ bool Kit::field(const Str& id, Rect r, Str& v, int most, const Str& hint_, bool 
   return done;
 }
 bool Kit::slider(const Str& id, Rect r, double& v) {
+  if (over(r) || active == id) ptr = active == id ? 2 : 1;
   if (over(r) && in.hit[0] && active.empty()) {
     active = id;
     activeButton = 0;

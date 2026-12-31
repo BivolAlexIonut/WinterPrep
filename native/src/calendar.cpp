@@ -4,7 +4,7 @@ static const double W[5][4] = {
 static const char* NAMES[5] = {"clear", "cloudy", "snow", "blizzard", "fog"};
 static constexpr int SEG = 5;
 /** after the first fortnight a great storm comes once in every LAP parts of a day, two or three parts long, and mild days follow it */
-static constexpr int LATE = 70, LAP = 14;
+static constexpr int LATE = 70, LAP = 13;
 struct Storm {
   int from, len;
 };
@@ -24,7 +24,7 @@ double thawAt(int seed, double t) {
   for (double s : {3.45, 7.05, 10.5, 13.3})
     if (t > s - 1 && t < s + 2) {
       const double a = s + hash3((int)(s * 10), 91, seed) * .25;
-      w(a, a + .95 + hash3((int)(s * 10), 92, seed) * .3);
+      w(a, a + .7 + hash3((int)(s * 10), 92, seed) * .3);
     }
   if (t > 15) {
     // the storm goes, a day of clear cold shows what it left, and then the mild air comes and takes most of it
@@ -32,7 +32,7 @@ double thawAt(int seed, double t) {
     for (int i = std::max(0, b - 1); i <= b; i++) {
       const Storm q = stormOf(seed, i);
       const double a = (q.from + q.len) / (double)SEG + .6 + hash3(i, 93, seed) * .3;
-      w(a, a + .75 + hash3(i, 94, seed) * .3);
+      w(a, a + .6 + hash3(i, 94, seed) * .25);
     }
   }
   return k;
@@ -65,10 +65,10 @@ Sky kindAt(int seed, int seg) {
     const double r = hash3(seg, 95, seed);
     return r < .42 ? Sky::Cloudy : r < .82 ? Sky::Clear : Sky::Fog;
   }
-  constexpr int B = 7;
+  constexpr int B = 5; // a front a day, most days
   const int b = seg / B, at = seg % B;
-  if (hash3(b, 78, seed) < .62) {
-    const int from = 1 + (int)(hash3(b, 79, seed) * 3), n = 1 + (int)(hash3(b, 80, seed) * 2.3);
+  if (hash3(b, 78, seed) < .82 || (b > 0 && hash3(b - 1, 78, seed) >= .82)) { // never two dry days on end
+    const int from = 1 + (int)(hash3(b, 79, seed) * 2), n = 1 + (int)(hash3(b, 80, seed) * 2.6);
     if (at >= from && at < from + n) return d > 4 && d < 14 && n > 1 && at == from && hash3(b, 81, seed) < .34 ? Sky::Blizzard : Sky::Snow;
     if (at == from - 1) return Sky::Cloudy;
   }
@@ -101,8 +101,8 @@ double stormIn(int seed, double t) {
   return -1;
 }
 double airTemp(int seed, double t, const Weather& w, int vardes) {
-  const double season = -7 - 21 * (1 - m::cos(2 * PI * (t - .8) / SEASON)) / 2, diurnal = 3.5 * m::cos((hourOf(t) - 14) / 24 * 2 * PI),
-               clear = (1 - w.cloud) * (1 - dayLight(t)) * -4;
+  const double season = -10 - 24 * (1 - m::cos(2 * PI * (t - .8) / SEASON)) / 2, diurnal = 4 * m::cos((hourOf(t) - 14) / 24 * 2 * PI),
+               clear = (1 - w.cloud) * (1 - dayLight(t)) * -5;
   const double cold = season + diurnal + clear - w.snow * 3 - (w.kind == Sky::Blizzard ? 4 * w.wind : 0), k = thawAt(seed, t);
-  return (k > 0 ? std::max(cold, lrp(cold, 2.5 + diurnal * .5, k)) : cold) + vardes * 1.5;
+  return (k > 0 ? std::max(cold, lrp(cold, 1 + diurnal * .5, k)) : cold) + vardes * 1.5;
 }

@@ -123,7 +123,12 @@ inline Cell unck(int k) { return {k % LV / 1024 - 512, k % 1024 - 512, k / LV}; 
 inline int cellOf(double v) { return ifloor(v / CELL); }
 inline bool isWall(const Str& t) { return t == "wall" || t == "wall_door" || t == "wall_window" || t == "wall_stone" || t == "wall_glass"; }
 inline bool holds(const Str& t) { return isWall(t) || t == "wall_arch"; }
-inline bool isDoor(const Str& t) { return t == "wall_door" || t == "gate"; }
+inline bool isDoor(const Str& t) { return t == "wall_door" || t == "gate" || t == "fencegate"; }
+/** a chest, crate or cupboard may bear a name; a lost pack bears its owner’s */
+inline bool canName(const Struct& s) { return s.hasInv && s.t != "backpack"; }
+inline Str titleOf(const Struct& s) { return canName(s) && !s.name.empty() ? s.name : s.d->name; }
+/** low enough to see and shoot over */
+inline bool isLow(const Str& t) { return t == "fence" || t == "railing" || t == "fencegate"; }
 double upSum(const Struct& s, double Upg::* k);
 double upMul(const Struct& s, double Upg::* k);
 inline double maxHp(const Struct& s) { return s.d->hp * upMul(s, &Upg::hp); }
@@ -196,6 +201,12 @@ struct WorldState {
   Pos move(double x, double z, double dx, double dz, double r, bool mob, double y0) const;
   Pos moveMob(double x, double z, double dx, double dz, double r) const { return move(x, z, dx, dz, r, true, ground(x, z)); }
   bool sight(double ax, double az, double bx, double bz, double y) const;
+  /** one can stand here, and from here walk at least a few steps: not a gap behind a cupboard */
+  bool roomy(double x, double z, double y) const { return reach(x, z, y, 28) >= 28; }
+  /** how much floor can be walked from here, in quarter-metre squares, at most `most` */
+  int reach(double x, double z, double y, int most) const;
+  /** the nearest place like that which the eye can see from here, so never through a wall */
+  Vec2d freeSpot(double x, double z, double y) const;
   bool sight(double ax, double az, double bx, double bz) const { return sight(ax, az, bx, bz, ground(ax, az)); }
   Room* roomAt(double x, double z) { return room(x, z, 0); }
   Room* roomAt(double x, double z, double y) {

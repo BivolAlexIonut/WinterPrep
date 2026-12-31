@@ -78,6 +78,8 @@ struct Ui {
     }
   }
   void hear(const J& m);
+  /** a thing hangs from the mouse */
+  bool dragging() const { return hand.held && hand.on; }
   void frame(double dt, const Aim& t, const Struct* hov, int fps);
   void toast(const Str& x, const char* kind = "");
   void toggle(const Str& o) {
@@ -264,6 +266,21 @@ struct Ui {
   bool asks(const Str& id, bool over);
   void origin();
   void tellOf(const Str& i, bool pin);
+  /** what a thing is used for */
+  struct Use {
+    Str icon, name;
+    const Cost* price;
+  };
+  std::map<Str, std::vector<Use>> usedIn;
+  const std::vector<Use>& usesOf(const Str& i);
+  std::vector<Str> facts(const Stack& s) const;
+  Str cardOf;
+  Aim aimed;
+  double cardT = 0;
+  void slotCard();
+  /** the box being given a name, and what has been written so far */
+  int naming = 0;
+  Str nameF;
   double ledger(const Str& key, double x, double y, double w);
   double wanted(double y);
   double findings(const Str& q, double x, double y, double w);

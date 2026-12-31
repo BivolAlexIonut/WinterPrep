@@ -174,10 +174,17 @@ void View::effect(const J& m) {
     for (int i = 0; i < n * 5; i++) {
       const double a = R() * 2 * PI, e = std::sqrt(R()) * std::min(7., 1.5 + n * .12);
       fx.emit(i % 3 ? Fx3::Soft : Fx3::Chip, x + std::sin(a) * e, y + R() * 2.4, z + std::cos(a) * e,
-              {1.6, 1.8, i % 3 ? .3 : .06, i % 3 ? 1.1 : .04, 1.5, i % 3 ? 0xeef3fau : 0xc79a62u, .6, i % 3 ? .4 : 5., 1.6});
+              {1.6, i % 3 ? .7 : 2.2, i % 3 ? .5 : .06, i % 3 ? 1.9 : .04, 1.5, i % 3 ? 0xe2e9f2u : 0xc79a62u, i % 3 ? .34 : .9,
+               i % 3 ? .5 : 5., 1.6});
     }
-  } else if (k == "build") fx.burst(S, 9, x, y + .2, z, {1.5, .5, .25, .8, .8, 0xe8eef6, .5, 0, 2});
-  else if (k == "demolish") {
+  } else if (k == "build") { // a little snow and sawdust along the foot of it, however much is built at once
+    if (time - builtT > .25) builtN = 0;
+    builtT = time;
+    if (builtN++ < 6) {
+      fx.burst(S, 5, x, y + .1, z, {1.7, .28, .45, 1.5, .9, 0xdfe7f1, .3, 0, 2.6});
+      fx.burst(C, 4, x, y + .5, z, {1.3, 1.5, .05, .03, .6, 0xc79a62, 1, 7});
+    }
+  } else if (k == "demolish") {
     for (int i = 0; i < 18; i++) fx.emit(C, x, y + 1, z, {3, 2.6, .16, .1, 1, i % 2 ? 0xa87b4fu : 0x6b4a30u, 1, 9});
     fx.burst(S, 12, x, y + .5, z, {2, 1, .4, 1.5, 1.2, 0xdfe6ee, .5});
     const Str& b = m["b"].str();
@@ -318,7 +325,7 @@ void View::setGhost(const Str& t, const Placed& p) {
   };
   add(t == "roof" ? Str("roof_ridge_eave") : t);
   if (t == "wall_door") add("door", -.45);
-  if (t == "gate") add("gate_leaf", -.77);
+  if (t == "gate" || t == "fencegate") add(t + "_leaf", -.77);
   if (d.kind == Kind::Cell && t != "roof" && !p.l)
     under(p.x, p.z, p.y, [&](const char* m, double x, double y, double z, double q) {
       if (const int i = A.model(m); i >= 0) G.parts.push_back({i, M4::trs({x, y, z}, axis({0, 1, 0}, q), V3(1))});

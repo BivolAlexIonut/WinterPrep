@@ -140,6 +140,7 @@ void Ui::frame(double dt, const Aim& t, const Struct* hov, int fps) {
   if (g.sleeping) sleeper();
   else k.restart("sleeper");
   drops();
+  slotCard();
   pageCard(dt);
   crosshair(dt);
   guide.frame(dt);

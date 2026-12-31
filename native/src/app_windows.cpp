@@ -248,6 +248,10 @@ void App::settings() {
           if (p >= 0) store.set("auto", M[p]);
           y += 43;
         }
+        lab("Mouse pointer");
+        p = k.segments("pointer", {x, y, w, 34}, {"The system’s", "Small", "Normal", "Large"}, (int)store.num("pointer", 2));
+        if (p >= 0) store.set("pointer", p);
+        y += 43;
         lab("Size of text and buttons");
         static const int Z[4] = {85, 100, 120, 140};
         const int z = (int)store.num("size", 100);

@@ -247,7 +247,8 @@ void Door::pump(double now) {
             h.sim->cmd(g.id, m["c"]);
           } else if (m["s"].isArr()) {
             const J& s = m["s"];
-            h.sim->state(g.id, {s.at(0).num(), s.at(1).num(), s.at(2).num(), s.at(3).num(), s.at(4).str(), s.at(5).i(), s.at(6).i()});
+            h.sim->state(
+                g.id, {s.at(0).num(), s.at(1).num(), s.at(2).num(), s.at(3).num(), s.at(4).str(), s.at(5).i(), s.at(6).i(), s.at(7).num()});
           }
         },
         1 << 16);

@@ -98,9 +98,9 @@ J App::hello() const {
 }
 void App::clearSession() {
   kit.empty();
+  door.reset(); // first: every guest that goes is announced, and there must still be somebody to tell
   ui.reset();
   view.reset();
-  door.reset();
   away.reset();
   alone.reset();
   host.reset();
@@ -1082,6 +1082,46 @@ void App::play(double dt) {
   }
   audio.ambience(dt, g.w.wind, fr, v.inside, now);
 }
+void App::point(double scale) {
+  static const int SIZE[4] = {0, 34, 44, 62};
+  const int n = (int)store.num("pointer", 2), px = n < 0 || n > 3 ? 44 : (int)std::lround(SIZE[n] * scale * 100 / store.num("size", 100));
+  Pointer::Kind k = Pointer::Arrow;
+  Str badge;
+  if (kit.ptr) k = kit.ptr == 3 ? Pointer::Text : kit.ptr == 2 ? Pointer::Grab : Pointer::Hand;
+  else if (!demo && !modal && ui && game && game->st && !kit.overUi() && ui->open.empty() && !game->busy() && !game->dead) {
+    const Game& g = *game;
+    const Str t = g.tool();
+    if (!ui->building.empty() || ui->modify || t == "hammer") badge = "i_hammer";
+    else if (t == "bow" || t == "crossbow" || t == "throw") k = Pointer::Aim;
+    else {
+      double best = 1.25;
+      auto near = [&](double x, double z, double r) {
+        const double e = dist(x, z, cur.x, cur.z) - r;
+        if (e >= best) return false;
+        best = e;
+        return true;
+      };
+      if (dist(cur.x, cur.z, g.x, g.z) < 15) {
+        g.world->near(cur.x, cur.z, 3, [&](const Node& q) {
+          if (g.st->gone(q.id) || !near(q.x, q.z, q.d->r * q.s)) return;
+          k = q.d->tool.empty() ? Pointer::Hand : Pointer::Arrow;
+          badge = q.d->tool == "axe" ? "i_stoneaxe" : q.d->tool == "pick" ? "i_pick" : "";
+        });
+        for (const auto& [id, q] : g.mobs)
+          if (q.a != "dead" && q.d && q.d->dmg && near(q.x, q.z, q.d->r)) {
+            k = Pointer::Arrow;
+            badge = "i_sword";
+          }
+      }
+      if (tgt && near(tgt.x, tgt.z, 0)) {
+        k = Pointer::Hand;
+        badge.clear();
+      }
+    }
+  }
+  if (ui && ui->dragging()) k = Pointer::Grab;
+  pointer.set(k, badge, kit.in.down[0], px);
+}
 void App::frame(double raw) {
   A.settle();
   const double dt = std::min(.1, raw);
@@ -1153,6 +1193,7 @@ void App::frame(double raw) {
     if (game->fish.on) u.fishBar(game->fish.st, fish.v, fish.z, .3, fish.p);
   }
   drawModal();
+  point(scale);
   kit.finish();
   if (film.bare) canvas.begin(W, H, scale);
   canvas.flush(0, W, H);

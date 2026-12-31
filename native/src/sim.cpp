@@ -451,6 +451,7 @@ Player& Sim::join(const Str& id, const Str& name, int color, int hair, const Str
     p->stam = maxStam(*p);
   }
   p->y = st.stand(p->x, p->z, p->y);
+  if (const Vec2d v = st.collide(p->x, p->z, .3, false, p->y); dist(v.x, v.z, p->x, p->z) > .06 && !p->dead) settle(*p, p->x, p->z, p->y);
   p->on = true;
   p->name = name;
   p->color = color;
@@ -500,6 +501,7 @@ void Sim::leave(const Str& id) {
   Player* p = player(id);
   if (!p || !p->on) return;
   if (p->bath) riseFrom(*p);
+  if (p->sleep) wake(*p); // or they would come back lying in the bed, and be pushed out of it through the wall
   p->on = false;
   p->sleep = 0;
   p->away = 0;
@@ -522,7 +524,9 @@ void Sim::state(const Str& id, const Report& s) {
   if (!q || q->dead || q->down || q->sleep || q->sunk > 0 || !std::isfinite(s.x) || !std::isfinite(s.z)) return;
   Player& p = *q;
   const double far = dist(p.x, p.z, s.x, s.z);
-  if (far > 14) return;
+  // nobody leaps; but after a gap in the line a skier may honestly be a long way on
+  if (far > 14 + 26 * std::max(0., clock - p.seen)) return;
+  p.told = s.t;
   if (p.hasJob && far > .5) {
     p.hasJob = false;
     send(J::obj({{"m", "job"}, {"j", J()}}), id);
@@ -1177,7 +1181,8 @@ J Sim::snapshot() {
                    afterglow(*q),
                    r2(std::max(0., q->blissT - t) * 24),
                    q->away ? 1 : 0,
-                   q->bath}));
+                   q->bath,
+                   r3(q->told)}));
   std::vector<std::pair<double, const Mob*>> l;
   for (const auto& [id, m] : mobs) {
     double d = 1e9;
@@ -1218,6 +1223,7 @@ J Sim::snapshot() {
                  {"k", force == Sky::None ? J() : J(skyName(force))},
                  {"p", p},
                  {"e", e},
+                 {"c", r3(clock)},
                  {"s", J::arr({r3(st.snow.deep), r3(st.snow.fallen), r2(st.snow.gale)})}});
 }
 double Sim::bedY(const Player& p) const {

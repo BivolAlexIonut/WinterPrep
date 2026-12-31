@@ -157,7 +157,7 @@ void View::limbs(Actor& a, const Str& an, const Str& held, int f, double v, doub
       if (s.a != "bow") s.t = 0;
       a.drawTo(std::min(1., s.t / .8));
     } else if (s.a == "bow") a.drawTo(-1);
-    if (f & F_DODGE && rollT[key] <= 0) {
+    if (f & F_DODGE && !(s.f & F_DODGE)) {
       rollT[key] = f & F_SKI ? -.55 : .46;
       if (!(f & F_SKI)) a.play("roll", .05, 1, true);
     }
@@ -170,6 +170,7 @@ void View::limbs(Actor& a, const Str& an, const Str& held, int f, double v, doub
     }
   }
   s.a = me ? (drawK >= 0 ? Str("bow") : an) : an;
+  s.f = f;
 }
 Actor* View::who(PView& p, double dt, bool me) {
   auto& up = actors[p.id];
@@ -181,10 +182,14 @@ Actor* View::who(PView& p, double dt, bool me) {
   const Str an = me ? (g.dead ? "dead" : g.sleeping ? "sleep" : g.down() ? "downed" : g.a) : p.a;
   double ro = me ? g.r : p.r;
   const V3 o = a.pos;
-  const double feet = me ? g.y : p.known ? p.v[V_Y] : st.ground(x, z), moved = std::hypot(x - o.x, z - o.z);
   const bool sits = an == "sit" || an == "sitback", lies = an == "sleep", low = an == "sitlow";
+  // where they were a moment ago is known, how high that is the land itself says: what they say of their height is newer than where they are seen
+  double feet = me ? g.y : p.known ? p.v[V_Y] : st.ground(x, z);
+  if (!me && p.known && !lies)
+    if (const double h = st.stand(x, z, feet + .9); std::fabs(h - feet) < 3) feet = h;
+  const double moved = std::hypot(x - o.x, z - o.z);
   a.seated = sits || low;
-  double y = me || std::fabs(feet - o.y) > 2 ? feet : lrp(o.y, feet, 1 - std::exp(-dt * 13));
+  double y = me || std::fabs(feet - o.y) > 2 ? feet : lrp(o.y - steps[p.id + "up"], feet, 1 - std::exp(-dt * (ski ? 60 : 16)));
   if (an == "dead") {
     auto d = dolls.find(p.id);
     if (d == dolls.end() && a.visible && a.seen) {
@@ -302,7 +307,7 @@ Actor* View::who(PView& p, double dt, bool me) {
       raise = std::max(0., top - .035);
     } else raise = std::max(0., sn - (ski ? .05 : fit.eq[FEET] == "snowshoes" ? .16 : .62));
     double& e = steps[p.id + "up"];
-    e = lrp(e, raise, 1 - std::exp(-dt * 9));
+    e = lrp(e, raise, 1 - std::exp(-dt * (ski ? 26 : 9)));
     raise = e;
     y += raise;
   }
@@ -413,7 +418,7 @@ void View::sync(double dt) {
   WorldState& st = *g.st;
   if (nearK > .05) {
     const double y = yaw - .5;
-    lamps.push_back({g.x + std::sin(y) * 2.4, g.y + 2.1, g.z + std::cos(y) * 2.4, 0xffd9b0, 9 * nearK, 9, 0});
+    lamps.push_back({g.x + std::sin(y) * 2.4, g.y + 2.1, g.z + std::cos(y) * 2.4, 0xffd9b0, 9 * nearK, 9, 0, true});
   }
   for (auto& [id, p] : g.players) {
     Actor* a = who(p, dt, id == g.me);
@@ -424,10 +429,10 @@ void View::sync(double dt) {
     if (t == "torch") {
       const V3 v = a->tip(.66);
       flame(v.x, v.y, v.z, .32, dt);
-      lamps.push_back({v.x, v.y + .4, v.z, 0xffa648, 9, 15, .22});
+      lamps.push_back({v.x, v.y + .4, v.z, 0xffa648, 9, 15, .22, true});
     } else if (t == "lantern" && !(id == g.me && g.h < (int)g.inv.size() && broken(g.inv[g.h]))) {
       const V3 v = a->tip(-.25);
-      lamps.push_back({v.x, v.y + .6, v.z, h == "heartlamp" ? 0xff6a58u : 0xffc070u, 9, 16, .04});
+      lamps.push_back({v.x, v.y + .6, v.z, h == "heartlamp" ? 0xff6a58u : 0xffc070u, 9, 16, .04, true});
     }
   }
   for (auto i = actors.begin(); i != actors.end();)
@@ -594,14 +599,14 @@ void View::sync(double dt) {
       }
       if (a.held == "lantern") {
         const V3 v = a.tip(-.25);
-        lamps.push_back({v.x, v.y + .6, v.z, 0xffc070, 7, 13, .04});
+        lamps.push_back({v.x, v.y + .6, v.z, 0xffc070, 7, 13, .04, true});
       }
     } else if (npc) a.carry("", false);
     if (m.d->mood == "boss") bossPose(a, id, m, bd, dt);
     else if (m.k == "gjenganger") {
       a.lift = 1 + night;
       const V3 h = a.at("head");
-      lamps.push_back({h.x, h.y + .3, h.z, 0x7af0d0, 3, 5, .15});
+      lamps.push_back({h.x, h.y + .3, h.z, 0x7af0d0, 3, 5, .15, true});
       if (R() < dt * 4)
         fx.emit(Fx3::Glow, m.x + (R() - .5) * .6, y + R() * 1.6, m.z + (R() - .5) * .6, {.1, .4, .05, .01, 1.2, 0x7af0d0, .8, 0, .5});
       if (m.a == "attack") {

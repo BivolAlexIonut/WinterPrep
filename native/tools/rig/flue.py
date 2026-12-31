@@ -3,6 +3,7 @@ asks. A length of chimney or pipe is one metre and is stretched a little to fit.
 import math
 import lib
 from lib import *
+from buildings import _logs
 S, Co, PI = math.sin, math.cos, math.pi; NG = dict(ground=False); SIDE = (-1, 1); STONES = ('stone', 'stone2', 'stone3', 'stonedk')
 def masonry(m, w, d, z0, z1, rows, y=0, x=0, core='stonedk', seed=0, out=.035, faces='xXyY'):
     """a wall of fitted field stones round a core: each course breaks the joints of the one below"""
@@ -68,4 +69,8 @@ def roof_fringe(m):
 def wall_sill(m):
     """the log between two storeys, where the floor beams rest"""
     m.rod((-1, 0, -.095), (1, 0, -.095), .142, 'wood2', seg=10); return NG
-lib.PAINT['wall_sill'] = lib.PAINT['wall']
+@model
+def wall_arch_cut(m):
+    """what is left of an arch when the walls are taken down to see in: a stub on either side, and nothing across the way"""
+    _logs(m, -1, -.7, range(2), ends=(1, 0)); _logs(m, .7, 1, range(2), ends=(0, 1)); [m.box((.12, .4, .56), (s * .68, 0, .28), 'red', bevel=.014) for s in SIDE]
+lib.PAINT['wall_sill'] = lib.PAINT['wall']; lib.PAINT['wall_arch_cut'] = lib.PAINT['wall_arch']

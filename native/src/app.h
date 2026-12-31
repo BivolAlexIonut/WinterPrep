@@ -1,5 +1,6 @@
 /** The program around the game: title, sessions, hands and eyes, dialogs. */
 #pragma once
+#include "pointer.h"
 #include "audio.h"
 #include "net.h"
 #include "store.h"
@@ -183,6 +184,8 @@ struct App {
   void tending(const char* what);
   int mark = 0, markWas = 0, boxWas = 0;
   bool noCursor = false;
+  Pointer pointer;
+  /** the right mouse pointer for what lies under it */ void point(double scale);
   double bareT = -99; /** autosaves */
   double autoT = 0, autoTry = 0;
   int autoDay = -1;

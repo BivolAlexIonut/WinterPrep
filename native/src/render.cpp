@@ -114,7 +114,7 @@ int Pools::add(const Str& name, double x, double y, double z, double r, double s
   return id;
 }
 void Pools::put(int id, double x, double y, double z, double r, double s, const Look3& o) {
-  matrix(id, M4::trs({x, y, z}, yxz(o.rx, r, o.rz), {s, s * o.sy, s}), {o.snow, o.sway, 0, o.veil ? 2. : o.fade ? 1. : 0});
+  matrix(id, M4::trs({x, y, z}, yxz(o.rx, r, o.rz), {s, s * o.sy, s}), {o.snow, o.sway, 0, o.veil ? 2. : o.fade ? o.tight ? .75 : 1. : 0});
 }
 void Pools::matrix(int id, const M4& m, V4 a) {
   if (id <= 0) return;
@@ -336,7 +336,7 @@ void Fx3::emit(Layer l, double x, double y, double z, const Spark& o) {
                   (float)o.a,
                   (float)o.g,
                   (float)o.d,
-                  hexc(o.c)});
+                  hexc(o.c) * (float)(.97 + R() * .06)}); // never two quite alike; the shade also tells the wisps apart
 }
 void Fx3::burst(Layer l, int n, double x, double y, double z, const Spark& o) {
   for (int i = 0; i < n; i++) {

@@ -1,6 +1,23 @@
 /** What hands do in the world: strike, fell, shoot, use, fish, and the orders that come from players. */
 #include "sim_in.h"
 // ---------------------------------------------------------------- commands
+/** words from a player: no marks, no spaces round them, and never half a letter at the end */
+static Str tidy(const Str& in, size_t most) {
+  Str x;
+  for (size_t i = 0; i < in.size();) {
+    const unsigned char c = in[i];
+    const size_t n = c < 0x80 ? 1 : c < 0xc0 ? 0 : c < 0xe0 ? 2 : c < 0xf0 ? 3 : c < 0xf8 ? 4 : 0;
+    if (!n || i + n > in.size()) {
+      i++;
+      continue;
+    }
+    if (x.size() + n > most) break;
+    if (c >= 0x20 && c != '<' && c != '>' && c != 0x7f && !(c == ' ' && x.empty())) x.append(in, i, n);
+    i += n;
+  }
+  while (!x.empty() && x.back() == ' ') x.pop_back();
+  return x;
+}
 void Sim::cmd(const Str& id, const J& c) {
   Player* q = player(id);
   if (!q) return;
@@ -43,6 +60,12 @@ void Sim::cmd(const Str& id, const J& c) {
   if (k == "errand") return camp.errand(p, c);
   if (auto f = F.find(k); f != F.end()) return (this->*f->second)(p, c);
   if (k == "wake") return wake(p);
+  if (k == "name") { // what is written on a chest
+    Struct* s = st.get(c["id"].i());
+    if (!s || !canName(*s) || !c["x"].isStr() || dist(s->x, s->z, p.x, p.z) > 6 || st.apart(p.x, p.z, p.y, *s)) return;
+    s->name = tidy(c["x"].str(), 40);
+    return upd(*s);
+  }
   if (k == "stop") {
     p.hasJob = p.fishing = false;
     return send(J::obj({{"m", "job"}, {"j", J()}}), p.id);
@@ -500,11 +523,7 @@ void Sim::use(Player& p, const J& c) {
   if (d.rack) return useRack(p, s);
   if (s.t == "sign") {
     if (c["x"].isStr()) {
-      Str x;
-      for (char q : c["x"].str())
-        if (q != '<' && q != '>' && x.size() < 40) x += q;
-      while (!x.empty() && x.back() == ' ') x.pop_back();
-      s.text = x;
+      s.text = tidy(c["x"].str(), 40);
       upd(s);
     }
   } else if (s.t == "fishtrap") {

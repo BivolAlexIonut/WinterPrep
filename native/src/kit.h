@@ -24,7 +24,9 @@ struct Kit {
   double now = 0, dt = 0;
   std::function<void(const char*)> sound = [](const char*) {};
   Str focus;
-  bool ringing = false;
+  bool ringing =
+      false; /** what is under the mouse this frame: 0 nothing, 1 something to press, 2 something to drag, 3 something to write in */
+  int ptr = 0;
   std::function<Str()> clipboard = [] { return Str(); };
   explicit Kit(Canvas& c) : c(c) {}
   /** where each button was drawn last, for scripts */ std::map<Str, Rect> labels;

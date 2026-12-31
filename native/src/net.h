@@ -3,7 +3,7 @@
 #include "host.h"
 #include "game.h"
 #include <set>
-constexpr int PORT = 24816, PROTOCOL = 28;
+constexpr int PORT = 24816, PROTOCOL = 29;
 #ifdef _WIN32
 using Sock = uintptr_t;
 #else
@@ -89,7 +89,7 @@ struct Away : Link {
   bool open(const Str& address, const J& hello, Str& err);
   void pump();
   void send(const J& c) override { w.send(J::obj({{"c", c}}).dump()); }
-  void state(const Sim::Report& r) override { w.send(J::obj({{"s", J::arr({r.x, r.z, r.y, r.r, r.a, r.h, r.f})}}).dump()); }
+  void state(const Sim::Report& r) override { w.send(J::obj({{"s", J::arr({r.x, r.z, r.y, r.r, r.a, r.h, r.f, r.t})}}).dump()); }
 };
 /** camps open on the same home network */
 struct Camp {

@@ -186,8 +186,9 @@ void Sim::build(Player& p, const J& c) {
 }
 void Sim::aside() {
   for (Player* q : online()) {
-    const Vec2d v = st.collide(q->x, q->z, .3, false, q->y);
+    Vec2d v = st.collide(q->x, q->z, .3, false, q->y);
     if (dist(v.x, v.z, q->x, q->z) > .05) {
+      if (!st.roomy(v.x, v.z, q->y)) v = st.freeSpot(q->x, q->z, q->y);
       q->x = v.x;
       q->z = v.z;
       send(J::obj({{"m", "warp"}, {"x", v.x}, {"z", v.z}, {"soft", 1}}), q->id);

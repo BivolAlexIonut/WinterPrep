@@ -671,6 +671,7 @@
   "wall_window": {"name": "Window", "cat": "House", "kind": "edge", "cost": {"log": 2, "resin": 1}, "hp": 150, "kos": 2, "paint": true, "trim": "Frame"},
   "roof": {"name": "Turf roof", "cat": "House", "kind": "cell", "cost": {"log": 1, "fiber": 2}, "hp": 160, "icon": "roof_eave", "desc": "Shapes its own pitch, ridge and gables. Lifts away when you step inside.", "paint": true, "trim": "Gable boards"},
   "fence": {"name": "Skigard fence", "cat": "House", "kind": "edge", "cost": {"stick": 4}, "hp": 70, "paint": true},
+  "fencegate": {"name": "Skigard gate", "cat": "House", "kind": "edge", "cost": {"stick": 6}, "hp": 80, "paint": true, "use": "Open / close", "desc": "A way through the fence. Shut it, and what is inside stays inside."},
   "palisade": {"name": "Palisade", "cat": "House", "kind": "edge", "cost": {"log": 2}, "hp": 320, "desc": "Keeps wolves out. Trolls disagree."},
   "snowfence": {"name": "Snow fence", "cat": "House", "kind": "free", "cost": {"stick": 6}, "hp": 90, "box": [0.95, 0.12], "desc": "Wind drops its snow against the slats. The seven metres round it stay far shallower."},
   "campfire": {"flue": [3, 0, 0, 1.9, 0.42], "name": "Campfire", "cat": "Fire", "kind": "free", "cost": {"stick": 4, "stone": 4}, "hp": 100, "box": [0.4, 0.4], "fire": {"max": 360, "heat": 34, "r": 5.5, "burn": 1}, "station": "fire", "light": 1, "desc": "Cooks, warms and scares wolves. Storms eat it fast unless a wall or roof shelters it."},

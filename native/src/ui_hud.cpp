@@ -394,6 +394,7 @@ void Ui::compass() {
 void Ui::tips(const Aim& t, const Struct* hov) {
   if (g.ride && t.k == Aim::MobT && t.id == g.ride && (g.glide > 1 || g.t - rideT > .004)) return;
   if (!g.ride) rideT = g.t;
+  aimed = t;
   if (!building.empty() || !open.empty() || !view) return;
   Str name;
   std::vector<std::pair<Str, Str>> l;
@@ -401,7 +402,7 @@ void Ui::tips(const Aim& t, const Struct* hov) {
   if (hov) {
     const Kind q = hov->d->kind;
     p = view->project(hov->x, hov->y + (q == Kind::Edge ? 1.6 : hov->t == "roof" ? .8 : q == Kind::Cell ? .4 : 1.1), hov->z);
-    name = hov->d->name;
+    name = titleOf(*hov);
     l.push_back(modify ? std::pair<Str, Str>{"Click", "Change"} : std::pair<Str, Str>{"U", "Improve or paint"});
   } else if (t) {
     p = view->project(t.x, t.y, t.z);
@@ -465,6 +466,11 @@ void Ui::names(double dt) {
     }
   }
   g.st->structsNear(g.x, g.z, 9, [&](const Struct& s) {
+    if (canName(s) && !s.name.empty() && open.empty() && dist(s.x, s.z, g.x, g.z) < 5 && !(aimed.k == Aim::StructT && aimed.id == s.id) &&
+        std::fabs(s.y - g.fy) < 1.5 && !g.st->apart(g.x, g.z, g.fy, s)) {
+      const View::Dot q = view->project(s.x, s.y + 1.15, s.z);
+      if (q.ok) c.center(s.name, q.x / c.scale, q.y / c.scale - 16, 13.5, Col(0xf0dcae, .92), BOLD, 18, true);
+    }
     if (s.t != "sign" || s.text.empty()) return;
     const View::Dot q = view->project(s.x, s.y + 1.75, s.z);
     if (q.ok) c.center(s.text, q.x / c.scale, q.y / c.scale - 20, 15, Col(snow), BOLD, 20, true);

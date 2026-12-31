@@ -115,6 +115,7 @@ struct Assets {
   double gait(const Str& kind, const char* g) const { return head["gaits"][kind][g].num(); }
   bool hasRig(const Str& kind) const { return head["rigs"].has(kind); }
   std::vector<uint8_t> blob(const Str& name) const;
+  Image picture(const char* name, int channels) const;
   std::vector<Str> signNames() const {
     std::vector<Str> l;
     for (const J& s : head["signs"].items()) l.push_back(s.str());

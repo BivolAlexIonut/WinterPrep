@@ -1,13 +1,4 @@
 #include "game.h"
-void Trace::sample(double t, double& x, double& z, double& r) {
-  while (b.size() > 2 && b[1].t <= t) b.erase(b.begin());
-  if (b.empty()) return;
-  const S &a = b[0], &c = b.size() > 1 ? b[1] : a;
-  const double k = b.size() < 2 ? 1 : clamp((t - a.t) / (c.t - a.t), 0, 1.25);
-  x = lrp(a.x, c.x, k);
-  z = lrp(a.z, c.z, k);
-  r = a.r + wrapPi(c.r - a.r) * std::min(1., k);
-}
 static Dye dyeFrom(const J& j) { return j.isArr() ? Dye{j.at(0).i(), j.at(1).i(), j.at(2).i()} : Dye{}; }
 void Game::player(const J& p) {
   PView& q = players[p["id"].str()];
@@ -236,11 +227,18 @@ void Game::snap(const J& s, double now) {
     st->snow.gale = s["s"].at(2).num();
   }
   force = s["k"].isNull() ? Sky::None : skyFrom(s["k"].str());
+  const double then = s["c"].isNull() ? now : clock.here(now, s["c"].num());
   for (const J& q : s["p"].items()) {
     auto i = players.find(q.at(0).str());
     if (i == players.end()) continue;
     PView& p = i->second;
-    p.path.push(now, q.at(1).num(), q.at(2).num(), q.at(3).num());
+    {
+      const double x_ = q.at(1).num(), z_ = q.at(2).num(), told = q.at(7 + VITS).num();
+      const bool fresh = told != p.told, far = !p.path.b.empty() && dist(p.path.b.back().x, p.path.b.back().z, x_, z_) > .02;
+      if (fresh) p.path.push(p.clock.here(now, told), x_, z_, q.at(3).num());
+      else if (far || p.path.b.empty()) p.path.push(now, x_, z_, q.at(3).num()); // put there by the camp, not by their own feet
+      p.told = told;
+    }
     p.a = q.at(4).str();
     p.heldU = q.at(5).str();
     p.held = p.heldU.substr(0, p.heldU.find(':'));
@@ -259,7 +257,7 @@ void Game::snap(const J& s, double now) {
       m.z = e.at(3).num();
       m.r = e.at(4).num();
     }
-    m.path.push(now, e.at(2).num(), e.at(3).num(), e.at(4).num());
+    m.path.push(then, e.at(2).num(), e.at(3).num(), e.at(4).num());
     m.a = e.at(5).str();
     m.hp = e.at(6).num();
     m.seen = now;
@@ -389,7 +387,7 @@ void Game::sledge(double dt, double mx, double mz, bool run) {
   vx = nx * glide;
   vz = nz * glide;
   if (sn > .13) st->snow.tread(*st, x, z, .5, clamp(moving * dt * .5, 0, .6), std::max(.1, st->snow.fresh(*st, x, z) - .1));
-  y = lrp(y, fy, 1 - std::exp(-dt * 16));
+  y = lrp(y, fy, 1 - std::exp(-dt * (ski || ride ? 60 : 16))); // quick on a slope: the eye must not be left behind in the snow
   if (std::fabs(y - fy) > 2) y = fy;
 }
 void Game::move(double dt, double mx, double mz, bool run, double trail, bool act) {
@@ -518,14 +516,14 @@ void Game::move(double dt, double mx, double mz, bool run, double trail, bool ac
   if (ski && slick < .4) running = false;
   if (running) stam = std::max(0., stam - dt * (ski ? 4.5 * poled(sk.push) : 8.5));
   else if (swimming()) stam = std::max(0., stam - dt * (l > .01 ? 2.6 : 1.1));
-  y = lrp(y, fy, 1 - std::exp(-dt * 16));
+  y = lrp(y, fy, 1 - std::exp(-dt * (ski || ride ? 60 : 16))); // quick on a slope: the eye must not be left behind in the snow
   if (std::fabs(y - fy) > 2) y = fy;
 }
 void Game::report(double now) {
-  if (now - lastSend < .08 || !link) return;
+  if (now - lastSend < .05 || !link) return;
   lastSend = now;
   f = (running ? F_RUN : 0) | (ski ? F_SKI : 0) | (ride ? F_RIDE : 0) | (dodge > .04 ? F_DODGE : 0) | (f & F_SNEAK);
-  link->state({r2(x), r2(z), r2(fy), r2(r), a, h, f});
+  link->state({r2(x), r2(z), r2(fy), r2(r), a, h, f, r3(now)});
 }
 void Game::interp(double now) {
   const double t = now - .15;
@@ -608,7 +606,7 @@ Aim Game::target(double aim, double cx, double cz) const {
     Str a, b;
     if (verb(s, a, b) && !(dist(s.x, s.z, x, z) < 5.6 && st->apart(x, z, fy, s)))
       attempt({Aim::StructT, s.id, "", s.x, s.z, s.y + (s.d->kind == Kind::Edge ? 1.5 : .9), a, b,
-               s.t == "sign" && !s.text.empty() ? s.text : s.d->name},
+               s.t == "sign" && !s.text.empty() ? s.text : titleOf(s)},
               s.t == "whale"                        ? 5.4
               : s.t == "varde" || s.t == "lifeboat" ? 3.4
                                                     : 2.7,

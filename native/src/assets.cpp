@@ -156,8 +156,8 @@ static void buffer(GLenum kind, GLuint& b, const void* d, size_t n) {
   gl.BindBuffer(kind, b);
   gl.BufferData(kind, (GLsizeiptr)n, d, GL_STATIC_DRAW);
 }
-static Image picture(const char* name, int ch) {
-  const auto b = A.blob(name);
+Image Assets::picture(const char* name, int ch) const {
+  const auto b = blob(name);
   Image i;
   int c;
   uint8_t* p = stbi_load_from_memory(b.data(), (int)b.size(), &i.w, &i.h, &c, ch);

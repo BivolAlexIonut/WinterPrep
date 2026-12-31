@@ -1,5 +1,6 @@
 /** The player's own copy of the world: applies what the host says, smooths others, predicts yourself. */
 #pragma once
+#include "trace.h"
 #include "sim.h"
 /** positions of the numbers in a player's snapshot tail */
 enum Vit {
@@ -31,17 +32,6 @@ enum Vit {
   V_BATH,
   VITS
 };
-struct Trace {
-  struct S {
-    double t, x, z, r;
-  };
-  std::vector<S> b;
-  void push(double t, double x, double z, double r) {
-    b.push_back({t, x, z, r});
-    if (b.size() > 8) b.erase(b.begin());
-  }
-  void sample(double t, double& x, double& z, double& r);
-};
 struct PView {
   Str id, name;
   int color = 0, hair = 0;
@@ -51,6 +41,8 @@ struct PView {
   Dye dy[WORN];
   Str skis; /** which skis, and what has been done to them */
   Trace path;
+  Clock clock; /** the time on their machine when they were there */
+  double told = -1;
   double x = 0, z = 0, r = 0;
   Str a = "idle", held, heldU;
   int f = 0, pack = 0;
@@ -263,6 +255,7 @@ struct Game {
   bool verb(const Struct& s, Str& a, Str& b) const;
   std::unordered_map<Str, int> stockV;
   double stockT = -1, lastSend = 0;
+  Clock clock; /** the camp's */
   void tell(const J& m) {
     for (size_t i = 0; i < ears.size(); i++) ears[i](m);
   }

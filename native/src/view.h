@@ -139,10 +139,13 @@ struct View {
   std::map<int, Lid> lids;
   void cooking(double dt);
   void lidsMove(double dt);
+  double builtT = -9;
+  int builtN = 0;
   struct Lamp {
     double x, y, z;
     uint32_t c;
     double i, r, flick;
+    bool loose = false; /** carried about: not held by the walls of a room */
   };
   struct Fall {
     int h;
@@ -300,6 +303,7 @@ struct View {
   struct Strike {
     Str a;
     double t = 0;
+    int f = 0;
   };
   std::map<Str, Strike> strikes;
   std::map<Str, int> dolls;

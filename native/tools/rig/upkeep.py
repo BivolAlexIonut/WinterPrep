@@ -204,4 +204,22 @@ def hangbasket(m):
 def horseshoe(m): loft(m, [(S(a) * .11, -.02, .02 - Co(a) * .13) for a in [-2.5 + 5.0 * i / 14 for i in range(15)]], .02, 'iron', 6, mat='metal'); [m.ico(.007, (S(a) * .11, -.042, .02 - Co(a) * .13), 'black', sub=0) for a in (-1.9, -1.3, -.7, .7, 1.3, 1.9)]; m.box((.3, .02, .34), (0, .0, .02), 'wood3', bevel=.012); return NG
 @model
 def windchime(m): loft(m, [(0, 0, .26), (0, -.14, .3), (0, -.24, .26)], .01, 'wood3', 6); m.cyl(.06, .06, .015, (0, -.24, .22), 'wood2', seg=12); [m.rod((S(a) * .045, -.24 + Co(a) * .045, .22), (S(a) * .045, -.24 + Co(a) * .045, .02 - .05 * i), .008, 'bone' if i % 2 else 'steel', seg=6) for i, a in enumerate((0, 1.26, 2.5, 3.77, 5.0))]; m.rod((0, -.24, .22), (0, -.24, -.1), .003, 'rope', seg=4); m.ico(.025, (0, -.24, -.06), 'wood3'); m.box((.05, .004, .09), (0, -.24, -.17), 'red', mat='weave'); return NG
+def _tie(m, x, y, z, r=.062, c='wood3'): [m.cyl(r, r, .016, (x, y, z + .02 * i), c, seg=9, rot=(6 - 12 * i, 5, 0)) for i in range(2)]
+@model
+def fencegate(m):
+    """the way through a skigard: a pair of stakes at either side, tied with birch twigs, and the ends of the slanting rails"""
+    for s in SIDE:
+        for y in (-.07, .08): m.rod((s * .92, y, -.05), (s * .90, y * .8, 1.24 + .05 * (y > 0)), .046, 'wooddark', r2=.036, seg=8, cap='woodend')
+        for z in (.3, .72, 1.08): _tie(m, s * .91, 0, z, .115)
+        for z in (.2, .52, .84): m.rod((s * 1.03, 0, z + (.06 if s < 0 else .0)), (s * .84, .0, z + .03), .036, 'dead' if z == .52 else 'wood2', seg=7, cap='woodend')
+@model
+def fencegate_leaf(m):
+    """hinge at x=0, opens along +X"""
+    for x, h in ((.05, 1.12), (1.47, 1.04)): m.rod((x, 0, .1), (x, 0, h), .042, 'wood', seg=9, cap='woodend')
+    for i, (z, c) in enumerate(((.2, 'wood2'), (.44, 'dead'), (.68, 'wood2'), (.92, 'dead'))): m.rod((-.0, -.045, z), (1.53, -.045, z + .012 * (i % 2)), .034, c, r2=.029, seg=8, cap='woodend')
+    m.rod((.08, .05, .16), (1.42, .05, .95), .032, 'wood', seg=8, cap='woodend')
+    for z in (.2, .44, .68, .92): _tie(m, .05, -.02, z - .01, .074); _tie(m, 1.47, -.02, z - .01, .074)
+    for z in (.3, .86): m.cyl(.085, .085, .024, (-.045, 0, z), 'leather', seg=12)
+    loft(m, [(1.47 + .11 * S(a), .0, 1.0 + .10 * Co(a)) for a in [i * PI / 6 for i in range(13)]], .013, 'wood3', 7)
 for n, p in dict(sk_skis=(('red', 'red2'), ('cream',)), sl_prow=(('wood2',), ('red',)), up_shutter=(('green',), ()), up_shutter_w=(('green',), ()), dragonhead=(('wood2',), ('red2', 'gold'))).items(): lib.PAINT[n] = p
+lib.PAINT['fencegate'] = lib.PAINT['fencegate_leaf'] = lib.PAINT['fence']

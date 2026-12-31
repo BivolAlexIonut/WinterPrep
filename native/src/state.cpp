@@ -431,7 +431,7 @@ Vec2d WorldState::collide(double x, double z, double r, bool, double y) const {
           }
           return;
         }
-        shove(obb(x, z, r, s.x, s.z, a, 1.04, s.t == "fence" || s.t == "railing" ? .08 : .15));
+        shove(obb(x, z, r, s.x, s.z, a, 1.04, isLow(s.t) ? .08 : .15));
       } else if (d.shell) {
         const double dx = x - s.x, dz = z - s.z, l = m::hypot(dx, dz), a = std::fabs(wrapPi(m::atan2(dx, dz) - s.r));
         if (std::fabs(l - d.shell) < r + .08 && l > 1e-4 && a > .34) {
@@ -493,6 +493,54 @@ bool WorldState::sight(double ax, double az, double bx, double bz, double y) con
     if (hit) return false;
   }
   return true;
+}
+
+int WorldState::reach(double x, double z, double y, int most) const {
+  auto clear = [&](double u, double v, double& h) {
+    const double n = stand(u, v, h);
+    if (std::fabs(n - h) > .7 || barred(u, v, h, aloft(u, v, h))) return false;
+    const Vec2d q = collide(u, v, .3, false, n);
+    h = n;
+    return std::fabs(q.x - u) + std::fabs(q.z - v) < .05 && (!world->open(u, v) || floorAt(u, v));
+  };
+  struct At {
+    int i, j;
+    double h;
+  };
+  double h0 = y;
+  if (!clear(x, z, h0)) return 0;
+  std::set<std::pair<int, int>> seen{{0, 0}};
+  std::vector<At> q{{0, 0, h0}};
+  for (size_t k = 0; k < q.size() && (int)q.size() < most; k++) {
+    const At a = q[k];
+    for (int e = 0; e < 4; e++) {
+      At b{a.i + DX[e], a.j + DZ[e], a.h};
+      if (std::abs(b.i) > 24 || std::abs(b.j) > 24 || !seen.insert({b.i, b.j}).second) continue;
+      if (clear(x + b.i * .25, z + b.j * .25, b.h)) q.push_back(b);
+    }
+  }
+  return (int)q.size();
+}
+Vec2d WorldState::freeSpot(double x, double z, double y) const {
+  Vec2d best{x, z};
+  int most = 0;
+  for (const bool see : {true, false}) { // first what can be seen from here; if that is nothing at all, anywhere near
+    for (int ring = 0; ring <= 24; ring++) {
+      const int n = std::max(1, ring * 6);
+      for (int i = 0; i < n; i++) {
+        const double a = i * 2 * PI / n, u = x + m::sin(a) * ring * .2, v = z + m::cos(a) * ring * .2;
+        if (see && !sight(x, z, u, v, y)) continue;
+        const int r = reach(u, v, y, 28);
+        if (r > most) {
+          most = r;
+          best = {u, v};
+        }
+        if (r >= 28) return best;
+      }
+    }
+    if (most > 0) return best;
+  }
+  return best;
 }
 
 bool WorldState::apart(double x, double z, double y, double bx, double bz, double by) {

@@ -153,7 +153,43 @@ struct Script {
     if (secs) *secs = v[6];
     return n >= 3;
   }
+  /** how the others in the camp are seen to move: `watch <seconds>` */
+  struct {
+    double until = 0, last = 0;
+    std::map<Str, V3> at;
+    std::vector<double> v, up;
+  } eyes;
+  void watch(App& a) {
+    if (!eyes.until || !a.game || !a.view) return;
+    const double dt = a.now - eyes.last;
+    if (dt < .008) return;
+    eyes.last = a.now;
+    for (const auto& [id, q] : a.game->players) {
+      if (id == a.game->me || !q.on || !a.view->actors.count(id)) continue;
+      const V3 p = a.view->actors[id]->pos;
+      if (eyes.at.count(id) && dt < .3) {
+        const double d = std::hypot(p.x - eyes.at[id].x, p.z - eyes.at[id].z) / dt, g = a.game->st->ground(p.x, p.z);
+        if (d > .5 && d < 60 && g > .3) {
+          eyes.v.push_back(d);
+          eyes.up.push_back(p.y - g - a.game->st->drift(p.x, p.z));
+        }
+      }
+      eyes.at[id] = p;
+    }
+    if (a.now < eyes.until) return;
+    eyes.until = 0;
+    double m = 0, s = 0, lo = 9, hi = -9;
+    for (double q : eyes.v) m += q / eyes.v.size();
+    for (double q : eyes.v) s += (q - m) * (q - m) / eyes.v.size();
+    for (double q : eyes.up) lo = std::min(lo, q), hi = std::max(hi, q);
+    std::printf("watched %d pictures: %.1f m/s, uneven by %.0f%%, between %.2f below and %.2f above the snow\n", (int)eyes.v.size(), m,
+                m > 0 ? std::sqrt(s) / m * 100 : 0, -lo, hi);
+    std::fflush(stdout);
+    eyes.v.clear();
+    eyes.up.clear();
+  }
   void step(App& a) {
+    watch(a);
     if (a.view && rail.T > 0) {
       const double k = clamp((a.now - rail.t0) / rail.T), e = k * k * (3 - 2 * k);
       View::Take& c = a.view->take;
@@ -367,11 +403,11 @@ struct Script {
           } else a.game->send(J::obj({{"c", "build"}, {"b", t}, {"x", me->x + x}, {"z", me->z + z}, {"r", q}}));
         }
       } else if (c == "walkto" && me) {
-        double x = 0, z = 0;
-        sscanf(r.c_str(), "%lf %lf", &x, &z);
+        double x = 0, z = 0, up = 99; // the third number: no higher than this above where one stands, to stay on a storey
+        sscanf(r.c_str(), "%lf %lf %lf", &x, &z, &up);
         me->x += x;
         me->z += z;
-        me->y = sim->st.stand(me->x, me->z, 99);
+        me->y = sim->st.stand(me->x, me->z, up == 99 ? 99 : me->y + up);
         a.game->x = me->x;
         a.game->z = me->z;
         a.game->y = a.game->fy = me->y;
@@ -1023,7 +1059,15 @@ struct Script {
         }
       } else if (c == "clock") a.film.step = atof(r.c_str()) > 0 ? 1 / atof(r.c_str()) : 0;
       else if (c == "bare") a.film.bare = r != "0";
-      else if (c == "cut" && a.film.out) {
+      else if (c == "warp")
+        SDL_WarpMouseInWindow(a.win, (float)a.kit.in.mx, (float)a.kit.in.my); // the real pointer to where the script says it is
+      else if (c == "hang") { // a pause in which the window stays as it is, for a picture from outside
+        a.frame(1 / 60.);
+        SDL_GL_SwapWindow(a.win);
+        SDL_PumpEvents();
+        note("hang " + r);
+        SDL_Delay((Uint32)(atof(r.c_str()) * 1000));
+      } else if (c == "cut" && a.film.out) {
         pclose(a.film.out);
         a.film.out = nullptr;
         note(fmt("  %d pictures", rolled));
@@ -1119,7 +1163,13 @@ struct Script {
         note(fmt("  the door stands %.2f above the ground", lh));
       } else if (c == "layout" && me) layout(*sim, *me, r, me->y + .3);
       else if (c == "house" && me) house(*sim, *me, *a.game, r.empty() ? 2 : atoi(r.c_str()));
-      else if (c == "yaw" && a.view) a.view->yawT = a.view->yaw = atof(r.c_str());
+      else if (c == "watch") eyes.until = a.now + atof(r.c_str());
+      else if (c == "handout" && sim) { // to everybody in the camp
+        for (Player* q : sim->online()) {
+          addItem(q->inv, r, 1);
+          sim->changed(*q);
+        }
+      } else if (c == "yaw" && a.view) a.view->yawT = a.view->yaw = atof(r.c_str());
       else if (c == "say") note(r);
       else if (c == "state") {
         const Game* g = a.game.get();
