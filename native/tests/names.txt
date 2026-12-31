@@ -1,0 +1,51 @@
+# 2.13: a gate in the fence, a name on a chest, what a thing is good for, and lamps that stay in their room
+new 7
+wait .2
+key Return
+run .3
+full
+safe
+quiet
+time 11.5
+sky clear
+snow .3
+empty
+give stick 40
+give plank 12
+give hide 14
+sim .2
+place fence -1 5 0
+place fencegate 1 5 0
+sim .3
+place fence 3 5 0
+sim .5
+run .6
+shot 80-gate.bmp
+put chest 1.2 .6 0
+put storecrate -1.4 .6 0
+sim .3
+run .3
+usenear chest
+run .5
+move 104 186
+run .5
+shot 81-hover.bmp
+clicktext Rename
+run .2
+text Food & hides
+run .2
+clicktext Keep
+sim .2
+run .3
+shot 82-named.bmp
+key Escape
+run .4
+shot 83-names.bmp
+house
+sim .4
+grow 0 8 {"plan":"room","w":3,"d":2,"way":"wall_arch"}
+sim 2
+walkto 0 .2 .5
+run 1
+shot 84-arch.bmp
+quit

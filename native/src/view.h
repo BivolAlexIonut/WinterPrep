@@ -85,7 +85,9 @@ struct View {
   Ray ray(double px, double py) const;
   Vec2d pick(double px, double py, double plane, bool flat = false) const;
   Vec2d pickAt(double px, double py, double y) const;
-  Struct* over(double px, double py);
+  /** the built thing at a point of the screen, and how far away it is */ Struct* over(double px, double py, double* far = nullptr);
+  double hid = 0, hidTo = 0;
+  int hidIn = 0;
   void mark(int id);
   struct Dot {
     double x, y;

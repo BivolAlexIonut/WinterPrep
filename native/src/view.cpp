@@ -24,7 +24,7 @@ void View::init() {
   for (const Poi& p : g.world->pois)
     if (!p.model.empty()) {
       Look3 o;
-      o.fade = true;
+      o.fade = o.tight = true;
       o.snow = p.id == "lavvu" ? .22 : p.id == "spring" ? .4 : 1;
       pools.add(p.model, p.x, p.y + (p.id == "rorbu" ? .3 : p.id == "ship" ? .1 : 0), p.z, p.rot, 1, o);
     }
@@ -274,7 +274,7 @@ void View::structure(const Struct& s) {
   base.snow = d.cat == "Camp" || s.t == "lifeboat" ? sn * .3 : s.t == "tracks" || s.t == "fallenstar" ? 0 : s.t == "whale" ? sn * .25 : sn;
   base.p1 = s.c;
   base.p2 = s.c2;
-  base.fade = L > 0 && vl == 9;
+  base.fade = base.tight = L > 0 && vl == 9;
   if (s.t == "icebreak" || s.t == "icehole" || s.t == "greenhouse" || s.t == "coldframe" || s.t == "kiln" || s.t == "well") base.snow = 0;
   if (in(s.t, {"crate", "backpack", "gift", "page", "snare", "beartrap", "trailflag", "fallenstar"})) base.floats = true;
   if (s.t == "steps") {
@@ -504,7 +504,7 @@ void View::cutaway() {
       if (!hide.count(f.key)) {
         for (const auto& p : roofParts[(size_t)f.key - 1]) {
           Look3 o;
-          o.fade = true;
+          o.fade = o.tight = true;
           o.snow = 0;
           o.p1 = p.c;
           o.p2 = p.c2;
@@ -512,7 +512,7 @@ void View::cutaway() {
         }
         for (const V4& e : eaves[(size_t)f.key - 1]) {
           Look3 o;
-          o.fade = true;
+          o.fade = o.tight = true;
           o.sway = 1.5;
           roofs.push_back(pools.add("roof_fringe", e.x, e.y, e.z, e.w, 1, o));
         }
@@ -549,7 +549,7 @@ Vec2d View::pickAt(double px, double py, double y) const {
   return {q.o.x + q.d.x * t, q.o.z + q.d.z * t};
 }
 /** the built piece under the cursor, by the shape that is really drawn there */
-Struct* View::over(double px, double py) {
+Struct* View::over(double px, double py, double* far) {
   const Ray q = ray(px, py);
   Struct* b = nullptr;
   double bd = 1e9;
@@ -584,6 +584,7 @@ Struct* View::over(double px, double py) {
       b = &s;
     }
   });
+  if (far) *far = bd;
   return b;
 }
 /** glow on the piece you would change */
@@ -715,7 +716,19 @@ void View::update(double dt, double rdt) {
   f.fwd = V4(norm(to - eye), 0);
   f.right = {V.m[0], V.m[4], V.m[8], 0};
   f.up = {V.m[1], V.m[5], V.m[9], 0};
-  f.focus = V4(V3(g.x, g.y, g.z), hearth.on || bath.on || take.on ? 0 : 1);
+  // behind a house more of it is let through than when one only stands beside it
+  if (--hidIn <= 0) {
+    hidIn = 6;
+    hidTo = 0;
+    for (double h : {.5, 1.5}) {
+      const V3 b(g.x, g.y + h, g.z);
+      const Dot d = project(b.x, b.y, b.z);
+      double t = 1e9;
+      if (d.ok && over(d.x, d.y, &t) && t < len(b - eye) - 1) hidTo += .5;
+    }
+  }
+  hid = lrp(hid, hidTo, 1 - std::exp(-rdt * 7));
+  f.focus = V4(V3(g.x, g.y, g.z), hearth.on || bath.on || take.on ? 0 : 1 + hid);
   findWater();
   r.water_ = q.mirror && !r.wet.empty();
   light(dt);

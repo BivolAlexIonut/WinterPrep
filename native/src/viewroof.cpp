@@ -459,7 +459,7 @@ void View::flue(const Struct& s, std::vector<int>& l, const Look3& base) {
   const Flue f = flueOf(*g.st, roofing(), s);
   if (!f.kind) return;
   Look3 o = base;
-  o.fade = true;
+  o.fade = o.tight = true;
   o.snow = 0;
   // under a roof that has been lifted away only what stands in this storey is shown
   const bool cutOff = vl < 9 && g.st->roofAt(s.x, s.z, s.y + .1);
