@@ -1202,7 +1202,7 @@ J Sim::snapshot() {
       a.push(0);
       a.push(0);
     }
-    if (m->alt) a.push(r1(m->alt));
+    if (m->alt) a.push(r2(m->alt));
     else if (m->k == "dog" || m->k == "cat") {
       a.push(0);
       a.push(m->own);

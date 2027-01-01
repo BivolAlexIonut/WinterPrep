@@ -32,6 +32,7 @@ cmake -G Ninja -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --
 | `src/viewland`, `legs` | Rings on water, tracks in the snow, what lies on each kind of ground; beasts that walk on many legs. |
 | `src/home`, `viewhome` | The homestead: beds, sheds, mills, kilns, water in the house, feeding fires; dogs in harness and the sled. What each thing makes is in `game.json` (`work`, `herd`, `crops`). |
 | `src/pointer`, `tools/rig/cursors.py` | The mouse pointer: an arrowhead of bone, a mitten that points or holds, and the tool that suits what lies under it. Drawn by the system, so it never lags. |
+| `src/birds` | Birds: flocks that fly in, settle, feed, flutter, go up and settle again. |
 | `src/trace.h` | Where friends and animals were, and when: evens out a line that hiccups. |
 | `src/ui_need` | Search, what is still missing for a thing, where it comes from (read from the same tables the rules use), the rucksack page. |
 | `src/ui_book` | The Book of the Valley: a page for every animal, written when the first is brought down, and one for every thing, with search. `View::show` turns the subject on the page. |

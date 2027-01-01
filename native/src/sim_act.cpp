@@ -414,7 +414,9 @@ void Sim::shoot(Player& p, const J& c) {
     if (std::fabs(wrapPi(b - a)) < .7) {
       dir = b;
       D = dist(tx, tz, p.x, p.z);
-      ty = st.ground(tx, tz) + q->alt + std::min(3.4, q->d->r * 1.15) + .12;
+      ty = st.ground(q->x, q->z) + q->alt + std::min(3.4, q->d->r * 1.15) + .12;
+      if (q->st == "fly") ty += q->rise * D / v; // where it will be, not where it is
+      else ty += st.ground(tx, tz) - st.ground(q->x, q->z);
     }
   } else if (c["y"].isNum()) {
     const double tx = c["x"].num(), tz = c["z"].num();
@@ -846,7 +848,7 @@ bool uncanny(const Mob& m) {
 }
 void Sim::stepArrows(double dt) {
   auto touches = [&](const Mob& m, double x0, double z0, double x1, double z1) {
-    if (segDist(m.x, m.z, x0, z0, x1, z1).d < m.d->r + .28) return true;
+    if (segDist(m.x, m.z, x0, z0, x1, z1).d < m.d->r + (m.d->brain == "bird" ? .4 : .28)) return true;
     {
       const BossDef* b = ::D.bosses.get(m.k);
       if (!b || b->body != "lindorm") return false;
@@ -883,7 +885,8 @@ void Sim::stepArrows(double dt) {
         if (u > ku + .12) continue;
         const double h = lrp(h0, h1, u), base = st.ground(m->x, m->z) + m->alt,
                      top = base + (m->d->mood == "boss" || m->d->r > 1.1 ? m->d->r * 4 + 1.6 : m->d->r * 2.4 + 1);
-        if (h < base - .5 || h > top) continue;
+        const double wings = m->d->brain == "bird" && m->alt > .3 ? .3 : 0;
+        if (h < base - .5 - wings || h > top + wings) continue;
         double n = a.dmg * (m->is({"idle", "eat", "walk", "sleep"}) ? 1.6 : 1);
         if (m->k == "troll") n = n * a.troll + a.burn * 2;
         else n += a.burn;

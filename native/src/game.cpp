@@ -261,7 +261,9 @@ void Game::snap(const J& s, double now) {
     m.a = e.at(5).str();
     m.hp = e.at(6).num();
     m.seen = now;
-    m.alt = e.at(7).num();
+    m.up_ = e.at(7).num();
+    if (!m.known || !m.d || m.d->brain != "bird") m.alt = m.up_;
+    m.known = true;
     m.own = m.k == "sled" || m.k == "dogsled" ? m.a : e.at(8).str();
     m.hitch = m.k == "dog" ? e.at(9).i() : 0;
     if (m.k == "sled" || m.k == "dogsled")
@@ -529,7 +531,15 @@ void Game::interp(double now) {
   const double t = now - .15;
   for (auto& [id, p] : players)
     if (p.on) p.path.sample(t, p.x, p.z, p.r);
-  for (auto& [id, m] : mobs) m.path.sample(t, m.x, m.z, m.r);
+  const double k = 1 - std::exp(-clamp(now - interpT, 0, .2) * 9);
+  interpT = now;
+  for (auto& [id, m] : mobs) {
+    m.path.sample(t, m.x, m.z, m.r);
+    if (m.alt != m.up_) { // birds rise and sink in one line, not by the steps of the messages
+      m.alt = lrp(m.alt, m.up_, k);
+      if (std::fabs(m.alt - m.up_) < .03) m.alt = m.up_;
+    }
+  }
   // dogs in harness run before the sled as it is drawn, not as it was a moment ago
   for (const auto& [sid, s] : mobs) {
     if (s.k != "dogsled" || s.a.empty()) continue;

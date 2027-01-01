@@ -550,7 +550,8 @@ void View::sync(double dt) {
       if (const auto q = C.find(m.k); q != C.end()) onWork(q->second, m.x, m.z);
     }
     double hi = 0;
-    if (!afloat && !m.alt && !st.decked(m.x, m.z, y)) {
+    const bool bird = m.d->brain == "bird", aloft = bird && (m.alt > 0 || m.a == "fly");
+    if (!afloat && (!m.alt || bird) && !st.decked(m.x, m.z, y)) {
       const double sn = std::max(0., (st.onIce(m.x, m.z) ? 0 : st.drift(m.x, m.z)) - (npc ? .5 : std::min(.34, m.d->r * .5)));
       double& e = steps["u" + std::to_string(id)];
       e = lrp(e, sn, 1 - std::exp(-dt * 8));
@@ -559,7 +560,25 @@ void View::sync(double dt) {
     a.visible = m.alt > -.9;
     a.pos = {m.x, y + m.alt + hi, m.z};
     a.yaw = yw + wrapPi(m.r - yw) * (1 - std::exp(-dt * 14));
-    if (m.alt) a.pitch = 0;
+    if (aloft) { // nose up when it climbs, wings into the turn, a last flare before the feet touch
+      double &vy = steps["vy" + std::to_string(id)], &tr = steps["tr" + std::to_string(id)];
+      if (dt > 1e-4) {
+        vy = lrp(vy, clamp((a.pos.y - was.y) / dt, -6, 6), 1 - std::exp(-dt * 6));
+        tr = lrp(tr, clamp(wrapPi(a.yaw - yw) / dt, -3, 3), 1 - std::exp(-dt * 5));
+      }
+      const double flare = m.alt < 1.1 && vy < -.15 ? .5 * (1 - m.alt / 1.1) : 0;
+      a.pitch = lrp(a.pitch, -std::atan2(vy, std::max(2.5, sp)) * .75 - flare, 1 - std::exp(-dt * 7));
+      a.roll = lrp(a.roll, clamp(-tr * .42, -.65, .65), 1 - std::exp(-dt * 6));
+      a.tuck = lrp(a.tuck, m.alt > 1.3 ? 1 : 0, 1 - std::exp(-dt * 5));
+      const bool soars = in(m.k, {"eagle", "raven", "crane", "snowyowl", "swan"});
+      a.glide = (vy < -.45 && m.alt > 1.2) || (soars && std::fabs(vy) < .5 && m.alt > 2 && std::sin(time * .9 + id * 1.7) > -.1);
+    } else if (bird && (std::fabs(a.roll) > .001 || a.tuck > 0)) {
+      a.roll = lrp(a.roll, 0, 1 - std::exp(-dt * 9));
+      a.glide = false;
+      a.tuck = 0;
+    }
+    if (aloft) {
+    } else if (m.alt) a.pitch = 0;
     else if (m.k != "troll" && !npc) a.pitch = lrp(a.pitch, lean(m.x, m.z, m.r, .5), 1 - std::exp(-dt * 9));
     const bool near0 = dist(m.x, m.z, g.x, g.z) < 24;
     const double fy = y;
@@ -652,7 +671,16 @@ void View::sync(double dt) {
                 {.9, 1.3, .06, .04, .5, 0xf4f8fd, .9, 7});
     } else {
       idles.erase(id);
-      a.play(m.a == "chop" || m.a == "hammer" ? "idle" : m.a, m.a == "attack" ? .1 : m.a == "down" ? .45 : .22, 1);
+      // small birds beat their wings fast, large ones slowly; harder when they climb
+      static const std::unordered_map<Str, double> BEAT{{"eagle", .72}, {"crane", .8}, {"swan", .95},   {"snowyowl", .8},   {"raven", 1.05},
+                                                        {"duck", 2.3},  {"grouse", 2}, {"puffin", 2.8}, {"ptarmigan", 1.15}};
+      const auto bt = BEAT.find(m.k);
+      a.play(m.a == "chop" || m.a == "hammer" ? "idle" : m.a,
+             m.a == "attack" ? .1
+             : m.a == "down" ? .45
+             : aloft         ? .14
+                             : .22,
+             aloft && bt != BEAT.end() ? bt->second * (1 + .35 * clamp(steps["vy" + std::to_string(id)] / 2)) : 1);
     }
     if (!npc && m.d->r > .3 && m.a != "die" && dist(m.x, m.z, g.x, g.z) < 20 && (m.k != "troll") &&
         R() < dt * (m.a == "run"                     ? 2.6

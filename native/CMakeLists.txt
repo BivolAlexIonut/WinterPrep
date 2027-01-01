@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(morketid VERSION 2.13.2 LANGUAGES C CXX)
+project(morketid VERSION 2.13.3 LANGUAGES C CXX)
 if(WIN32)
   enable_language(RC)
 endif()
@@ -18,7 +18,7 @@ add_library(fdlibm STATIC ${FDLIBM})
 target_compile_options(fdlibm PRIVATE -w)
 
 # ---- the rules of the game: no window, no drawing
-add_library(rules STATIC src/calendar.cpp src/data.cpp src/json.cpp src/world.cpp src/state.cpp src/snow.cpp src/wild.cpp src/camp.cpp src/boss.cpp src/grow.cpp src/roof.cpp src/sim.cpp src/sim_act.cpp src/sim_make.cpp src/sim_items.cpp src/sim_body.cpp src/winter.cpp src/hearth.cpp src/home.cpp src/flight.cpp src/sauna.cpp src/host.cpp)
+add_library(rules STATIC src/calendar.cpp src/data.cpp src/json.cpp src/world.cpp src/state.cpp src/snow.cpp src/wild.cpp src/birds.cpp src/camp.cpp src/boss.cpp src/grow.cpp src/roof.cpp src/sim.cpp src/sim_act.cpp src/sim_make.cpp src/sim_items.cpp src/sim_body.cpp src/winter.cpp src/hearth.cpp src/home.cpp src/flight.cpp src/sauna.cpp src/host.cpp)
 target_include_directories(rules PUBLIC src third_party/fdlibm)
 target_link_libraries(rules PUBLIC fdlibm)
 

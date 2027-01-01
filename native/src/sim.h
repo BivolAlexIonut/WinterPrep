@@ -128,8 +128,9 @@ struct Mob {
           0; /** a wound that does not close by itself, the next drop, rests on the run; whom a hunter is after, where the smell comes from, the last blood it followed */
   double wound = 0, drip = 0, rst = 0, sx = 0, sz = 0, nose = 0;
   int quarry = 0, ate = 0, laps = 0;
-  bool home = false; /** a bird on its way: 1 to where it will settle, 2 only passing over */
-  int inbound = 0;
+  bool home = false;         /** a bird on its way: 1 to where it will settle, 2 only passing over */
+  int inbound = 0, hops = 0; /** on the wing: vertical speed and how high it likes to be; when a flock has had enough; just landed until */
+  double rise = 0, high = 0, stay = 0, calm = 0;
   int food = 0;
   double full = 0;
   int range = 0;
@@ -212,12 +213,17 @@ struct Wild {
     int id;
   };
   std::map<Str, std::vector<Crumb>> trails;
-  double quiet = 0, lull = 0, foodT = 0, wing = 20; /** does this kind of animal live in land like this */
+  double quiet = 0, lull = 0, foodT = 0, next = 15; /** does this kind of animal live in land like this */
   bool suits(const Str& where, double x, double z) const;
   const Str& where(const Str& k) const;
   /** how badly people need to see this kind: most for what they have never met */ double longed(const Str& k) const;
   void flocks(const Players& on);
-  void arrive(Mob& m, double dt, Player& near);
+  double shyness(const Mob& m, const Player& p) const;
+  bool perch(const Mob& m, double x, double z, double lo, double hi, bool own, Vec2d& at) const;
+  void guide(Mob& lead, int to, Vec2d at, double high);
+  void depart(Mob& m, const Player& p);
+  void bird(Mob& m, double dt, Player& p);
+  void wing(Mob& m, double dt, Player& p);
   std::vector<Food> foods;
   std::vector<Crumb> bloods;
   double bloodT = 0, lastPred = 0;

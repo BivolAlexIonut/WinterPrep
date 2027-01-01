@@ -797,7 +797,8 @@ void App::play(double dt) {
                                                                                                 : draw >= 0   ? 16
                                                                                                               : 8) *
                                                                                                    canvas.scale,
-                     e = std::hypot(s0.x - ms.x, s0.y - ms.y) - rp;
+                     // a bird on the wing is small and quick: near it is near enough
+            e = std::hypot(s0.x - ms.x, s0.y - ms.y) - rp - (m.alt > .5 && m.d->brain == "bird" ? 24 * canvas.scale : 0);
         if (e < 0 && e < bs) {
           bs = e;
           mark = id;

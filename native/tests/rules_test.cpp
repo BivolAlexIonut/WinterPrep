@@ -715,11 +715,116 @@ static void meetings() {
     }
     std::printf("  day %.1f: %d birds came to settle, %d did; at most %.0f about\n", day + 1, flocks, landed, most);
     ok(flocks > 6, fmt("only %d birds in three quarters of an hour", flocks).c_str());
-    ok(landed > flocks / 3, "birds hardly ever come down");
+    ok(landed > flocks * .75, "birds stay in the air");
     ok(most < 22, fmt("%.0f birds at once", most).c_str());
   }
   std::printf("  met %d kinds\n", (int)met.size());
   ok(met.size() >= 18, fmt("only %d kinds of animal met", (int)met.size()).c_str());
+}
+/** every bird that comes comes down, looks for food, goes up when one comes near, settles again, and is never gone in plain sight; and
+ *  it can be shot on the wing, and falls where one can pick it up */
+static void fowl() {
+  std::printf("birds\n");
+  for (int mode = 0; mode < 3; mode++) { // standing still, walking about, hunting
+    int came = 0, landed = 0, gone = 0, pecks = 0, again = 0, shots = 0, hits = 0;
+    double longest = 0;
+    for (int seed : {7, 21, 42}) {
+      Den d = den(seed);
+      Sim& s = *d.s;
+      Player& p = *d.p;
+      s.force = Sky::Clear;
+      struct T {
+        double air = 0, far = 0, stuck = 0;
+        bool come = false, landed = false, up = false, dead = false;
+      };
+      std::map<int, T> l;
+      Rng R(seed);
+      double a = 0, next = 0;
+      if (mode == 2) {
+        p.inv[0].i = "longbow";
+        p.inv[0].n = 1;
+        p.h = 0;
+      }
+      for (int i = 0; i < 7000; i++) {
+        s.t = 2.3 + std::fmod(i * .1 / DAY, .25);
+        well(p);
+        p.dead = p.sunk = 0;
+        p.stam = 100;
+        p.f = 0;
+        p.a = mode == 1 ? "walk" : "idle";
+        if (mode == 1) {
+          if (i % 60 == 0) a = R() * 6.28;
+          if (i % 200 < 120) {
+            const Pos q = s.st.move(p.x, p.z, m::sin(a) * .3, m::cos(a) * .3, .3, false, p.y);
+            p.x = q.x;
+            p.z = q.z;
+            p.y = q.y;
+          }
+        } else if (mode == 2) {
+          p.inv[1].i = "arrow";
+          p.inv[1].n = 20;
+          if (s.clock > next)
+            for (const auto& [id, m] : s.mobs)
+              if (m->d->brain == "bird" && m->st != "dead" && m->alt > 1.5 && dist(m->x, m->z, p.x, p.z) < 20) {
+                next = s.clock + 1.5;
+                shots++;
+                s.cmd(p.id, J::obj({{"c", "shoot"}, {"a", m::atan2(m->x - p.x, m->z - p.z)}, {"pow", 1}, {"id", id}}));
+                break;
+              }
+        }
+        s.step(.1);
+        if (i % 50 == 0) s.drain();
+        for (const auto& [id, m] : s.mobs) {
+          if (m->d->brain != "bird") continue;
+          const bool fresh = !l.count(id);
+          T& q = l[id];
+          if (fresh) {
+            q.come = m->st == "fly" && m->inbound == 1;
+            came += q.come;
+          }
+          q.far = dist(m->x, m->z, p.x, p.z);
+          if (m->st == "dead") {
+            hits += !q.dead;
+            q.dead = true;
+          } else if (m->alt > .05) {
+            q.air += .1;
+            if (m->inbound == 1) longest = std::max(longest, q.air);
+            if (q.landed) q.up = true;
+          } else {
+            q.air = 0;
+            if (q.come && !q.landed) landed++;
+            if (q.up) again++;
+            q.landed = true;
+            q.up = false;
+            pecks += m->an == "eat";
+            q.stuck = m->st == "fly" ? q.stuck + .1 : 0;
+            if (q.stuck > 1 && q.stuck < 1.1) ok(false, "a bird flies on the ground");
+          }
+        }
+        for (auto j = l.begin(); j != l.end();)
+          if (!s.mobs.count(j->first)) {
+            gone += !j->second.dead && j->second.far < 44;
+            j = l.erase(j);
+          } else ++j;
+      }
+      if (mode == 2)
+        for (const auto& [id, g] : s.st.items)
+          if (g.i == "bird") ok(!s.world->open(g.x, g.z) || s.st.floorAt(g.x, g.z), "a shot bird fell into open water");
+    }
+    std::printf(
+        "  %s: %d came, %d came down, %d times up and down again, longest in the air %.0f s, %d gone in plain sight; %d arrows, %d birds\n",
+        mode == 0   ? "standing"
+        : mode == 1 ? "walking"
+                    : "hunting",
+        came, landed, again, longest, gone, shots, hits);
+    ok(came > 8, "no birds");
+    ok(mode == 2 || landed >= came - 6, fmt("only %d of %d birds came down", landed, came).c_str());
+    ok(longest < 45, fmt("a bird hangs in the air for %.0f s", longest).c_str());
+    ok(gone == 0, fmt("%d birds vanished in plain sight", gone).c_str());
+    if (mode < 2) ok(pecks > 300, "birds do not look for food");
+    if (mode == 1) ok(again > 5, "a bird that was frightened never settles again");
+    if (mode == 2) ok(shots > 8 && hits > shots * .5, fmt("%d arrows, %d birds", shots, hits).c_str());
+  }
 }
 /** a gate in a fence: six sticks, shut it stops you and the goat, open it lets you through; and names on chests */
 static void gates() {
@@ -3627,6 +3732,7 @@ int main(int n, char** v) {
   if (want("storms")) storms();
   if (want("hewing")) hewing();
   if (want("meetings")) meetings();
+  if (want("fowl")) fowl();
   if (want("gates")) gates();
   if (want("line")) line();
   if (want("beds")) beds();

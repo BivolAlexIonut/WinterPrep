@@ -37,5 +37,24 @@ empty
 flock 15
 run .6
 shot 87-birds.bmp
+run 6
+shot 87b-settled.bmp
 mobs
+new 42
+wait .2
+key Return
+run .3
+full
+safe
+quiet
+time 2.45
+sky clear
+empty
+give longbow 1
+give arrow 20
+key 1
+flock 22
+fowling 8
+run .5
+shot 88-shot.bmp
 quit

@@ -160,6 +160,7 @@ struct Script {
     std::vector<double> v, up;
   } eyes;
   size_t told = 0;
+  int chase = 0;
   std::set<Str> named;
   void watch(App& a) {
     if (!eyes.until || !a.game || !a.view) return;
@@ -192,6 +193,13 @@ struct Script {
   }
   void step(App& a) {
     watch(a);
+    if (chase && a.view && a.game) // the camera stays with the nearest bird
+      if (auto q = a.game->mobs.find(chase); q != a.game->mobs.end()) {
+        a.view->take.on = true;
+        a.view->take.dx = q->second.x - a.game->x;
+        a.view->take.dz = q->second.z - a.game->z;
+        a.view->take.up = a.game->st->ground(q->second.x, q->second.z) + q->second.alt + .3 - a.game->y;
+      }
     if (told < a.canvas.lost.size()) { // a picture nobody drew
       told = a.canvas.lost.size();
       for (const Str& n : a.canvas.lost)
@@ -502,7 +510,7 @@ struct Script {
       } else if (c == "aimat" && a.view) {
         for (const auto& [i, m] : a.game->mobs)
           if (m.k == r || r == "any") {
-            const View::Dot p = a.view->project(m.x, a.game->st->ground(m.x, m.z) + .7, m.z);
+            const View::Dot p = a.view->project(m.x, a.game->st->ground(m.x, m.z) + .7 + m.alt, m.z);
             a.mouseTo(p.x, p.y);
           }
       } else if (c == "hurtme" && me) sim->hurt(*me, atof(r.c_str()), "a test");
@@ -523,7 +531,11 @@ struct Script {
             note(fmt("rules %s %d at %.1f %.1f %s, me %.1f %.1f", m->k.c_str(), i, m->x, m->z, m->st.c_str(), me->x, me->z));
         for (const auto& [i, m] : a.game->mobs) {
           const auto q = a.view->mobs.find(i);
-          note(fmt("seen %s %d at %.1f %.1f actor %d", m.k.c_str(), i, m.x, m.z, q != a.view->mobs.end()));
+          const double y = q == a.view->mobs.end() ? 0 : q->second->pos.y - a.game->st->ground(m.x, m.z);
+          const auto h = sim->mobs.find(i);
+          note(fmt("seen %s %d at %.1f %.1f actor %d, %s, told %.1f up, drawn %.2f above the ground, really %.2f %s", m.k.c_str(), i, m.x,
+                   m.z, q != a.view->mobs.end(), m.a.c_str(), m.alt, y, h == sim->mobs.end() ? -9 : h->second->alt,
+                   h == sim->mobs.end() ? "gone" : h->second->st.c_str()));
         }
       } else if (c == "boss" && me) {
         char k2[24];
@@ -1051,6 +1063,62 @@ struct Script {
           note("FAIL quarry");
           failed++;
         }
+      } else if (c == "fowling" && me &&
+                 a.view) { // shoots at birds on the wing, with mouse and bow, until one falls or so many arrows are gone
+        static int arrows = 0;
+        int id = 0;
+        double b = 24;
+        for (const auto& [i, m] : a.game->mobs)
+          if (m.d && m.d->brain == "bird" && m.a == "fly" && m.alt > 1)
+            if (const double d = dist(m.x, m.z, a.game->x, a.game->z); d < b) {
+              b = d;
+              id = i;
+            }
+        for (const auto& [i, m] : sim->mobs)
+          if (m->d->brain == "bird" && m->st == "dead") {
+            note(fmt("%s shot down with %d arrows", m->k.c_str(), arrows));
+            arrows = 0;
+            return;
+          }
+        if (arrows > atoi(r.c_str())) {
+          note("FAIL no bird hit");
+          failed++;
+          arrows = 0;
+          return;
+        }
+        if (static int k = 0; id && k++ % 6 == 0)
+          note(fmt("  %s %.1f m off and %.1f up, string %.2f of %.2f, mark %d of %d, %d arrows", a.game->mobs[id].k.c_str(), b,
+                   a.game->mobs[id].alt, a.draw, a.drawT(), a.mark, id, arrows));
+        auto hold = [&](const char* q) { l.insert(l.begin() + at, {"fowlat " + std::to_string(id), q, "wait .1", "fowling " + r}); };
+        static int idle = 0;
+        idle = id ? 0 : idle + 1;
+        if (idle > 20) { // these have settled: the next ones, then
+          idle = 0;
+          l.insert(l.begin() + at, {"let", "flock 22", "fowling " + r});
+        } else if (!id) l.insert(l.begin() + at, {"wait .1", "fowling " + r});
+        else if (a.draw < 0) hold("hold");
+        else if (a.draw < a.drawT() * .97) l.insert(l.begin() + at, {"fowlat " + std::to_string(id), "wait .05", "fowling " + r});
+        else {
+          arrows++;
+          hold("let");
+        }
+        return;
+      } else if (c == "fowlat" && a.view) {
+        if (auto m = a.game->mobs.find(atoi(r.c_str())); m != a.game->mobs.end()) {
+          const View::Dot p = a.view->project(m->second.x, a.game->st->ground(m->second.x, m->second.z) + .3 + m->second.alt, m->second.z);
+          a.mouseTo(p.x, p.y);
+        }
+      } else if (c == "hold") a.mouse(0, true);
+      else if (c == "let") a.mouse(0, false);
+      else if (c == "chase" && a.view) { // chase <yaw> <pitch> <distance>: films the nearest bird
+        double b = 1e9;
+        for (const auto& [id, m] : a.game->mobs)
+          if (m.d && m.d->brain == "bird")
+            if (const double d = dist(m.x, m.z, a.game->x, a.game->z); d < b) {
+              b = d;
+              chase = id;
+            }
+        sscanf(r.c_str(), "%lf %lf %lf", &a.view->take.yaw, &a.view->take.pitch, &a.view->take.zoom);
       } else if (c == "flock" && me) { // waits until birds come flying
         double waited = 0;
         bool come = false;

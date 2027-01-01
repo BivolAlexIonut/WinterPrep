@@ -48,118 +48,6 @@ double Wild::longed(const Str& k) const {
   const double ago = i == s.flags.end() ? 9 : s.t - i->second;
   return .25 + std::min(5., ago * 2.5);
 }
-/** Birds come to people, not the other way round: a few times an hour a flock that belongs in this kind of land flies in and settles,
- *  or only passes over. They have their own count, so they never stand in the way of other game. */
-void Wild::flocks(const Players& on) {
-  if (s.clock < wing || s.speed != 1 || (s.w.kind == Sky::Blizzard && s.w.wind > .55)) return;
-  Rng& R = s.R;
-  wing = s.clock + 6;
-  int n = 0;
-  for (const auto& [id, m] : s.mobs)
-    if (m->d->brain == "bird" && some(on, [&](Player& p) { return dist(p.x, p.z, m->x, m->z) < 70; })) n++;
-  if (n > 4) return;
-  Player& p = *on[ifloor(R() * on.size())];
-  if (s.st.roofAt(p.x, p.z, p.y) && R() < .6) return;
-  struct Way {
-    Range* r;
-    Vec2d at;
-    double k;
-  };
-  std::vector<Way> l;
-  for (const Habitat& h : D.habitats) {
-    if (MOB(h.k).brain != "bird") continue;
-    Range* r = nullptr;
-    for (Range& q : ranges)
-      if (q.k == h.k && q.n > 0 && q.live.empty() && s.clock > q.wait && s.t >= q.from &&
-          (!r || dist(q.x, q.z, p.x, p.z) < dist(r->x, r->z, p.x, p.z)))
-        r = &q;
-    if (!r || !about(*r)) continue;
-    for (int i = 0; i < 14; i++) {
-      const double a = R() * 2 * PI, q = std::max(10.2, MOB(h.k).sight * .9) + R() * 4.5, x = p.x + m::sin(a) * q, z = p.z + m::cos(a) * q;
-      if (!suits(h.where, x, z) || !free(x, z, .3, MOB(h.k).feet()) || some(on, [&](Player& o) { return dist(o.x, o.z, x, z) < 10; }))
-        continue;
-      l.push_back({r, {x, z}, longed(h.k)});
-      break;
-    }
-  }
-  const bool pass = l.empty() || R() < .22;
-  if (pass) { // high over the land it does not matter what lies below
-    l.clear();
-    for (const char* k : {"raven", "eagle", "crane", "swan", "duck", "raven"})
-      for (Range& q : ranges)
-        if (q.k == k && q.n > 0 && q.live.empty() && about(q)) {
-          l.push_back({&q, {}, longed(k)});
-          break;
-        }
-  }
-  if (l.empty()) return;
-  double sum = 0;
-  for (const Way& q : l) sum += q.k;
-  double c = R() * sum;
-  const Way* y = &l.back();
-  for (const Way& q : l)
-    if ((c -= q.k) <= 0) {
-      y = &q;
-      break;
-    }
-  const double a = R() * 2 * PI, off = (R() - .5) * 16, far = 44;
-  const Vec2d to = pass ? Vec2d{p.x - m::sin(a) * 52 + m::cos(a) * off, p.z - m::cos(a) * 52 - m::sin(a) * off} : y->at;
-  const int pack = s.next;
-  const MobDef& d = MOB(y->r->k);
-  for (int i = 0; i < std::min(y->r->n, 6); i++) {
-    const double b = i * 2.4, e = i ? .8 + i * (d.r + .35) : 0;
-    Mob& m = s.spawn(y->r->k, clamp(p.x + m::sin(a) * far + m::sin(b) * e * 1.6, -364, 364),
-                     clamp(p.z + m::cos(a) * far + m::cos(b) * e * 1.6, -364, 364));
-    m.pack = d.herd ? pack : 0;
-    m.range = y->r->id;
-    m.st = m.an = "fly";
-    m.inbound = pass ? 2 : 1;
-    m.alt = 8 + R() * 2;
-    m.tx = to.x + m::sin(b) * e;
-    m.tz = to.z + m::cos(b) * e;
-    m.r = m::atan2(m.tx - m.x, m.tz - m.z);
-    m.v = d.run * .7;
-    m.tm = 40;
-    y->r->live.push_back(m.id);
-  }
-  s.fx("flap", p.x + m::sin(a) * 26, p.z + m::cos(a) * 26);
-  wing = s.clock + (58 + R() * 75) / s.D->wild;
-}
-/** in over the trees, down in a long glide, a few steps and then food */
-void Wild::arrive(Mob& m, double dt, Player& near) {
-  const MobDef& d = *m.d;
-  const double l = dist(m.tx, m.tz, m.x, m.z), me = dist(near.x, near.z, m.x, m.z);
-  const bool pass = m.inbound == 2;
-  m.r = turn(m.r, m::atan2(m.tx - m.x, m.tz - m.z), (l < 6 ? 5 : 2.2) * dt);
-  const double high = pass ? 8.5 + m::sin(s.clock * .5 + m.id) * .8 : clamp((l - .8) * .36, 0, 9),
-               want = d.run * (pass ? .75 : clamp(.28 + l * .05, .28, .72));
-  m.v += clamp(want - m.v, -6 * dt, 4 * dt);
-  m.alt += clamp(high - m.alt, -3.6 * dt, 3.2 * dt);
-  m.x += m::sin(m.r) * m.v * dt;
-  m.z += m::cos(m.r) * m.v * dt;
-  m.an = "fly";
-  if (!pass && me < 6.5 && m.alt < 5) { // somebody came too close to where it meant to settle
-    m.inbound = 0;
-    return flush(m, near);
-  }
-  if (m.tm < 0 || (pass && l < 5)) {
-    s.mobs.erase(m.id);
-    return;
-  }
-  if (pass || l > 1.1 || m.alt > .35) return;
-  if (!free(m.x, m.z, d.r, d.feet())) {
-    m.inbound = 0;
-    return flush(m, near);
-  }
-  m.inbound = 0;
-  m.alt = 0;
-  m.v = .4;
-  m.st = "idle";
-  m.an = "idle";
-  m.tm = 1 + s.R() * 2;
-  m.hx = m.x;
-  m.hz = m.z;
-}
 void Wild::settle() {
   const World& w = *s.world;
   Rng R(w.seed ^ 0x3a7f);
@@ -715,6 +603,10 @@ void Wild::wander(Mob& m, double dt, double r) {
 void Wild::step(Mob& m, double dt) {
   const MobDef& d = *m.d;
   if (m.st == "dead") {
+    if (m.alt > 0 && d.brain == "bird") { // shot out of the air
+      m.rise -= 9.8 * dt;
+      m.alt = std::max(0., m.alt + m.rise * dt);
+    }
     if (m.tm < 0) s.mobs.erase(m.id);
     return;
   }
@@ -820,27 +712,22 @@ void Wild::flush(Mob& m, const Player& p) {
     for (auto& [id, q] : s.mobs)
       if (q.get() != &m && q->pack == m.pack && q->k == m.k && calm(*q) && dist(q->x, q->z, m.x, m.z) < 26) {
         q->st = m.st;
+        q->inbound = 0;
+        if (bird) q->rise = 1.8 + s.R();
         q->tm = m.tm + s.R();
         q->tgt = m.tgt;
-        q->aw = 1.2;
+        q->aw = bird ? 0 : 1.2;
       }
+  if (bird) {
+    m.aw = 0;
+    m.rise = 2.4;
+  }
 }
 void Wild::prey(Mob& m, double dt, Player& p) {
+  if (m.d->brain == "bird") return bird(m, dt, p);
   const MobDef& d = *m.d;
   Player* q = s.player(m.tgt);
   if (!q) q = &p;
-  if (m.st == "fly" && m.inbound) return arrive(m, dt, p);
-  if (m.st == "fly") {
-    const double a = m::atan2(m.x - q->x, m.z - q->z) + m::sin(m.id) * .6;
-    m.r = turn(m.r, a, 3 * dt);
-    m.v = lrp(orv(m.v, 2), d.run, dt * 2);
-    m.alt = std::min(14., m.alt + dt * 3.4);
-    m.x += m::sin(m.r) * m.v * dt;
-    m.z += m::cos(m.r) * m.v * dt;
-    m.an = "fly";
-    if (m.tm < 0) s.mobs.erase(m.id);
-    return;
-  }
   if (m.st == "flee") {
     if (d.brain == "seal") {
       drive(m, m.hx + 1.1, m.hz + .4, d.run, dt, false);

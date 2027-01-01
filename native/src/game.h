@@ -58,6 +58,8 @@ struct MView {
   double x = 0, z = 0, r = 0;
   Str a;
   double hp = 1, seen = 0, alt = 0, big = 1;
+  double up_ = 0; /** the height last told; `alt` follows it */
+  bool known = false;
   int hitch = 0;
   Str ups; /** what has been done to a sled, in one word and as a list */
   std::vector<Str> up;
@@ -254,7 +256,7 @@ struct Game {
   void player(const J& p);
   bool verb(const Struct& s, Str& a, Str& b) const;
   std::unordered_map<Str, int> stockV;
-  double stockT = -1, lastSend = 0;
+  double stockT = -1, lastSend = 0, interpT = 0;
   Clock clock; /** the camp's */
   void tell(const J& m) {
     for (size_t i = 0; i < ears.size(); i++) ears[i](m);

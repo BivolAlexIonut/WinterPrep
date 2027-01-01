@@ -267,7 +267,7 @@ void Actor::feet(double dt) {
   }
   const bool man = legs.size() == 2;
   drop = man ? std::max(-.42, low) : clamp(sum / legs.size() * .6 + low * .4, -.4, .4);
-  const Qt face = yxz(pitch, yaw, 0), home = conj(face);
+  const Qt face = yxz(pitch, yaw, roll), home = conj(face);
   if (nHips >= 0) {
     P.t[nHips] += turn(home, V3(0, drop / s, 0));
     globals();
@@ -307,7 +307,7 @@ void Actor::feet(double dt) {
 void Actor::trail(double dt) {
   if (soft.empty()) return;
   const M4 W = world();
-  const Qt face = yxz(pitch, yaw, 0), home = conj(face);
+  const Qt face = yxz(pitch, yaw, roll), home = conj(face);
   const int steps = std::max(1, std::min(6, iceil(dt * 90)));
   const float h = (float)(dt / steps);
   for (Soft& s : soft) {
@@ -393,7 +393,10 @@ void Actor::update(double dt) {
     Act& a = live[i];
     const double d = rig.clips[a.clip].dur;
     if (a.gait) a.t = phase * d;
-    else {
+    else if (glide && a.clip == c0 && cur == "fly") { // the stroke is finished, and then the wings stay spread
+      const double flat = .05 * d, to = a.t + dt * a.speed;
+      a.t = (a.t <= flat && to >= flat) || to >= d + flat ? flat : std::fmod(to, d);
+    } else {
       a.t += dt * a.speed;
       a.t = a.once ? std::min(a.t, d) : std::fmod(a.t, d);
     }
@@ -469,6 +472,9 @@ void Actor::update(double dt) {
     pre(nSpine, mul(axis(UP, -tw * .5), mul(axis(SIDE, leanV * .5 + shF * .5), axis(FWD, -bankV * .4 - shS * .5))));
     pre(nChest, mul(axis(UP, -tw * .5 + hy * .22), mul(axis(SIDE, shF * .6), axis(FWD, -shS * .6))));
     pre(nHead, mul(axis(UP, hy * .75), axis(SIDE, hp - leanV * .6 + shF * .4)));
+  } else if (tuck > .01) {
+    for (const char* q : {"legL", "legR"})
+      if (const int i = rig.node(q); i >= 0) pre(i, axis(SIDE, tuck * .62));
   } else if (nChest >= 0) {
     const double b = clamp(bankV * 2.4, -.34, .34) * legsW;
     if (nRoot >= 0) pre(nRoot, axis(FWD, -bankV * .5 - shS * .25));
@@ -636,7 +642,7 @@ V3 Actor::at(const char* n) const {
 M4 Actor::world() const {
   if (limp) return M4::move({0, -sink, 0});
   const double s = scale * (1 + flash * .04);
-  return M4::trs(pos - V3(0, (float)sink, 0), yxz(pitch, yaw, 0), {wide * s, tall * s, wide * s});
+  return M4::trs(pos - V3(0, (float)sink, 0), yxz(pitch, yaw, roll), {wide * s, tall * s, wide * s});
 }
 void Actor::submit(Pools& p) const {
   if (!visible) return;

@@ -9,7 +9,10 @@ class Actor {
   Str kind, cur, held;
   Stack gearS;
   V3 pos;
-  double yaw = 0, pitch = 0, scale = 1;
+  double yaw = 0, pitch = 0, scale = 1; /** leaning into a turn on the wing, and whether the wings are held still */
+  double roll = 0;
+  bool glide = false; /** feet drawn up under the tail */
+  double tuck = 0;
   bool visible = true, seen = false;
   double flash = 0, tall = 1, wide = 1;
   V3 tint{1};       /** seen better than the night would allow */
