@@ -281,6 +281,6 @@ if __name__ == '__main__':
             for n in sorted(OLD): m = lib.Model(n); m.pt, m.pt2 = lib.PAINT.get(n, ((), ())); REG[n](m); getattr(m, 'stones', False) and print('STONY', n)
         part = next((w for w in what if w.startswith('models')), None) # models, or modelsA/B: every B-th from A, so that several can work at once
         if part: a, b = map(int, (part[6:] or '0/1').split('/')); lib.LODS = True; reset(); obs = [q for n in sorted(set(NEW + AGAIN))[a::b] for q in family(make(n))]; [setattr(q, 'parent', None) for q in obs]; export(f'{o}/models{a or ""}.glb', obs); print('OK models', len(obs), 'tris', sum(q['tris'] for q in obs))
-        if 'icons' in what: icons(o)
-        if 'portraits' in what: portraits(o)
-        if 'beasts' in what: beasts(o)
+        if 'icons' in what: icons(o); portraits(o); beasts(o) # the sheet begins afresh, so the likenesses are drawn again as well
+        elif 'portraits' in what: portraits(o)
+        if 'beasts' in what and 'icons' not in what: beasts(o)

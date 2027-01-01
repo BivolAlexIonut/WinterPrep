@@ -54,6 +54,24 @@ read i:silvercup
 run .6
 shot 13f-goblet.bmp
 leafthrough 9
+read m:wolf
+run .5
+shot 13i-wolf.bmp
+key Escape
+run .2
+beaten fenrir
+beaten lindorm
+beaten jutul
+key L
+run .8
+shot 13j-saga.bmp
+key Escape
+run .2
+key J
+run .5
+shot 13k-journal.bmp
+key Escape
+run .2
 give log 20
 give stick 20
 read b:floor

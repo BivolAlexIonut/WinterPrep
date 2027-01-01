@@ -159,6 +159,8 @@ struct Script {
     std::map<Str, V3> at;
     std::vector<double> v, up;
   } eyes;
+  size_t told = 0;
+  std::set<Str> named;
   void watch(App& a) {
     if (!eyes.until || !a.game || !a.view) return;
     const double dt = a.now - eyes.last;
@@ -190,6 +192,14 @@ struct Script {
   }
   void step(App& a) {
     watch(a);
+    if (told < a.canvas.lost.size()) { // a picture nobody drew
+      told = a.canvas.lost.size();
+      for (const Str& n : a.canvas.lost)
+        if (named.insert(n).second) {
+          std::printf("FAIL no picture %s\n", n.c_str());
+          failed++;
+        }
+    }
     if (a.view && rail.T > 0) {
       const double k = clamp((a.now - rail.t0) / rail.T), e = k * k * (3 - 2 * k);
       View::Take& c = a.view->take;

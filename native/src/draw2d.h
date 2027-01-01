@@ -1,6 +1,7 @@
 /** Flat drawing for the interface: boxes, text, icons. Everything on screen goes out in one draw call.
  *  Positions are in interface units; `scale` turns them into pixels. */
 #pragma once
+#include <set>
 #include "assets.h"
 #include <memory>
 struct Rect {
@@ -27,6 +28,7 @@ class Canvas {
   public:
   double W = 0, H = 0, scale = 1;
   bool dry = false; /** everything drawn is multiplied by this */
+  /** pictures that were asked for and are not there; the played tests fail on them */ std::set<Str> lost;
   double alpha = 1;
   bool init(Str& why);
   void begin(double pw, double ph, double scale);

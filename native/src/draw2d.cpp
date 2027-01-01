@@ -154,7 +154,11 @@ void Canvas::ring(double x, double y, double r, double th, double part, Col c, C
 }
 void Canvas::icon(const Str& n, double x, double y, double s, double al, double grey) {
   auto i = A.iconAt.find(n);
-  const int k = i == A.iconAt.end() ? 0 : i->second, c = k % A.iconCols, r = k / A.iconCols;
+  if (i == A.iconAt.end()) { // better an empty place than the wrong picture
+    lost.insert(n);
+    return;
+  }
+  const int k = i->second, c = k % A.iconCols, r = k / A.iconCols;
   const double e = .002 / A.iconCols;
   put({x, y, s, s}, 2, Col(0xffffff, al), {}, {}, grey, 0, 0,
       {(double)c / A.iconCols + e, (double)r / A.iconRows + e, (c + 1.) / A.iconCols - e, (r + 1.) / A.iconRows - e});
