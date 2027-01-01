@@ -116,6 +116,10 @@ int Pools::add(const Str& name, double x, double y, double z, double r, double s
 void Pools::put(int id, double x, double y, double z, double r, double s, const Look3& o) {
   matrix(id, M4::trs({x, y, z}, yxz(o.rx, r, o.rz), {s, s * o.sy, s}), {o.snow, o.sway, 0, o.veil ? 2. : o.fade ? o.tight ? .75 : 1. : 0});
 }
+V3 Pools::stands(int id) {
+  const Inst* i = id > 0 && id < (int)hs.size() ? get(hs[id].a) : nullptr;
+  return i ? V3(i->m[3], i->m[7], i->m[11]) : V3();
+}
 void Pools::matrix(int id, const M4& m, V4 a) {
   if (id <= 0) return;
   const Inst n = inst(m, a);

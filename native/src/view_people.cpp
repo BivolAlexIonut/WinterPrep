@@ -551,7 +551,7 @@ void View::sync(double dt) {
     }
     double hi = 0;
     if (!afloat && !m.alt && !st.decked(m.x, m.z, y)) {
-      const double sn = std::max(0., st.drift(m.x, m.z) - (npc ? .55 : m.d->r * .95 + .02));
+      const double sn = std::max(0., (st.onIce(m.x, m.z) ? 0 : st.drift(m.x, m.z)) - (npc ? .5 : std::min(.34, m.d->r * .5)));
       double& e = steps["u" + std::to_string(id)];
       e = lrp(e, sn, 1 - std::exp(-dt * 8));
       hi = e;

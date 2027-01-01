@@ -73,8 +73,7 @@ void View::hear(const J& m) {
     if (i != items.end() && q != g.st->items.end()) {
       Thing t;
       if (!i->second.body) item(q->first);
-      else if (g.link && g.link->role == Link::Joined && phys.get(i->second.body, t) &&
-               dist(t.at.m[12], t.at.m[14], q->second.x, q->second.z) > .7)
+      else if (!keeps(q->second) && phys.get(i->second.body, t) && dist(t.at.m[12], t.at.m[14], q->second.x, q->second.z) > .7)
         phys.shift(i->second.body,
                    {q->second.x, (q->second.high ? q->second.y : g.st->ground(q->second.x, q->second.z)) + .25, q->second.z});
     }
@@ -214,6 +213,7 @@ void View::item(int id, bool fresh) {
   o.snow = .35;
   o.floats = !i.high;
   Lying L;
+  L.up = up;
   L.h = pools.add(m, i.x, y + up, i.z, 0, s, o);
   V3 at(i.x, y + up, i.z);
   const Str cl = ITEM(i.i).tool;

@@ -75,6 +75,7 @@ class Pools {
   /** what one picture took: triangles and calls by pass (solid, leaves, their shadows), for whoever wants to know */
   double tris[4] = {};
   int calls[4] = {};
+  /** where a copy stands, without the lift the snow gives it */ V3 stands(int id);
   int copies() const {
     int n = 0;
     for (const auto& q : pools) n += (int)q->v.size();

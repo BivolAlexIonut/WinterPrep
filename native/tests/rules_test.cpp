@@ -592,6 +592,135 @@ static void outfit() {
   }
 }
 /** rooms, storeys, towers and verandas added to a house that stands: nothing hangs in the air, and what should be closed is closed */
+/** what is hewn loose in deep snow, on slopes and ledges too, lies where one can take it, and one E takes all of a kind */
+static void hewing() {
+  std::printf("hewing in deep snow\n");
+  int rocks = 0, lumps = 0, steep = 0;
+  for (int seed : {7, 11, 42}) {
+    Den d = den(seed);
+    Sim& s = *d.s;
+    Player& p = *d.p;
+    s.mobs.clear();
+    s.st.snow.deep = s.st.snow.fallen = .85;
+    int n0 = 0;
+    for (const Node& n : s.world->nodes) {
+      if (n.d->tool != "pick" || n0++ % 9 || s.st.gone(n.id)) continue;
+      // stand where a player could stand
+      bool ok_ = false;
+      for (int i = 0; i < 24 && !ok_; i++) {
+        const double a = i * .262, x = n.x + m::sin(a) * (n.d->r * n.s + .7), z = n.z + m::cos(a) * (n.d->r * n.s + .7);
+        const Vec2d q = s.st.collide(x, z, .3, false, s.st.ground(x, z));
+        if (dist(q.x, q.z, x, z) > .05 || s.world->open(x, z) || std::fabs(s.st.ground(x, z) - n.y) > 1.2) continue;
+        p.x = x;
+        p.z = z;
+        p.y = s.st.ground(x, z);
+        ok_ = true;
+      }
+      if (!ok_) continue;
+      well(p);
+      p.inv.assign(40, {});
+      p.inv[0].i = "ironpick";
+      p.inv[0].n = 1;
+      p.h = 0;
+      s.st.items.clear();
+      p.sleep = 0;
+      p.pack = (int)D.packs.size();
+      for (int i = 0; i < 90 && !s.st.gone(n.id); i++) {
+        p.stam = 100;
+        p.cd = 0;
+        s.cmd(p.id, J::obj({{"c", "swing"}, {"a", m::atan2(n.x - p.x, n.z - p.z)}, {"id", n.id}}));
+        s.clock += .7;
+      }
+      if (!s.st.gone(n.id)) continue;
+      rocks++;
+      if (s.world->slope(n.x, n.z) > .5) steep++;
+      for (const auto& [id, g] : s.st.items) {
+        lumps++;
+        const double h = s.st.ground(g.x, g.z);
+        ok(dist(g.x, g.z, n.x, n.z) < 1.3, "something flew away from the rock");
+        ok(std::fabs(h - p.y) < 2.3, fmt("%s fell %.1f m down", g.i.c_str(), p.y - h).c_str());
+        ok(!s.world->open(g.x, g.z), "something fell into open water");
+      }
+      for (int tries = 0; tries < 12 && !s.st.items.empty(); tries++) {
+        for (Stack& q : p.inv)
+          if (q && q.i != "ironpick") q = {};
+        const int id = s.st.items.begin()->first;
+        const Str kind = s.st.items.begin()->second.i;
+        const Ground g = s.st.items.begin()->second;
+        if (dist(g.x, g.z, p.x, p.z) > 2.5) { // a step nearer
+          const Pos q = s.st.move(p.x, p.z, (g.x - p.x) * .5, (g.z - p.z) * .5, .3, false, p.y);
+          p.x = q.x;
+          p.z = q.z;
+          p.y = q.y;
+        }
+        s.cmd(p.id, J::obj({{"c", "use"}, {"k", "item"}, {"id", id}}));
+      }
+      ok(s.st.items.empty(), fmt("%d things cannot be taken at a %s", (int)s.st.items.size(), n.d->name.c_str()).c_str());
+    }
+  }
+  std::printf("  %d rocks, %d of them on slopes, %d lumps\n", rocks, steep, lumps);
+}
+/** birds fly in, come down on land that is theirs, and do so in the dark time too; and everything that lives here is met in the end */
+static void meetings() {
+  std::printf("meeting animals\n");
+  std::map<Str, int> met;
+  for (double day : {2.3, 9.4}) {
+    int flocks = 0, landed = 0, birds = 0;
+    double most = 0;
+    for (int seed : {7, 21, 42}) {
+      Den d = den(seed);
+      Sim& s = *d.s;
+      Player& p = *d.p;
+      s.t = day;
+      s.force = Sky::Cloudy;
+      const Vec2d home{p.x, p.z};
+      std::map<int, int> known;
+      for (int i = 0; i < 9000; i++) {
+        well(p);
+        p.dead = 0;
+        if (i % 1500 == 0)
+          for (int k = 0; k < 60; k++) { // another part of the valley every few minutes
+            const double x = home.x + (s.R() - .5) * 260, z = home.z + (s.R() - .5) * 260;
+            if (std::fabs(x) > 320 || std::fabs(z) > 320 || s.world->height(x, z) < .8 || s.world->slope(x, z) > .5) continue;
+            p.x = x;
+            p.z = z;
+            p.y = s.st.stand(x, z, 99);
+            break;
+          }
+        s.t = day + std::fmod(i * .1 / DAY, .2);
+        s.step(.1);
+        if (i % 50 == 0) s.drain();
+        int now_ = 0;
+        for (const auto& [id, m] : s.mobs) {
+          if (m->keep || m->d->brain.empty()) continue;
+          if (dist(m->x, m->z, p.x, p.z) < 30) met[m->k]++;
+          if (m->d->brain != "bird") continue;
+          now_++;
+          int& was = known[id];
+          if (!was) {
+            was = m->inbound ? 1 : 3;
+            birds++;
+            if (m->inbound == 1) flocks++;
+          } else if (was == 1 && m->st == "idle") {
+            was = 2;
+            landed++;
+            ok(m->alt == 0, "a bird stands in the air");
+            ok(s.world->open(m->x, m->z) ? m->d->feet() > 1 : true, "a land bird came down in open water");
+            const Vec2d q = s.st.collide(m->x, m->z, m->d->r, true, s.st.ground(m->x, m->z));
+            ok(dist(q.x, q.z, m->x, m->z) < .2, "a bird came down inside something");
+          }
+        }
+        most = std::max(most, (double)now_);
+      }
+    }
+    std::printf("  day %.1f: %d birds came to settle, %d did; at most %.0f about\n", day + 1, flocks, landed, most);
+    ok(flocks > 6, fmt("only %d birds in three quarters of an hour", flocks).c_str());
+    ok(landed > flocks / 3, "birds hardly ever come down");
+    ok(most < 22, fmt("%.0f birds at once", most).c_str());
+  }
+  std::printf("  met %d kinds\n", (int)met.size());
+  ok(met.size() >= 18, fmt("only %d kinds of animal met", (int)met.size()).c_str());
+}
 /** a gate in a fence: six sticks, shut it stops you and the goat, open it lets you through; and names on chests */
 static void gates() {
   std::printf("gates and names\n");
@@ -3496,6 +3625,8 @@ int main(int n, char** v) {
   if (want("feels")) feels();
   if (want("cold")) cold();
   if (want("storms")) storms();
+  if (want("hewing")) hewing();
+  if (want("meetings")) meetings();
   if (want("gates")) gates();
   if (want("line")) line();
   if (want("beds")) beds();

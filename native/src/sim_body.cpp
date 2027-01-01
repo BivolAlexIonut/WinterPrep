@@ -465,7 +465,7 @@ void Sim::stepPlayer(Player& p, double dt, double g) {
   if (tick % 2 == 0 && !p.sleep) {
     std::vector<int> l;
     for (const auto& [id, i] : st.items)
-      if (std::fabs(i.x - p.x) < 1.15 && std::fabs(i.z - p.z) < 1.15 && (!i.high || std::fabs(i.y - p.y) < 1) &&
+      if (std::fabs(i.x - p.x) < 1.4 && std::fabs(i.z - p.z) < 1.4 && (!i.high || std::fabs(i.y - p.y) < 1) &&
           !(i.by == p.id && clock - i.at < 4))
         l.push_back(id);
     for (int id : l) {

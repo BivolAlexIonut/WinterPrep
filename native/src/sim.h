@@ -128,7 +128,8 @@ struct Mob {
           0; /** a wound that does not close by itself, the next drop, rests on the run; whom a hunter is after, where the smell comes from, the last blood it followed */
   double wound = 0, drip = 0, rst = 0, sx = 0, sz = 0, nose = 0;
   int quarry = 0, ate = 0, laps = 0;
-  bool home = false;
+  bool home = false; /** a bird on its way: 1 to where it will settle, 2 only passing over */
+  int inbound = 0;
   int food = 0;
   double full = 0;
   int range = 0;
@@ -211,7 +212,12 @@ struct Wild {
     int id;
   };
   std::map<Str, std::vector<Crumb>> trails;
-  double quiet = 0, lull = 0, foodT = 0;
+  double quiet = 0, lull = 0, foodT = 0, wing = 20; /** does this kind of animal live in land like this */
+  bool suits(const Str& where, double x, double z) const;
+  const Str& where(const Str& k) const;
+  /** how badly people need to see this kind: most for what they have never met */ double longed(const Str& k) const;
+  void flocks(const Players& on);
+  void arrive(Mob& m, double dt, Player& near);
   std::vector<Food> foods;
   std::vector<Crumb> bloods;
   double bloodT = 0, lastPred = 0;
@@ -223,7 +229,7 @@ struct Wild {
   bool depart(Mob& m, double dt, Player& near);
   bool homestead(const Players& on, Vec2d& at, bool& food);
   bool about(const Range& r) const;
-  bool wake(Range& r, const Players& on, const Player* past = nullptr);
+  bool wake(Range& r, const Players& on, const Player* past = nullptr, bool here = false);
   void hunt(Player& p, const Players& on);
   void trail();
   void larder();
@@ -430,6 +436,7 @@ struct Sim {
   }
   static const ItemDef* D_(const Str& i) { return ::D.items.get(i); }
   void swing(Player& p, const J& c);
+  Vec2d handy(double x, double z, double r, const Player* p);
   void breakNode(const Node& n, Player& p);
   void land(const Falling& f);
   void shoot(Player& p, const J& c);

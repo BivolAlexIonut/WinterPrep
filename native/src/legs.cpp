@@ -61,7 +61,12 @@ bool View::legged(int id, const MView& m, double dt) {
                                             : 1,
                sn = std::sin(m.r), cs = std::cos(m.r);
   const V3 F(sn, 0, cs), X(cs, 0, -sn), UP(0, 1, 0);
-  const double gy = g.st->ground(m.x, m.z);
+  // thin legs stand on the crust, a mountain goes in to the ankles
+  auto crust = [&](double x, double z) {
+    const double h = g.st->ground(x, z);
+    return std::max(h, top(x, z) - (giant ? .45 : .05));
+  };
+  const double gy = crust(m.x, m.z);
   const bool dies = m.a == "die", stun = m.a == "stagger";
   const V4 fl(0, 0, c.flash * .7, giant ? 1 : 0);
   static const std::vector<Leg> CRAB{{1.25, 0, .35, 2.7, 1.15, 0},   {1.35, 0, -.25, 3.0, -.2, 1},   {1.2, 0, -.8, 2.6, -1.6, 0},
@@ -79,7 +84,7 @@ bool View::legged(int id, const MView& m, double dt) {
     c.k = giant ? 4.2 : crab ? 1.2 * S : 1.0 * S;
     for (size_t i = 0; i < N; i++) {
       const V3 h(m.x + (float)(L[i].fx * S * cs + L[i].fz * S * sn), 0, m.z + (float)(-L[i].fx * S * sn + L[i].fz * S * cs));
-      c.p[i] = c.p[N + i] = {h.x, (float)g.st->ground(h.x, h.z), h.z};
+      c.p[i] = c.p[N + i] = {h.x, (float)crust(h.x, h.z), h.z};
     }
     c.r = m.x;
     c.phase = m.z;
@@ -120,7 +125,7 @@ bool View::legged(int id, const MView& m, double dt) {
     const double far = dist(f.x, f.z, want.x, want.z), lim = (giant ? .9 : .5 * S) + (giant ? .35 : .25 * S) * std::min(1., sp / 4);
     const bool stomp = giant && an == "stomp" && winding;
     if (far > 9 * S + 3 || up > .3 || under < -.4) {
-      f = {want.x, (float)(g.st->ground(want.x, want.z) + up + under), want.z};
+      f = {want.x, (float)(crust(want.x, want.z) + up + under), want.z};
       c.w[i] = -1;
     } else if (c.w[i] < 0 && !stomp && !stun && !dies && ((far > lim && !busy[1 - L[i].set]) || far > lim * 2.4)) {
       c.w[i] = 0;
@@ -131,7 +136,7 @@ bool View::legged(int id, const MView& m, double dt) {
       c.w[i] += dt / T;
       const double u = std::min(1., c.w[i]), e = u * u * (3 - 2 * u), h = std::sin(PI * u) * (giant ? 1.25 : .42 * S);
       f = {(float)lrp(from.x, want.x, e), 0, (float)lrp(from.z, want.z, e)};
-      f.y = (float)(g.st->ground(f.x, f.z) + h);
+      f.y = (float)(crust(f.x, f.z) + h);
       if (u >= 1) {
         c.w[i] = -1;
         if (giant) {

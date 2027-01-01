@@ -596,10 +596,12 @@ Aim Game::target(double aim, double cx, double cz) const {
       attempt({Aim::NodeT, n.id, "", n.x, n.z, n.y + .6, "Gather", "", n.d->name}, 2.5);
     });
   for (const auto& [id, g] : st->items) {
-    if (std::fabs(g.x - x) >= 2.6 || std::fabs(g.z - z) >= 2.6) continue;
+    if (std::fabs(g.x - x) >= 2.7 || std::fabs(g.z - z) >= 2.7) continue;
     const double gy = g.high ? g.y : st->ground(g.x, g.z);
-    if (std::fabs(gy - fy) < 1.7 && dist(g.x, g.z, x, z) < 2.2 && !st->apart(x, z, fy, g.x, g.z, gy))
-      attempt({Aim::ItemT, id, "", g.x, g.z, gy + .4, "Take", "", ITEM(g.i).name + (g.n > 1 ? " ×" + std::to_string(g.n) : "")}, 2.2, .15);
+    if (std::fabs(gy - fy) < (g.high ? 1.7 : 2.3) && dist(g.x, g.z, x, z) < 2.6 && !st->apart(x, z, fy, g.x, g.z, gy))
+      attempt({Aim::ItemT, id, "", g.x, g.z, gy + .4 + (g.high ? 0 : st->drift(g.x, g.z)), "Take", "",
+               ITEM(g.i).name + (g.n > 1 ? " ×" + std::to_string(g.n) : "")},
+              2.6, -.25);
   }
   st->structsNear(x, z, 5.6, [&](const Struct& s) {
     if (std::fabs(s.y - fy) > 1.8) return;

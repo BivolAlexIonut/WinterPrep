@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: ['smoke again crafts', 'farm book north', 'house roofs names']
+        set: ['smoke again crafts', 'farm book north wild', 'house roofs names']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

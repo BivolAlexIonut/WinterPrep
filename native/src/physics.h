@@ -19,6 +19,7 @@ class Physics {
   /** a loose copy of a model; long round things roll. Returns a handle, 0 when there is no room */
   int drop(int model, V3 p, Qt q, double s, V3 v, V3 spin, double kg, bool asleep = false, bool debris = false);
   void shift(int id, V3 p);
+  /** how high the land is for loose things: a net of points, straight between them */ double land(double x, double z) const;
   void remove(int id);
   bool get(int id, Thing& t) const;
   bool resting(int id) const;

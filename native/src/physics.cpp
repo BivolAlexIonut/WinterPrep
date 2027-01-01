@@ -391,6 +391,14 @@ void Physics::shift(int id, V3 p) {
   I->read(i->second.st, i->second.b, true);
   I->read(i->second.st, i->second.b, true);
 }
+double Physics::land(double x, double z) const {
+  constexpr double E = .6;
+  const World* w = I->w;
+  if (!w) return 0;
+  auto h = [&](double u, double v) { return std::max(w->height(u, v), w->isWater(u, v) ? 0. : -9.); };
+  const double i = std::floor(x / E) * E, j = std::floor(z / E) * E, a = (x - i) / E, b = (z - j) / E;
+  return (h(i, j) * (1 - a) + h(i + E, j) * a) * (1 - b) + (h(i, j + E) * (1 - a) + h(i + E, j + E) * a) * b;
+}
 void Physics::remove(int id) {
   if (auto i = I->loose.find(id); i != I->loose.end()) {
     if (i->second.hinge) I->sys.RemoveConstraint(i->second.hinge);

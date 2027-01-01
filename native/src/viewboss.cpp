@@ -29,8 +29,8 @@ void View::bossHear(const J& m) {
     auto i = darts.find(m["id"].i());
     if (i == darts.end()) return;
     const uint32_t c = tone(i->second.i);
-    fx.burst(Fx3::Glow, 9, x, g.st->ground(x, z) + 1, z, {2.2, 1.6, .1, .01, .5, c, 1, 2, 1});
-    fx.burst(Fx3::Soft, 4, x, g.st->ground(x, z) + 1, z, {1, .6, .2, .7, .6, 0xe8f0fa, .4, 0, 2});
+    fx.burst(Fx3::Glow, 9, x, top(x, z) + 1, z, {2.2, 1.6, .1, .01, .5, c, 1, 2, 1});
+    fx.burst(Fx3::Soft, 4, x, top(x, z) + 1, z, {1, .6, .2, .7, .6, 0xe8f0fa, .4, 0, 2});
     darts.erase(i);
   } else if (k == "zone") {
     const double t = m["t"].num();
@@ -38,7 +38,7 @@ void View::bossHear(const J& m) {
   } else if (k == "wave") surges.push_back({x, z, m["r"].num(), m["e"].num(), m["v"].num()});
   else if (k == "breath") {
     const Str& w = m["k"].str();
-    const double a = m["a"].num(), r = m["r"].num(), s = m["w"].num(), y = g.st->ground(x, z) + clamp(m["y"].num(), .9, 2.4);
+    const double a = m["a"].num(), r = m["r"].num(), s = m["w"].num(), y = top(x, z) + clamp(m["y"].num(), .9, 2.4);
     const uint32_t c = tone(w);
     for (int i = 0; i < 46; i++) {
       const double q = a + (R() - .5) * 2 * s * .8, v = r * (1.1 + R() * .9), sx = std::sin(q), cz = std::cos(q);
@@ -61,7 +61,7 @@ void View::bossFx(const J& m) {
   const Str& k = m["k"].str();
   const double x = m["x"].num(), z = m["z"].num(), d = dist(x, z, g.x, g.z);
   if (d > 80) return;
-  const double y = g.st->ground(x, z);
+  const double y = top(x, z);
   const BossDef* b = D.bosses.get(m["b"].isStr() ? m["b"].str() : m["k2"].str());
   const uint32_t c = b ? hexOf(b->glow, 0xffd8a0) : 0xffe0b0;
   using L = Fx3::Layer;
@@ -154,7 +154,7 @@ void View::rune(const Str& k, V3 at, double h, double turn0, V3 col, double al, 
   const double c = std::cos(turn0), s = std::sin(turn0);
   auto P = [&](double u, double v) {
     const double X = u * h * .92, Y = (.5 - v) * h, x = at.x + X * c + Y * s, z = at.z - X * s + Y * c;
-    return V3(x, g.st->ground(x, z) + .07, z);
+    return V3(x, top(x, z) + .07, z);
   };
   for (const auto& l : i->second)
     for (size_t q = 0; q + 3 < l.size(); q += 2) {
@@ -165,7 +165,7 @@ void View::rune(const Str& k, V3 at, double h, double turn0, V3 col, double al, 
 }
 /** a warning, filling up until it happens */
 void View::patch(const Tele& t, double k, V3 col) {
-  auto Y = [&](double x, double z) { return g.st->ground(x, z) + .09; };
+  auto Y = [&](double x, double z) { return top(x, z) + .09; };
   auto quad = [&](double x0, double z0, double x1, double z1, double x2, double z2, double x3, double z3, double al) {
     r.flat.quad({x0, Y(x0, z0), z0}, {x1, Y(x1, z1), z1}, {x2, Y(x2, z2), z2}, {x3, Y(x3, z3), z3}, col, al);
   };
@@ -243,7 +243,7 @@ void View::bossTick(double dt) {
       if (t.s == "circle" && in(t.k, {"rock", "icicle", "fire", "feather", "shaft", "wave", "ink"}) && t.t < .5) {
         const Str n = t.k == "wave" ? "ink" : t.k;
         const int mo = A.model("bo_" + n);
-        const double y = g.st->ground(t.x, t.z) + t.t * 30, sc = t.r * (n == "icicle" ? 1.1 : n == "rock" ? 2 : n == "fire" ? 2.4 : 1.4);
+        const double y = top(t.x, t.z) + t.t * 30, sc = t.r * (n == "icicle" ? 1.1 : n == "rock" ? 2 : n == "fire" ? 2.4 : 1.4);
         const bool pt = n == "shaft" || n == "feather";
         pools.once(mo, M4::trs({t.x + t.t * 2, y, t.z}, pt ? axis({1, 0, 0}, PI / 2) : yxz(t.t * 6, t.t * 4, 0), V3(pt ? 1.5 : sc)),
                    V4(0, 0, 0, 0));
@@ -261,7 +261,7 @@ void View::bossTick(double dt) {
     }
     d.x += d.vx * dt;
     d.z += d.vz * dt;
-    const double y = g.st->ground(d.x, d.z) + 1.05 + (d.i == "wisp" || d.i == "note" ? std::sin(d.t * 5 + i->first) * .15 : 0),
+    const double y = top(d.x, d.z) + 1.05 + (d.i == "wisp" || d.i == "note" ? std::sin(d.t * 5 + i->first) * .15 : 0),
                  a = std::atan2(d.vx, d.vz);
     const bool rolls = in(d.i, {"fire", "rock", "spit", "ink", "wisp"});
     pools.once(d.model,
@@ -289,9 +289,9 @@ void View::bossTick(double dt) {
       Tele t{"circle", q.k, q.x, q.z, 0, q.r * k, 0, 1, 1};
       if (q.k == "fire") {
         for (int j = 0; j < 4; j++)
-          flame(q.x + std::sin(j * 1.9 + i->first) * q.r * .5 * (j > 0), g.st->ground(q.x, q.z) + .14,
+          flame(q.x + std::sin(j * 1.9 + i->first) * q.r * .5 * (j > 0), top(q.x, q.z) + .14,
                 q.z + std::cos(j * 1.9 + i->first) * q.r * .5 * (j > 0), .55 * k, dt);
-        lamps.push_back({q.x, g.st->ground(q.x, q.z) + 1, q.z, 0xff9a3a, 8 * k, 9, .3});
+        lamps.push_back({q.x, top(q.x, q.z) + 1, q.z, 0xff9a3a, 8 * k, 9, .3});
       } else {
         const V3 c = hexc(q.k == "ink" ? 0x1a1030 : 0x5aa020);
         constexpr int N = 22;
@@ -300,12 +300,12 @@ void View::bossTick(double dt) {
                        rb = t.r * (1 + .1 * std::sin(b * 3 + i->first));
           auto P = [&](double u, double w) {
             const double X = q.x + std::sin(u) * w, Z = q.z + std::cos(u) * w;
-            return V3(X, g.st->ground(X, Z) + .06, Z);
+            return V3(X, top(X, Z) + .06, Z);
           };
           r.flat.tri(P(0, 0), P(a, ra), P(b, rb), c, q.k == "ink" ? .72 : .5);
         }
         if (R() < dt * 9)
-          fx.emit(q.k == "ink" ? S : G, q.x + (R() - .5) * q.r * 1.4, g.st->ground(q.x, q.z) + .1, q.z + (R() - .5) * q.r * 1.4,
+          fx.emit(q.k == "ink" ? S : G, q.x + (R() - .5) * q.r * 1.4, top(q.x, q.z) + .1, q.z + (R() - .5) * q.r * 1.4,
                   {.1, .8, .12, .3, .9, tone(q.k), .6, 0, .6});
       }
     }
@@ -324,12 +324,12 @@ void View::bossTick(double dt) {
       const double a = j * 2 * PI / N, b = (j + 1) * 2 * PI / N;
       auto P = [&](double u, double v, double h) {
         const double X = w.x + std::sin(u) * v, Z = w.z + std::cos(u) * v;
-        return V3(X, g.st->ground(X, Z) + h, Z);
+        return V3(X, top(X, Z) + h, Z);
       };
       r.flat.quad(P(a, w.r - .9, .06), P(b, w.r - .9, .06), P(b, w.r, .5), P(a, w.r, .5), hexc(0xffffff), al * .55);
       r.flat.quad(P(a, w.r, .5), P(b, w.r, .5), P(b, w.r + .22, .06), P(a, w.r + .22, .06), hexc(0xcfe6ff), al * .8);
       if (R() < dt * 5)
-        fx.emit(S, w.x + std::sin(a) * w.r, g.st->ground(w.x, w.z) + .3, w.z + std::cos(a) * w.r, {.6, 1.8, .2, .8, .6, 0xf2f7fd, .7, 4});
+        fx.emit(S, w.x + std::sin(a) * w.r, top(w.x, w.z) + .3, w.z + std::cos(a) * w.r, {.6, 1.8, .2, .8, .6, 0xf2f7fd, .7, 4});
     }
     i++;
   }
@@ -341,8 +341,7 @@ void View::bossTick(double dt) {
       continue;
     }
     const double k = q.t < .1 ? q.t / .1 : q.t > .65 ? 1 - (q.t - .65) / .35 : 1 + .1 * std::exp(-(q.t - .1) * 9) * std::sin(q.t * 40);
-    pools.once(q.model, M4::trs({q.x, g.st->ground(q.x, q.z) - (1 - k) * 1.2 * q.s, q.z}, axis({0, 1, 0}, q.x * 9), V3(q.s)),
-               V4(0, 0, 0, 0));
+    pools.once(q.model, M4::trs({q.x, top(q.x, q.z) - (1 - k) * 1.2 * q.s, q.z}, axis({0, 1, 0}, q.x * 9), V3(q.s)), V4(0, 0, 0, 0));
     i++;
   }
   for (size_t i = 0; i < blooms.size();) {
@@ -363,7 +362,7 @@ void View::bossTick(double dt) {
   if (rite.on) { // candles, a ring of signs lighting one after another, then a pillar of light
     Rite3& q = rite;
     q.t += dt;
-    const double k = clamp(q.t / q.T), y = g.st->ground(q.x, q.z);
+    const double k = clamp(q.t / q.T), y = top(q.x, q.z);
     const BossDef* b = D.bosses.get(q.b);
     const uint32_t hc = b ? hexOf(b->glow, 0xffd8a0) : 0xffd8a0;
     const V3 c = hexc(hc);
@@ -383,7 +382,7 @@ void View::bossTick(double dt) {
         const double a = i * 2 * PI / 60 - sp, e = a + 2 * PI / 60;
         auto P = [&](double u, double v) {
           const double X = q.x + std::sin(u) * v, Z = q.z + std::cos(u) * v;
-          return V3(X, g.st->ground(X, Z) + .07, Z);
+          return V3(X, top(X, Z) + .07, Z);
         };
         r.flat.quad(P(a, rr), P(e, rr), P(e, rr + .05), P(a, rr + .05), c, .8);
       }
@@ -495,7 +494,7 @@ bool View::pieces(int id, const MView& m, double dt) {
   Chain& c = chains[id];
   c.t += dt;
   c.flash = std::max(0., c.flash - dt * 5);
-  const double y = g.st->ground(m.x, m.z);
+  const double y = top(m.x, m.z);
   const V4 fl(0, 0, c.flash * .7, 0);
   const Str an = m.a;
   auto put = [&](const char* n, V3 at, V3 dir, V3 up, double s, double sl = 1) {
@@ -545,7 +544,7 @@ bool View::pieces(int id, const MView& m, double dt) {
       V3 d = c.p[i] - c.p[i - 1];
       const double l = len(d);
       if (l > SEG) c.p[i] = c.p[i - 1] + d * (float)(SEG / l);
-      const double gy = g.st->ground(c.p[i].x, c.p[i].z) + .45 * K * (1 - i * .035);
+      const double gy = top(c.p[i].x, c.p[i].z) + .45 * K * (1 - i * .035);
       if (m.alt > -.9 * K && c.p[i].y < gy) c.p[i].y = (float)std::min(gy, c.p[i].y + dt * 5);
       if (c.p[i].y > gy + .1) c.p[i].y = (float)std::max(gy, c.p[i].y - dt * 2.4);
     }
@@ -677,7 +676,7 @@ bool View::pieces(int id, const MView& m, double dt) {
       pools.once(A.model("kraken_seg"), q * M4::trs({}, {}, {s, l * 1.05, s}), fl);
     }
     p = p + d * (float)l;
-    const double gy = g.st->ground(p.x, p.z) + .3;
+    const double gy = top(p.x, p.z) + .3;
     if (p.y < gy && i > 1) p.y = (float)gy;
   }
   return true;

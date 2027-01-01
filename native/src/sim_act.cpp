@@ -293,6 +293,25 @@ void Sim::fell(int id, double a, const Str& by) {
   send(J::obj({{"m", "fall"}, {"id", id}, {"a", r2(a)}}));
   falling.push_back({id, a, clock + 1.95, n.x, n.z, by});
 }
+/** where something that breaks loose comes to lie: near, on land, and not down a cliff from whoever worked for it */
+Vec2d Sim::handy(double x, double z, double r, const Player* p) {
+  const bool by = p && dist(p->x, p->z, x, z) < 6;
+  const double y = by ? p->y : st.ground(x, z);
+  Vec2d best{x, z};
+  double bs = 1e9;
+  for (int i = 0; i < 9; i++) {
+    const double a = R() * 2 * PI, q = std::sqrt(R()) * r, u = x + m::sin(a) * q, v = z + m::cos(a) * q;
+    const Vec2d c = st.collide(u, v, .15, false, st.ground(u, v));
+    const double s = std::fabs(st.ground(u, v) - y) + world->slope(u, v) * .8 + (world->open(u, v) && !st.floorAt(u, v) ? 9 : 0) +
+                     (dist(c.x, c.z, u, v) > .05 ? 2 : 0) + (by ? dist(u, v, p->x, p->z) * .12 : 0);
+    if (s < bs) {
+      bs = s;
+      best = {u, v};
+    }
+    if (i > 1 && bs < .9) break;
+  }
+  return best;
+}
 void Sim::breakNode(const Node& n, Player& p) {
   const NodeDef& d = *n.d;
   NodeState g;
@@ -315,8 +334,8 @@ void Sim::breakNode(const Node& n, Player& p) {
       if (d.tool == "pick") c += more(p, Fx::ore);
       if (!d.tool.empty())
         for (; c > 0; c -= 4) {
-          const double x = n.x + (R() - .5) * 2.4, z = n.z + (R() - .5) * 2.4;
-          dropItem(q.i, std::min(4, c), x, z);
+          const Vec2d v = handy(n.x, n.z, 1.2, &p);
+          dropItem(q.i, std::min(4, c), v.x, v.z);
         }
       else {
         if (d.skill == "fish") c += more(p, Fx::extra);
@@ -433,8 +452,20 @@ void Sim::use(Player& p, const J& c) {
     if (i != st.items.end()) {
       const Ground& g = i->second;
       if (near(p, g.x, g.z) && !st.apart(p.x, p.z, p.y, g.x, g.z, g.high ? g.y : st.ground(g.x, g.z)) &&
-          std::fabs((g.high ? g.y : st.ground(g.x, g.z)) - p.y) < 1.8)
+          std::fabs((g.high ? g.y : st.ground(g.x, g.z)) - p.y) < (g.high ? 1.8 : 2.5)) {
+        const Str kind = g.i;
+        const double gx = g.x, gz = g.z;
         pickup(p, id);
+        std::vector<int> more; // one bends down once for all of a kind that lies together
+        for (const auto& [j, q] : st.items)
+          if (j != id && q.i == kind && !q.high && dist(q.x, q.z, gx, gz) < 2.4 && near(p, q.x, q.z) &&
+              std::fabs(st.ground(q.x, q.z) - p.y) < 2.5 && !st.apart(p.x, p.z, p.y, q.x, q.z, st.ground(q.x, q.z)))
+            more.push_back(j);
+        for (int j : more) {
+          Inv room = p.inv;
+          if (weight(p.inv) + ITEM(kind).kg <= cap(p) * 1.5 && !addItem(room, kind, 1)) pickup(p, j);
+        }
+      }
     }
     return;
   }

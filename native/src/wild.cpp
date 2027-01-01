@@ -18,6 +18,148 @@ template <class F> static bool some(const Players& l, F f) {
 static double orv(double v, double e) { return v ? v : e; }
 
 // ---------------------------------------------------------------- populations
+bool Wild::suits(const Str& h, double x, double z) const {
+  const World& w = *s.world;
+  const double y = w.height(x, z), f = w.forest(x, z), cd = w.sea(x, z), on = w.gen == 3 ? w.field(w.openF, x, z) : 99;
+  if (h == "water") return on < -3 && w.pool(x, z) < -3;
+  if (h == "ice") return cd < -14 && cd > -40 && std::fabs(z) < 300 && w.ice(x, z, 6) > .75;
+  if (y < .8 || w.slope(x, z) > .7) return false;
+  if (h == "pond") return on > 1 && on < 7 && w.pool(x, z) < 9;
+  if (h == "meadow") return w.soil(x, z).meadow > .5;
+  if (h == "burnt") return w.soil(x, z).burn > .5;
+  if (on < 2) return false;
+  return h == "edge"     ? f > .12 && f < .6 && y < 18 && cd > 20
+         : h == "forest" ? f > .45 && y < 16
+         : h == "deep"   ? f > .62
+         : h == "open"   ? f < .3 && cd > 26
+         : h == "fell"   ? y > 16
+         : h == "plain"  ? dist(x, z, w.plain.x, w.plain.z) < w.plain.r
+         : h == "shore"  ? cd > 3 && cd < 16
+                         : y < 20 && cd > 18;
+}
+const Str& Wild::where(const Str& k) const {
+  static const Str open = "open";
+  for (const Habitat& h : D.habitats)
+    if (h.k == k) return h.where;
+  return open;
+}
+double Wild::longed(const Str& k) const {
+  const auto i = s.flags.find("met_" + k);
+  const double ago = i == s.flags.end() ? 9 : s.t - i->second;
+  return .25 + std::min(5., ago * 2.5);
+}
+/** Birds come to people, not the other way round: a few times an hour a flock that belongs in this kind of land flies in and settles,
+ *  or only passes over. They have their own count, so they never stand in the way of other game. */
+void Wild::flocks(const Players& on) {
+  if (s.clock < wing || s.speed != 1 || (s.w.kind == Sky::Blizzard && s.w.wind > .55)) return;
+  Rng& R = s.R;
+  wing = s.clock + 6;
+  int n = 0;
+  for (const auto& [id, m] : s.mobs)
+    if (m->d->brain == "bird" && some(on, [&](Player& p) { return dist(p.x, p.z, m->x, m->z) < 70; })) n++;
+  if (n > 4) return;
+  Player& p = *on[ifloor(R() * on.size())];
+  if (s.st.roofAt(p.x, p.z, p.y) && R() < .6) return;
+  struct Way {
+    Range* r;
+    Vec2d at;
+    double k;
+  };
+  std::vector<Way> l;
+  for (const Habitat& h : D.habitats) {
+    if (MOB(h.k).brain != "bird") continue;
+    Range* r = nullptr;
+    for (Range& q : ranges)
+      if (q.k == h.k && q.n > 0 && q.live.empty() && s.clock > q.wait && s.t >= q.from &&
+          (!r || dist(q.x, q.z, p.x, p.z) < dist(r->x, r->z, p.x, p.z)))
+        r = &q;
+    if (!r || !about(*r)) continue;
+    for (int i = 0; i < 14; i++) {
+      const double a = R() * 2 * PI, q = std::max(10.2, MOB(h.k).sight * .9) + R() * 4.5, x = p.x + m::sin(a) * q, z = p.z + m::cos(a) * q;
+      if (!suits(h.where, x, z) || !free(x, z, .3, MOB(h.k).feet()) || some(on, [&](Player& o) { return dist(o.x, o.z, x, z) < 10; }))
+        continue;
+      l.push_back({r, {x, z}, longed(h.k)});
+      break;
+    }
+  }
+  const bool pass = l.empty() || R() < .22;
+  if (pass) { // high over the land it does not matter what lies below
+    l.clear();
+    for (const char* k : {"raven", "eagle", "crane", "swan", "duck", "raven"})
+      for (Range& q : ranges)
+        if (q.k == k && q.n > 0 && q.live.empty() && about(q)) {
+          l.push_back({&q, {}, longed(k)});
+          break;
+        }
+  }
+  if (l.empty()) return;
+  double sum = 0;
+  for (const Way& q : l) sum += q.k;
+  double c = R() * sum;
+  const Way* y = &l.back();
+  for (const Way& q : l)
+    if ((c -= q.k) <= 0) {
+      y = &q;
+      break;
+    }
+  const double a = R() * 2 * PI, off = (R() - .5) * 16, far = 44;
+  const Vec2d to = pass ? Vec2d{p.x - m::sin(a) * 52 + m::cos(a) * off, p.z - m::cos(a) * 52 - m::sin(a) * off} : y->at;
+  const int pack = s.next;
+  const MobDef& d = MOB(y->r->k);
+  for (int i = 0; i < std::min(y->r->n, 6); i++) {
+    const double b = i * 2.4, e = i ? .8 + i * (d.r + .35) : 0;
+    Mob& m = s.spawn(y->r->k, clamp(p.x + m::sin(a) * far + m::sin(b) * e * 1.6, -364, 364),
+                     clamp(p.z + m::cos(a) * far + m::cos(b) * e * 1.6, -364, 364));
+    m.pack = d.herd ? pack : 0;
+    m.range = y->r->id;
+    m.st = m.an = "fly";
+    m.inbound = pass ? 2 : 1;
+    m.alt = 8 + R() * 2;
+    m.tx = to.x + m::sin(b) * e;
+    m.tz = to.z + m::cos(b) * e;
+    m.r = m::atan2(m.tx - m.x, m.tz - m.z);
+    m.v = d.run * .7;
+    m.tm = 40;
+    y->r->live.push_back(m.id);
+  }
+  s.fx("flap", p.x + m::sin(a) * 26, p.z + m::cos(a) * 26);
+  wing = s.clock + (58 + R() * 75) / s.D->wild;
+}
+/** in over the trees, down in a long glide, a few steps and then food */
+void Wild::arrive(Mob& m, double dt, Player& near) {
+  const MobDef& d = *m.d;
+  const double l = dist(m.tx, m.tz, m.x, m.z), me = dist(near.x, near.z, m.x, m.z);
+  const bool pass = m.inbound == 2;
+  m.r = turn(m.r, m::atan2(m.tx - m.x, m.tz - m.z), (l < 6 ? 5 : 2.2) * dt);
+  const double high = pass ? 8.5 + m::sin(s.clock * .5 + m.id) * .8 : clamp((l - .8) * .36, 0, 9),
+               want = d.run * (pass ? .75 : clamp(.28 + l * .05, .28, .72));
+  m.v += clamp(want - m.v, -6 * dt, 4 * dt);
+  m.alt += clamp(high - m.alt, -3.6 * dt, 3.2 * dt);
+  m.x += m::sin(m.r) * m.v * dt;
+  m.z += m::cos(m.r) * m.v * dt;
+  m.an = "fly";
+  if (!pass && me < 6.5 && m.alt < 5) { // somebody came too close to where it meant to settle
+    m.inbound = 0;
+    return flush(m, near);
+  }
+  if (m.tm < 0 || (pass && l < 5)) {
+    s.mobs.erase(m.id);
+    return;
+  }
+  if (pass || l > 1.1 || m.alt > .35) return;
+  if (!free(m.x, m.z, d.r, d.feet())) {
+    m.inbound = 0;
+    return flush(m, near);
+  }
+  m.inbound = 0;
+  m.alt = 0;
+  m.v = .4;
+  m.st = "idle";
+  m.an = "idle";
+  m.tm = 1 + s.R() * 2;
+  m.hx = m.x;
+  m.hz = m.z;
+}
 void Wild::settle() {
   const World& w = *s.world;
   Rng R(w.seed ^ 0x3a7f);
@@ -26,26 +168,11 @@ void Wild::settle() {
   int id = 1;
   ranges.clear();
   auto good = [&](const Str& h, double x, double z) {
-    const double y = w.height(x, z), f = w.forest(x, z), cd = w.sea(x, z);
     if (std::fabs(x) > 345 || std::fabs(z) > 345) return false;
-    const double on = w.gen == 3 ? w.field(w.openF, x, z) : 99;
-    if (h == "water") return on < -3 && w.pool(x, z) < -3;
-    if (h == "ice") return cd < -14 && cd > -40 && std::fabs(z) < 300 && w.ice(x, z, 6) > .75;
-    if (y < .8 || w.slope(x, z) > .7) return false;
-    for (const Poi& p : w.pois)
-      if (p.flat && dist(p.x, p.z, x, z) < p.flat + 12) return false;
-    if (h == "pond") return on > 1 && on < 7 && w.pool(x, z) < 9;
-    if (h == "meadow") return w.soil(x, z).meadow > .5;
-    if (h == "burnt") return w.soil(x, z).burn > .5;
-    if (on < 2) return false;
-    return h == "edge"     ? f > .12 && f < .6 && y < 18 && cd > 20
-           : h == "forest" ? f > .45 && y < 16
-           : h == "deep"   ? f > .62
-           : h == "open"   ? f < .3 && cd > 26
-           : h == "fell"   ? y > 16
-           : h == "plain"  ? dist(x, z, P.x, P.z) < P.r
-           : h == "shore"  ? cd > 3 && cd < 16
-                           : y < 20 && cd > 18;
+    if (h != "water" && h != "ice")
+      for (const Poi& p : w.pois)
+        if (p.flat && dist(p.x, p.z, x, z) < p.flat + 12) return false;
+    return suits(h, x, z);
   };
   auto put = [&](const Str& k, double x, double z, double r, int n, double from, const Str& hours) {
     Range q;
@@ -103,7 +230,9 @@ void Wild::second(const Players& on) {
   int near = 0;
   bool wolves = false, troll = false;
   for (const auto& [id, m] : s.mobs) {
-    if (!m->keep && !m->d->brain.empty() && m->k != "dog" && m->k != "cat" &&
+    if (!m->keep && !m->d->brain.empty() && some(on, [&](Player& p) { return dist(p.x, p.z, m->x, m->z) < 30; }))
+      s.flags["met_" + m->k] = s.t;
+    if (!m->keep && !m->d->brain.empty() && m->k != "dog" && m->k != "cat" && m->d->brain != "bird" &&
         some(on, [&](Player& p) { return dist(p.x, p.z, m->x, m->z) < 95; }))
       near++;
     if (m->k == "wolf") wolves = true;
@@ -116,48 +245,68 @@ void Wild::second(const Players& on) {
           some(on, [&](Player& p) { return dist(p.x, p.z, r.x, r.z) < 104; }) &&
           !some(on, [&](Player& p) { return dist(p.x, p.z, r.x, r.z) < 24; }))
         l.push_back(&r);
-    if (!l.empty() && wake(*l[ifloor(R() * l.size())], on)) quiet = c + (7 + R() * 15) / s.D->wild;
+    double sum = 0;
+    for (Range* q : l) sum += longed(q->k);
+    double c0 = R() * sum;
+    Range* pick = l.empty() ? nullptr : l.back();
+    for (Range* q : l)
+      if ((c0 -= longed(q->k)) <= 0) {
+        pick = q;
+        break;
+      }
+    if (pick && wake(*pick, on)) quiet = c + (7 + R() * 15) / s.D->wild;
   }
   // herds move: after a long quiet spell one of the shyer ranges drifts to where people are
   int close = 0;
   for (const auto& [id, m] : s.mobs)
-    if (!m->keep && !m->d->brain.empty() && m->k != "dog" && m->k != "cat" &&
+    if (!m->keep && !m->d->brain.empty() && m->k != "dog" && m->k != "cat" && m->d->brain != "bird" &&
         some(on, [&](Player& p) { return dist(p.x, p.z, m->x, m->z) < 34; }))
       close++;
   if (close || s.court.busy()) lull = c;
   else if (c - lull > 42 / s.D->wild && near < 15 && s.speed == 1) {
     Player& p = *on[ifloor(R() * on.size())];
-    std::vector<Range*> l;
-    for (Range& r : ranges)
-      if (r.n > 0 && r.live.empty() && s.t >= r.from && !MOB(r.k).sea && MOB(r.k).dmg < 12 && about(r) &&
-          !some(on, [&](Player& q) { return dist(q.x, q.z, r.x, r.z) < 45; }))
-        l.push_back(&r);
-    std::stable_sort(l.begin(), l.end(), [&](Range* a, Range* b) { return dist(a->x, a->z, p.x, p.z) < dist(b->x, b->z, p.x, p.z); });
-    if (l.size() > 7) l.resize(7);
     lull = c - 30 / s.D->wild;
-    if (!l.empty()) {
-      Range& r = *l[ifloor(R() * l.size())];
-      const World& w = *s.world;
-      const double y = w.height(r.x, r.z);
-      for (int i = 0; i < 20; i++) {
-        const double a = R() * 6.283, q = 39 + R() * 14, x = p.x + m::sin(a) * q, z = p.z + m::cos(a) * q;
-        if (!free(x, z, 1) || w.height(x, z) < .5 || std::fabs(w.height(x, z) - y) > 16 || w.slope(x, z) > .8 ||
-            some(on, [&](Player& k) { return dist(k.x, k.z, x, z) < 37; }))
+    for (int i = 0; i < 24; i++) {
+      const double a = R() * 6.283, q = 31 + R() * 13, x = p.x + m::sin(a) * q, z = p.z + m::cos(a) * q;
+      if (std::fabs(x) > 345 || std::fabs(z) > 345 || some(on, [&](Player& k) { return dist(k.x, k.z, x, z) < 30; })) continue;
+      // whoever belongs in this kind of land may turn up, first of all what nobody has met yet. What bites does so more seldom
+      std::vector<std::pair<Range*, double>> l;
+      double sum = 0;
+      std::map<Str, bool> fit;
+      for (Range& r : ranges) {
+        const MobDef& d = MOB(r.k);
+        if (r.n <= 0 || !r.live.empty() || c < r.wait || s.t < r.from || r.k == "wolf" || d.brain == "bird" || !about(r) ||
+            some(on, [&](Player& q) { return dist(q.x, q.z, r.x, r.z) < 45; }))
           continue;
-        const double ox = r.x, oz = r.z;
-        r.x = x;
-        r.z = z;
-        if (wake(r, on, &p)) {
-          lull = c;
-          quiet = std::max(quiet, c + 8);
-        } else {
-          r.x = ox;
-          r.z = oz;
-        }
-        break;
+        const auto [k, fresh] = fit.try_emplace(r.k);
+        if (fresh) k->second = suits(where(r.k), x, z) && free(x, z, d.r + .2, d.feet());
+        if (!k->second) continue;
+        const double w = longed(r.k) / (1 + dist(r.x, r.z, p.x, p.z) / 160) * (d.dmg >= 12 ? .16 : d.dmg > 0 ? .3 : 1);
+        l.push_back({&r, w});
+        sum += w;
       }
+      if (l.empty()) continue;
+      double c0 = R() * sum;
+      Range* r = l.back().first;
+      for (const auto& [u, w] : l)
+        if ((c0 -= w) <= 0) {
+          r = u;
+          break;
+        }
+      const double ox = r->x, oz = r->z;
+      r->x = x;
+      r->z = z;
+      if (wake(*r, on, MOB(r->k).dmg > 0 ? nullptr : &p, true)) {
+        lull = c;
+        quiet = std::max(quiet, c + 8);
+      } else {
+        r->x = ox;
+        r->z = oz;
+      }
+      break;
     }
   }
+  flocks(on);
   const double day = s.t;
   if (isNight(day) && day > s.D->wolfFrom && ifloor(day) != JUL && s.speed == 1 && !wolves && !troll && !s.court.busy() &&
       day > s.flags["wolf"] && R() < (.014 + std::min(.022, day * .0018)) * s.D->wolfKeen) {
@@ -182,17 +331,19 @@ bool Wild::about(const Range& r) const {
   const double l = dayLight(s.t);
   if (MOB(r.k).sea && s.world->ice(r.x, r.z, s.t) < .55) return false;
   if (s.w.kind == Sky::Blizzard && s.w.wind > .7) return false;
-  return r.hours == "any" || (r.hours == "day" ? l > .25 : r.hours == "dusk" ? l < .75 : l < .3);
+  // in the dark time noon is no more than a dusk, and for what lives by day that has to do
+  const double noon = dayLight(std::floor(s.t) + .5), up = std::min(.25, noon * .3);
+  return r.hours == "any" || (r.hours == "day" ? l > up : r.hours == "dusk" ? l < .75 : l < .3);
 }
 /** `past` is someone the animals happen to walk by, not knowing it */
-bool Wild::wake(Range& r, const Players& on, const Player* past) {
+bool Wild::wake(Range& r, const Players& on, const Player* past, bool here) {
   Rng& R = s.R;
   const MobDef& d = MOB(r.k);
   bool ok = false;
   Vec2d o;
   for (int i = 0; i < 14 && !ok; i++) {
-    const double a = R() * 6.283, q = std::sqrt(R()) * r.r, x = r.x + m::sin(a) * q, z = r.z + m::cos(a) * q;
-    if (!some(on, [&](Player& p) { return dist(p.x, p.z, x, z) < 36; }) && free(x, z, d.r + .2, d.feet())) {
+    const double a = R() * 6.283, q = std::sqrt(R()) * (here ? 3. : r.r), x = r.x + m::sin(a) * q, z = r.z + m::cos(a) * q;
+    if (!some(on, [&](Player& p) { return dist(p.x, p.z, x, z) < (here ? 27 : 36); }) && free(x, z, d.r + .2, d.feet())) {
       o = {x, z};
       ok = true;
     }
@@ -660,6 +811,7 @@ void Wild::flush(Mob& m, const Player& p) {
   const MobDef& d = *m.d;
   const bool bird = d.brain == "bird";
   m.st = bird ? "fly" : "flee";
+  m.inbound = 0;
   m.tm = bird ? 5 + s.R() : 4 + s.R() * 3;
   m.tgt = p.id;
   m.aw = 1.2;
@@ -677,6 +829,7 @@ void Wild::prey(Mob& m, double dt, Player& p) {
   const MobDef& d = *m.d;
   Player* q = s.player(m.tgt);
   if (!q) q = &p;
+  if (m.st == "fly" && m.inbound) return arrive(m, dt, p);
   if (m.st == "fly") {
     const double a = m::atan2(m.x - q->x, m.z - q->z) + m::sin(m.id) * .6;
     m.r = turn(m.r, a, 3 * dt);

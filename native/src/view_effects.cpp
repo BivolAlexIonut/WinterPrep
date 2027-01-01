@@ -3,7 +3,6 @@
 /** loose things near you are solid; what rolls away is reported to the camp */
 void View::tend(double dt) {
   if (!phys.on()) return;
-  const bool chief = g.link && g.link->role != Link::Joined;
   const bool scan = (scanT -= dt) <= 0;
   if (scan) scanT = .4;
   for (auto& [id, L] : items) {
@@ -20,11 +19,16 @@ void View::tend(double dt) {
         L.body = phys.drop(A.model(m), {i.x, (i.high ? i.y : g.st->ground(i.x, i.z)) + up, i.z}, q, s, {}, {},
                            std::max(.3, ITEM(i.i).kg * std::min(3, i.n)), true);
         L.still = true;
+        L.up = up;
       } else if (L.body && d > 24) {
         phys.remove(L.body);
         L.body = 0;
       }
     }
+    // a small gleam, so that what fell in deep snow is found again
+    if (!i.high && R() < dt * .5 && dist(i.x, i.z, g.x, g.z) < 9 && g.st->drift(i.x, i.z) > .2)
+      fx.emit(Fx3::Glow, i.x + (R() - .5) * .25, top(i.x, i.z) + .2, i.z + (R() - .5) * .25,
+              {.04, .16, .05, .015, .8, 0xffe9b8, .7, 0, .5});
     if (!L.body) continue;
     Thing t;
     if (!phys.get(L.body, t)) {
@@ -40,8 +44,13 @@ void View::tend(double dt) {
       item(id);
       break;
     }
+    if (!i.high) { // the land it tumbles on is coarser than the land one sees: it must not end up under the snow on a slope
+      const double land = phys.land(p.x, p.z), real = g.st->ground(p.x, p.z), w = 1 - smooth(.5, 1.4, p.y - land);
+      if (w > 0 && std::fabs(real - std::max(g.world->surface(p.x, p.z), -9.)) < .05)
+        t.at.m[13] = (float)std::max(p.y + (real - land) * w, lrp(p.y, real + L.up * .8, w));
+    }
     pools.matrix(L.h, t.at, {.35, 0, 0, 0});
-    if (chief && time - L.told > (t.moving ? .4 : .05) && dist(p.x, p.z, i.x, i.z) > .2) {
+    if (keeps(i) && time - L.told > (t.moving ? .4 : .05) && dist(p.x, p.z, i.x, i.z) > .2) {
       L.told = time;
       g.send(J::obj({{"c", "rest"}, {"i", id}, {"x", r2(p.x)}, {"z", r2(p.z)}, {"y", r2(p.y)}}));
     }
@@ -59,6 +68,14 @@ void View::tend(double dt) {
     pools.once(c.model, t.at * M4::trs({}, {}, V3(std::max(.02f, s))));
     k++;
   }
+}
+bool View::keeps(const Ground& i) const {
+  if (!g.link) return false;
+  const double d = dist(g.x, g.z, i.x, i.z);
+  for (const auto& [id, p] : g.players)
+    if (id != g.me && p.on)
+      if (const double e = dist(p.x, p.z, i.x, i.z); e < d - .5 || (e < d + .5 && id < g.me)) return false;
+  return true;
 }
 /** what a broken thing was made of flies about for a while */
 void View::rubble(double x, double y, double z, const Cost& c, double n, double force) {
@@ -85,7 +102,7 @@ void View::rubble(double x, double y, double z, const Cost& c, double n, double 
 void View::effect(const J& m) {
   const double x = m["x"].num(), z = m["z"].num(), d = dist(x, z, g.x, g.z);
   if (d > 70) return;
-  const double y = m["y"].isNull() ? g.st->ground(x, z) : m["y"].num(), a = m["a"].num();
+  const double y = m["y"].isNull() ? top(x, z) : m["y"].num(), a = m["a"].num();
   const Str& k = m["k"].str();
   using L = Fx3::Layer;
   const L S = Fx3::Soft, C = Fx3::Chip, G = Fx3::Glow;
@@ -210,7 +227,7 @@ void View::effect(const J& m) {
     stick = {x, z, m["a"].num(), time};
     if (!arrows.empty()) arrows.erase(arrows.begin());
     if (!m["w"].num() && !m["f"].num() && !g.world->open(x, z))
-      fx.burst(S, 7, x, g.st->ground(x, z) + st0(x, z) + .1, z, {.9, 1.1, .09, .35, .6, 0xf4f8fd, .7, 2});
+      fx.burst(S, 7, x, top(x, z) + .1, z, {.9, 1.1, .09, .35, .6, 0xf4f8fd, .7, 2});
     if (m["w"].num()) fx.burst(C, 5, x, y + .9, z, {1, 1.2, .05, .03, .5, 0xb98b5c, 1, 8});
   } else if (k == "stir") {
     const int q = m["id"].i() * 8 + m["n"].i();
@@ -489,7 +506,7 @@ void View::loose(double dt) {
       pings.erase(pings.begin() + i);
       continue;
     }
-    const double k = std::fmod(p.t, 1), y = g.st->ground(p.x, p.z) + .15, s = 1 + k * .8;
+    const double k = std::fmod(p.t, 1), y = top(p.x, p.z) + .15, s = 1 + k * .8;
     for (int j = 0; j < 28; j++) {
       const double a0 = j / 28. * 2 * PI, a1 = (j + 1) / 28. * 2 * PI;
       auto at = [&](double a, double q2) { return V3(p.x + std::cos(a) * q2 * s, y, p.z + std::sin(a) * q2 * s); };

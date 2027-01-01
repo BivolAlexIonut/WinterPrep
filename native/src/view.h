@@ -161,6 +161,7 @@ struct View {
     int h = 0, body = 0;
     double told = 0;
     bool still = true, stuck = false;
+    double up = .1; /** how high its middle is when it lies flat */
   };
   struct Corpse {
     std::unique_ptr<Actor> a;
@@ -386,6 +387,9 @@ struct View {
   bool seen(double x, double z, double m) const;
   bool inReach(const Node& n) const;
   void refreshNodes();
+  /** where the snow ends and the air begins: what walks, lies or is drawn on the land goes there */
+  double top(double x, double z) const { return g.st->ground(x, z) + (g.st->onIce(x, z) ? 0 : g.st->drift(x, z)); }
+  /** whether this player's computer says where a loose thing comes to rest: the nearest one does */ bool keeps(const Ground& i) const;
   void item(int id, bool fresh = false);
   void forget(int id);
   void tend(double dt);

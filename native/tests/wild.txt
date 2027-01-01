@@ -1,0 +1,41 @@
+# 2.13.2: what is hewn loose in deep snow can be taken, creatures stand on the snow, and birds come to people
+new 7
+wait .2
+key Return
+run .3
+full
+safe
+quiet
+sky clear
+snow .85
+empty
+time 11.5
+node boulder
+give ironpick 1
+quarry boulder
+run 2
+litter
+shot 85-hewn.bmp
+takeall
+beast frostspider -2 -3.5
+beast krabbunge 3 -3
+beast wolf 3.5 1
+run .6
+shot 86-onsnow.bmp
+quiet
+empty
+new 21
+wait .2
+key Return
+run .3
+full
+safe
+quiet
+time 2.45
+sky clear
+empty
+flock 15
+run .6
+shot 87-birds.bmp
+mobs
+quit

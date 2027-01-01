@@ -721,8 +721,8 @@ void Sim::hurtMob(Mob& m, double n, Player* p, double a, double knock) {
         c = ifloor(f) + (R() < std::fmod(f, 1) ? 1 : 0);
       }
       for (; c > 0; c -= 3) {
-        const double x = m.x + (R() - .5) * 1.8, z = m.z + (R() - .5) * 1.8;
-        dropItem(q.i, std::min(3, c), x, z);
+        const Vec2d v = handy(m.x, m.z, .9, nullptr);
+        dropItem(q.i, std::min(3, c), v.x, v.z);
       }
     }
   if (p && ::D.beast(m.k)) {

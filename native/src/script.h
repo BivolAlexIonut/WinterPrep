@@ -1030,6 +1030,75 @@ struct Script {
           if (ms > worst) worst = ms, who = k;
         }
         note(fmt("%d kinds of creature: %.1f ms in all, the longest wait %.1f ms (%s)", n, sum, worst, who.c_str()));
+      } else if (c == "quarry" && me && a.view) { // hews the nearest thing of that name to pieces, as the player would
+        int id = -1;
+        double b = 6;
+        for (const Node& n : sim->world->nodes)
+          if (n.name() == r && !sim->st.gone(n.id))
+            if (const double d = dist(n.x, n.z, me->x, me->z); d < b) {
+              b = d;
+              id = n.id;
+            }
+        int blows = 0;
+        for (; id >= 0 && !sim->st.gone(id) && blows < 400; blows++) {
+          const Node& n = sim->world->nodes[id];
+          me->stam = 100;
+          sim->cmd(me->id, J::obj({{"c", "swing"}, {"a", std::atan2(n.x - me->x, n.z - me->z)}, {"id", id}}));
+          for (int i = 0; i < 4; i++) a.host->tick(.1);
+        }
+        note(fmt("%s gave way after %d blows", r.c_str(), blows));
+        if (id < 0 || !sim->st.gone(id)) {
+          note("FAIL quarry");
+          failed++;
+        }
+      } else if (c == "flock" && me) { // waits until birds come flying
+        double waited = 0;
+        bool come = false;
+        for (; waited < 400 && !come; waited += .1) {
+          a.host->tick(.1);
+          for (const auto& [id, m] : sim->mobs) come |= m->inbound == 1 && dist(m->x, m->z, me->x, me->z) < atof(r.c_str());
+        }
+        note(fmt("birds after %.0f s", waited));
+        if (!come) {
+          note("FAIL no birds");
+          failed++;
+        }
+      } else if (c == "litter" && a.view) { // what lies about: where it is, where it is seen, and whether it can be taken
+        const Game& g = *a.game;
+        for (const auto& [id, q] : g.st->items)
+          if (dist(q.x, q.z, g.x, g.z) < 9) {
+            const auto l = a.view->items.find(id);
+            V3 v;
+            if (l != a.view->items.end()) v = a.view->pools.stands(l->second.h);
+            const double gy = g.st->ground(q.x, q.z), sn = g.st->drift(q.x, q.z);
+            note(fmt("  %s x%d: %.1f m off, drawn %.2f m from there and %.2f above the ground, snow %.2f%s", q.i.c_str(), q.n,
+                     dist(q.x, q.z, g.x, g.z), dist(v.x, v.z, q.x, q.z), v.y - gy, sn, q.high ? ", high" : ""));
+          }
+      } else if (c == "takeall" && me) { // walks to each thing and presses E, like somebody with nothing better to do
+        int took = 0, left = 0;
+        std::vector<int> l;
+        for (const auto& [id, q] : sim->st.items)
+          if (dist(q.x, q.z, me->x, me->z) < 9) l.push_back(id);
+        for (int id : l) {
+          for (int i = 0; i < 90 && a.game->st->items.count(id); i++) {
+            const Ground q = a.game->st->items[id];
+            const double d = dist(q.x, q.z, a.game->x, a.game->z);
+            a.game->move(1 / 30., d > .6 ? (q.x - a.game->x) / d : 0, d > .6 ? (q.z - a.game->z) / d : 0, false, 0, false);
+            a.game->report(a.now += 1 / 30.);
+            a.host->tick(1 / 30.);
+            if (i % 6) continue;
+            const Aim t = a.game->target(std::atan2(q.x - a.game->x, q.z - a.game->z), q.x, q.z);
+            if (t.k == Aim::ItemT) a.game->send(J::obj({{"c", "use"}, {"k", "item"}, {"id", t.id}}));
+          }
+          if (sim->st.items.count(id)) {
+            left++;
+            const Ground q = sim->st.items[id];
+            note(fmt("  cannot take %s at %.1f m: height %.2f against %.2f, snow %.2f, kg %.0f", q.i.c_str(),
+                     dist(q.x, q.z, a.game->x, a.game->z), sim->st.ground(q.x, q.z), a.game->fy, sim->st.drift(q.x, q.z), a.game->kg));
+          } else took++;
+        }
+        note(fmt("took %d, left %d", took, left));
+        if (left) failed++;
       } else if (c == "leafthrough") {
         std::vector<Str> q;
         const int step = std::max(1, atoi(r.c_str()));
